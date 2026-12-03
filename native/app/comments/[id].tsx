@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     borderWidth: PopArt.borderWidth,
     borderColor: PopArt.ink,
-    borderRadius: 0,
+    borderRadius: 8,
     backgroundColor: PopArt.panel,
   },
   postBtn: {
