@@ -1,16 +1,16 @@
 import { Platform, type TextStyle } from 'react-native';
 
-/** Instagram-homage auth chrome tokens (original brand, not IG assets). */
+/** Instagram-homage auth chrome tokens (original brand, not IG assets). Soft pastel accents. */
 export const AuthUi = {
-  bg: '#FAFAFA',
+  bg: '#F6F3F5',
   panel: '#FFFFFF',
-  ink: '#262626',
+  ink: '#3A3A3A',
   muted: '#8E8E8E',
-  border: '#DBDBDB',
-  inputBg: '#FAFAFA',
-  primary: '#0095F6',
-  primaryDisabled: '#B2DFFC',
-  danger: '#ED4956',
+  border: '#E4DEE2',
+  inputBg: '#FAF8F9',
+  primary: '#7FA9D4',
+  primaryDisabled: '#C5D7EA',
+  danger: '#D97A86',
   radius: 6,
 } as const;
 

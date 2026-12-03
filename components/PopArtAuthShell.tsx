@@ -42,7 +42,7 @@ export function PopArtAuthShell({ children, footer }: Props) {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: PopArt.ink,
+    backgroundColor: PopArt.panelMuted,
   },
   flex: { flex: 1 },
   scroll: {

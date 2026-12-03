@@ -28,15 +28,18 @@
 }
 
 :root {
-  --bg: #fafafa;
+  --bg: #f6f3f5;
   --panel: #ffffff;
-  --ink: #262626;
+  --ink: #3a3a3a;
   --muted: #8e8e8e;
-  --border: #dbdbdb;
-  --input-bg: #fafafa;
-  --primary: #0095f6;
-  --primary-disabled: #b2dffc;
-  --danger: #ed4956;
+  --border: #e4dee2;
+  --input-bg: #faf8f9;
+  --primary: #7fa9d4;
+  --primary-disabled: #c5d7ea;
+  --danger: #d97a86;
+  --pastel-a: #f5c6d9;
+  --pastel-b: #c5e8ef;
+  --pastel-c: #f3e7b8;
   --font: -apple-system, 'SF Pro Text', system-ui, Pretendard, sans-serif;
 }
 
@@ -78,7 +81,11 @@ textarea {
   align-items: center;
   justify-content: center;
   padding: 24px 16px;
-  background: var(--bg);
+  background:
+    linear-gradient(165deg, var(--pastel-a) 0%, transparent 42%),
+    linear-gradient(345deg, var(--pastel-b) 0%, transparent 40%),
+    linear-gradient(90deg, var(--pastel-c) 0%, transparent 28%),
+    var(--bg);
 }
 
 .auth-card {
@@ -369,8 +376,8 @@ textarea {
   inset: 0;
   background: linear-gradient(
     to top,
-    rgba(0, 0, 0, 0.55) 0%,
-    rgba(0, 0, 0, 0.05) 42%,
+    rgba(58, 58, 58, 0.42) 0%,
+    rgba(58, 58, 58, 0.06) 42%,
     transparent 70%
   );
   pointer-events: none;
@@ -392,7 +399,6 @@ textarea {
   font-size: 15px;
   font-weight: 500;
   line-height: 1.45;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
 .lookback-controls {

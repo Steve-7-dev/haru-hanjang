@@ -1,28 +1,28 @@
 import { FontFamily } from '@/constants/fonts';
 
-/** Instagram-homage visual tokens for One Day One Shot */
+/** Instagram-homage visual tokens for One Day One Shot — soft pastel accents */
 export const Colors = {
   background: '#FFFFFF',
-  backgroundMuted: '#FAFAFA',
-  text: '#262626',
+  backgroundMuted: '#F6F3F5',
+  text: '#3A3A3A',
   textSecondary: '#8E8E8E',
   textInverse: '#FFFFFF',
-  border: '#DBDBDB',
-  borderLight: '#EFEFEF',
-  heart: '#ED4956',
-  link: '#00376B',
-  primary: '#0095F6',
-  primaryDisabled: '#B2DFFC',
-  overlay: 'rgba(0,0,0,0.45)',
-  tabInactive: '#262626',
-  tabActive: '#262626',
-  inputBg: '#FAFAFA',
-  danger: '#ED4956',
-  success: '#58C322',
-  kakao: '#FEE500',
-  kakaoText: '#191919',
-  apple: '#000000',
-  googleBorder: '#DBDBDB',
+  border: '#E4DEE2',
+  borderLight: '#F0ECEF',
+  heart: '#D97A86',
+  link: '#5B7FA6',
+  primary: '#7FA9D4',
+  primaryDisabled: '#C5D7EA',
+  overlay: 'rgba(0,0,0,0.35)',
+  tabInactive: '#3A3A3A',
+  tabActive: '#3A3A3A',
+  inputBg: '#FAF8F9',
+  danger: '#D97A86',
+  success: '#8FCB9B',
+  kakao: '#F3E7B8',
+  kakaoText: '#3A3A3A',
+  apple: '#3A3A3A',
+  googleBorder: '#E4DEE2',
 } as const;
 
 export const Spacing = {
