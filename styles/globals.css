@@ -429,6 +429,19 @@ textarea {
   margin-top: 10px;
 }
 
+.lookback-audio {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.lookback-audio-note {
+  margin-top: 8px;
+  margin-bottom: 0;
+  font-size: 12px;
+}
+
 .lookback-empty {
   padding: 48px 12px;
   text-align: center;
