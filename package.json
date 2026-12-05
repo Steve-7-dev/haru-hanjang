@@ -44,6 +44,10 @@
     "typescript": "~6.0.3"
   },
   "scripts": {
+    "sync:web-public": "node scripts/sync-web-public.mjs",
+    "predev": "node scripts/sync-web-public.mjs",
+    "prebuild": "node scripts/sync-web-public.mjs",
+    "prestart": "node scripts/sync-web-public.mjs",
     "start": "next start -p 3000",
     "android": "expo start --android",
     "ios": "expo start --ios",

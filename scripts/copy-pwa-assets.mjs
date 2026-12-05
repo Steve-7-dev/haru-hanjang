@@ -16,7 +16,14 @@ if (!existsSync(srcDir)) {
 
 mkdirSync(destDir, { recursive: true });
 
-for (const name of ['manifest.json', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png']) {
+for (const name of [
+  'manifest.json',
+  'apple-touch-icon.png',
+  'icon-192.png',
+  'icon-512.png',
+  'brand-mark.png',
+  'favicon.png',
+]) {
   cpSync(join(srcDir, name), join(destDir, name));
 }
 

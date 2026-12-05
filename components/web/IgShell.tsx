@@ -13,7 +13,14 @@ export function IgAuthShell({
       <div style={{ width: '100%', maxWidth: 350 }}>
         <div className="auth-card">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="brand-mark" src="/brand-mark.png" alt="One Day One Shot" />
+          <img
+            className="brand-mark"
+            src="/brand-mark.png"
+            alt="하루한장"
+            width={88}
+            height={88}
+            decoding="async"
+          />
           <h1 className="wordmark">One Day One Shot</h1>
           {children}
         </div>
