@@ -1,0 +1,12 @@
+Lookback background music
+Title: Soft Day
+Source: original synthesis, scripts/generate-lookback-bgm.py
+(sine tones at 110, 220, 330, 440, and 550 Hz, 12 second seamless loop)
+
+No third-party recording, sample, or commercial music library is included.
+
+License: CC0 1.0 Universal
+https://creativecommons.org/publicdomain/zero/1.0/
+
+To the extent possible under law, the author has dedicated the work to the
+public domain. You can copy, modify, and use the audio for any purpose.
