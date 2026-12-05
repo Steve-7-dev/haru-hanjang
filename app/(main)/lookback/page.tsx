@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 
+import brandMark from '@/assets/images/brand-mark.png';
 import { LookbackPlayer, type LookbackSlide } from '@/components/web/LookbackPlayer';
 import { useAuth } from '@/components/web/AuthProvider';
 import { AppNav } from '@/components/web/IgShell';
@@ -64,7 +65,7 @@ export default function LookbackPage() {
         </Link>
         <h1>되돌아보기</h1>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="lookback-mark" src="/brand-mark.png" alt="" width={28} height={28} />
+        <img className="lookback-mark" src={brandMark.src} alt="" width={28} height={28} />
       </header>
 
       <div className="page lookback-page">

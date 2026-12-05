@@ -13,10 +13,6 @@ export const metadata: Metadata = {
     title: 'OneDayOneShot',
     statusBarStyle: 'default',
   },
-  icons: {
-    icon: '/favicon.png',
-    apple: '/apple-touch-icon.png',
-  },
   manifest: '/manifest.json',
 };
 

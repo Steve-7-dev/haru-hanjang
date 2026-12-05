@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 
+import brandMark from '@/assets/images/brand-mark.png';
+
 export function IgAuthShell({
   children,
   secondary,
@@ -13,7 +15,7 @@ export function IgAuthShell({
       <div style={{ width: '100%', maxWidth: 350 }}>
         <div className="auth-card">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="brand-mark" src="/brand-mark.png" alt="One Day One Shot" />
+          <img className="brand-mark" src={brandMark.src} alt="One Day One Shot" />
           <h1 className="wordmark">One Day One Shot</h1>
           {children}
         </div>
