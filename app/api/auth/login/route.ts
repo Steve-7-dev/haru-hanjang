@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 
 import { verifyPassword } from '@/lib/server/crypto';
 import { sql } from '@/lib/server/db';
+import { clientIp, hitRateLimit } from '@/lib/server/rateLimit';
 import {
   createSession,
   publicUser,
@@ -11,6 +12,10 @@ import { isValidEmail, normalizeEmail } from '@/lib/server/validation';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+
+const IP_LIMIT = 20;
+const ACCOUNT_LIMIT = 8;
+const WINDOW_MS = 15 * 60 * 1000;
 
 export async function POST(request: Request) {
   let body: { email?: string; password?: string };
@@ -24,6 +29,25 @@ export async function POST(request: Request) {
   const password = body.password ?? '';
   if (!isValidEmail(email) || !password) {
     return Response.json({ error: '이메일 또는 비밀번호가 올바르지 않아요.' }, { status: 401 });
+  }
+
+  const ip = clientIp(request);
+  const ipHit = await hitRateLimit({
+    bucketKey: `auth:login:ip:${ip}`,
+    limit: IP_LIMIT,
+    windowMs: WINDOW_MS,
+  });
+  const acctHit = await hitRateLimit({
+    bucketKey: `auth:login:email:${email}`,
+    limit: ACCOUNT_LIMIT,
+    windowMs: WINDOW_MS,
+  });
+  if (!ipHit.ok || !acctHit.ok) {
+    const retry = !ipHit.ok ? ipHit.retryAfterSec : acctHit.ok ? 60 : acctHit.retryAfterSec;
+    return Response.json(
+      { error: '시도가 너무 많아요. 잠시 후 다시 시도해 주세요.' },
+      { status: 429, headers: { 'retry-after': String(retry) } },
+    );
   }
 
   const rows = await sql<{

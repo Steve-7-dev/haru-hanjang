@@ -6,12 +6,20 @@ import { requireUser } from '@/lib/server/session';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
+function e2eSeedAllowed(): boolean {
+  // Hosted apps always inject DATABASE_URL — never expose this route there,
+  // even if someone mistakenly sets E2E_SEED=1. Local PGlite has no DATABASE_URL.
+  if ((process.env.DATABASE_URL ?? '').trim() !== '') return false;
+  if (process.env.E2E_SEED !== '1') return false;
+  return true;
+}
+
 /**
- * Local E2E only. Disabled unless E2E_SEED=1.
- * Inserts a few past-day posts so lookback can exercise multi-slide Ken Burns.
+ * Local E2E only. Unreachable in production / hosted DB deployments.
+ * No default credentials. Requires E2E_SEED=1 and in-memory PGlite.
  */
 export async function POST(request: Request) {
-  if (process.env.E2E_SEED !== '1') {
+  if (!e2eSeedAllowed()) {
     return Response.json({ error: 'Not found' }, { status: 404 });
   }
 

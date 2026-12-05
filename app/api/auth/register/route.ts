@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 
 import { hashPassword, newId } from '@/lib/server/crypto';
 import { sql } from '@/lib/server/db';
+import { clientIp, hitRateLimit } from '@/lib/server/rateLimit';
 import {
   createSession,
   publicUser,
@@ -20,6 +21,10 @@ import {
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
+const IP_LIMIT = 10;
+const ACCOUNT_LIMIT = 5;
+const WINDOW_MS = 15 * 60 * 1000;
+
 export async function POST(request: Request) {
   let body: {
     email?: string;
@@ -37,6 +42,32 @@ export async function POST(request: Request) {
   const password = body.password ?? '';
   const usernameRaw = body.username ?? '';
   const displayNameRaw = body.displayName ?? '';
+
+  const ip = clientIp(request);
+  const ipHit = await hitRateLimit({
+    bucketKey: `auth:register:ip:${ip}`,
+    limit: IP_LIMIT,
+    windowMs: WINDOW_MS,
+  });
+  if (isValidEmail(email)) {
+    const acctHit = await hitRateLimit({
+      bucketKey: `auth:register:email:${email}`,
+      limit: ACCOUNT_LIMIT,
+      windowMs: WINDOW_MS,
+    });
+    if (!acctHit.ok) {
+      return Response.json(
+        { error: '시도가 너무 많아요. 잠시 후 다시 시도해 주세요.' },
+        { status: 429, headers: { 'retry-after': String(acctHit.retryAfterSec) } },
+      );
+    }
+  }
+  if (!ipHit.ok) {
+    return Response.json(
+      { error: '시도가 너무 많아요. 잠시 후 다시 시도해 주세요.' },
+      { status: 429, headers: { 'retry-after': String(ipHit.retryAfterSec) } },
+    );
+  }
 
   if (!isValidEmail(email)) {
     return Response.json({ error: '올바른 이메일을 입력해 주세요.' }, { status: 400 });

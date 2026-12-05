@@ -48,6 +48,16 @@ export async function POST(request: Request) {
     );
   }
 
+  // Reject oversized bodies before buffering the whole multipart into memory.
+  const contentLength = Number(request.headers.get('content-length') ?? '');
+  const maxBody = MAX_IMAGE_BYTES + 256 * 1024; // image + multipart overhead
+  if (Number.isFinite(contentLength) && contentLength > maxBody) {
+    return Response.json(
+      { error: '이미지 크기는 4MB 이하여야 해요.' },
+      { status: 413 },
+    );
+  }
+
   let form: FormData;
   try {
     form = await request.formData();

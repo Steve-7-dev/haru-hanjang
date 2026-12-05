@@ -15,6 +15,20 @@ import {
 } from '@/lib/client/api';
 import { formatKstDateTime } from '@/lib/client/time';
 
+const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+
+function validateImageFile(next: File | null): string | null {
+  if (!next) return null;
+  if (!ALLOWED_TYPES.has(next.type)) {
+    return 'JPEG, PNG, WebP, GIF만 올릴 수 있어요.';
+  }
+  if (next.size <= 0 || next.size > MAX_IMAGE_BYTES) {
+    return '이미지 크기는 4MB 이하여야 해요.';
+  }
+  return null;
+}
+
 export default function CreatePage() {
   const { user, loading } = useAuth();
   const router = useRouter();
@@ -61,6 +75,11 @@ export default function CreatePage() {
     }
     if (!file && !status?.post) {
       setError('사진을 선택해 주세요.');
+      return;
+    }
+    const fileErr = validateImageFile(file);
+    if (fileErr) {
+      setError(fileErr);
       return;
     }
     setBusy(true);
@@ -173,7 +192,18 @@ export default function CreatePage() {
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp,image/gif"
-              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+              onChange={(e) => {
+                const next = e.target.files?.[0] ?? null;
+                const err = validateImageFile(next);
+                if (err) {
+                  setFile(null);
+                  e.target.value = '';
+                  setError(err);
+                  return;
+                }
+                setError('');
+                setFile(next);
+              }}
             />
             <textarea
               className="auth-input"
