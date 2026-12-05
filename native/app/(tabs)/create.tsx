@@ -17,6 +17,7 @@ import { AppTextInput } from '@/components/AppTextInput';
 import { FontFamily } from '@/constants/fonts';
 import { PopArt } from '@/constants/popArt';
 import { Spacing } from '@/constants/theme';
+import { localCaptionSuggestions, type PhotoMeta } from '@/lib/captionSuggest';
 import { formatKstDayLabel, kstDayKey } from '@/lib/kst';
 import { useHaruStore } from '@/lib/store';
 import { MAX_CAPTION_LEN } from '@/lib/validation';
@@ -30,6 +31,9 @@ export default function CreateScreen() {
 
   const [imageUri, setImageUri] = useState<string | null>(todayPost?.imageUri ?? null);
   const [caption, setCaption] = useState(todayPost?.caption ?? '');
+  const [photoMeta, setPhotoMeta] = useState<PhotoMeta | undefined>(undefined);
+  const [captionVariant, setCaptionVariant] = useState(0);
+  const suggestions = localCaptionSuggestions({ photo: photoMeta, variant: captionVariant });
 
   useEffect(() => {
     setImageUri(todayPost?.imageUri ?? null);
@@ -49,7 +53,14 @@ export default function CreateScreen() {
       quality: 0.9,
     });
     if (!result.canceled && result.assets[0]) {
-      setImageUri(result.assets[0].uri);
+      const asset = result.assets[0];
+      setImageUri(asset.uri);
+      setPhotoMeta({
+        fileName: asset.fileName ?? undefined,
+        mimeType: asset.mimeType,
+        width: asset.width,
+        height: asset.height,
+      });
     }
   };
 
@@ -65,7 +76,14 @@ export default function CreateScreen() {
       quality: 0.9,
     });
     if (!result.canceled && result.assets[0]) {
-      setImageUri(result.assets[0].uri);
+      const asset = result.assets[0];
+      setImageUri(asset.uri);
+      setPhotoMeta({
+        fileName: asset.fileName ?? undefined,
+        mimeType: asset.mimeType,
+        width: asset.width,
+        height: asset.height,
+      });
     }
   };
 
@@ -143,6 +161,27 @@ export default function CreateScreen() {
         accessibilityLabel="캡션"
       />
 
+      <View style={styles.suggestHead}>
+        <AppText style={styles.suggestLabel}>캡션 추천</AppText>
+        <Pressable onPress={() => setCaptionVariant((n) => n + 1)} accessibilityRole="button">
+          <AppText style={styles.suggestRefresh}>다시 추천</AppText>
+        </Pressable>
+      </View>
+      {suggestions.map((line) => (
+        <Pressable
+          key={line}
+          style={[styles.chip, caption === line ? styles.chipActive : null]}
+          onPress={() => setCaption(line)}
+          accessibilityRole="button"
+          accessibilityLabel={`캡션 적용 ${line}`}
+        >
+          <AppText style={styles.chipText}>{line}</AppText>
+        </Pressable>
+      ))}
+      <AppText style={styles.suggestNote}>
+        날짜·요일·계절·사진 정보로 골랐어요. 탭하면 입력되고, 이어서 고칠 수 있어요.
+      </AppText>
+
       <Pressable
         style={styles.primary}
         onPress={onShare}
@@ -213,6 +252,32 @@ const styles = StyleSheet.create({
     color: PopArt.ink,
     fontSize: 15,
     backgroundColor: PopArt.panel,
+  },
+  suggestHead: {
+    marginTop: Spacing.md,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  suggestLabel: { fontFamily: FontFamily.sans, fontWeight: '700', color: PopArt.ink, fontSize: 13 },
+  suggestRefresh: { fontFamily: FontFamily.sans, fontWeight: '700', color: PopArt.ctaFill, fontSize: 13 },
+  chip: {
+    marginTop: 8,
+    borderWidth: 1,
+    borderColor: '#E4DEE2',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    backgroundColor: PopArt.panel,
+  },
+  chipActive: { borderColor: PopArt.ctaFill, backgroundColor: '#EEF4FB' },
+  chipText: { fontFamily: FontFamily.sans, color: PopArt.ink, fontSize: 13, lineHeight: 18 },
+  suggestNote: {
+    fontFamily: FontFamily.sans,
+    color: '#8E8E8E',
+    fontSize: 12,
+    marginTop: 8,
+    lineHeight: 17,
   },
   primary: {
     marginTop: Spacing.lg,
