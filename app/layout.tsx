@@ -5,17 +5,21 @@ import { AuthProvider } from '@/components/web/AuthProvider';
 import '@/styles/globals.css';
 
 export const metadata: Metadata = {
-  title: 'One Day One Shot',
-  description: 'One photo a day.',
-  applicationName: 'One Day One Shot',
+  title: '하루한장',
+  description: '하루에 한 장, 사진으로 기록하기',
+  applicationName: '하루한장',
   appleWebApp: {
     capable: true,
-    title: 'OneDayOneShot',
+    title: '하루한장',
     statusBarStyle: 'default',
   },
   icons: {
-    icon: '/favicon.png',
-    apple: '/apple-touch-icon.png',
+    icon: [
+      { url: '/favicon.png', sizes: '48x48', type: 'image/png' },
+      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+    ],
+    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
   },
   manifest: '/manifest.json',
 };

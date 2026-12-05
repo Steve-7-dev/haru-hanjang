@@ -1,7 +1,7 @@
 {
-  "name": "One Day One Shot",
-  "short_name": "OneDayOneShot",
-  "description": "One photo a day (KST)",
+  "name": "하루한장",
+  "short_name": "하루한장",
+  "description": "하루에 한 장, 사진으로 기록하기",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",
@@ -10,9 +10,9 @@
   "lang": "ko",
   "icons": [
     {
-      "src": "/favicon.ico",
+      "src": "/favicon.png",
       "sizes": "48x48",
-      "type": "image/x-icon"
+      "type": "image/png"
     },
     {
       "src": "/icon-192.png",
