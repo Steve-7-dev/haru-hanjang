@@ -1,5 +1,6 @@
 import { newId } from '@/lib/server/crypto';
 import { sql } from '@/lib/server/db';
+import { getAccessiblePost } from '@/lib/server/postAccess';
 import { requireUser } from '@/lib/server/session';
 import { clampText, MAX_COMMENT_LEN } from '@/lib/server/validation';
 
@@ -13,8 +14,8 @@ export async function GET(_request: Request, ctx: Ctx) {
   if (me instanceof Response) return me;
   const { id: postId } = await ctx.params;
 
-  const posts = await sql(`SELECT id FROM posts WHERE id = $1 LIMIT 1`, [postId]);
-  if (!posts.length) {
+  const post = await getAccessiblePost(postId, me.id);
+  if (!post) {
     return Response.json({ error: '게시물을 찾을 수 없어요.' }, { status: 404 });
   }
 
@@ -54,8 +55,8 @@ export async function POST(request: Request, ctx: Ctx) {
   if (me instanceof Response) return me;
   const { id: postId } = await ctx.params;
 
-  const posts = await sql(`SELECT id FROM posts WHERE id = $1 LIMIT 1`, [postId]);
-  if (!posts.length) {
+  const post = await getAccessiblePost(postId, me.id);
+  if (!post) {
     return Response.json({ error: '게시물을 찾을 수 없어요.' }, { status: 404 });
   }
 
@@ -90,4 +91,82 @@ export async function POST(request: Request, ctx: Ctx) {
     },
     { status: 201, headers: { 'cache-control': 'private, no-store' } },
   );
+}
+
+/** Edit own comment only. */
+export async function PATCH(request: Request, ctx: Ctx) {
+  const me = await requireUser();
+  if (me instanceof Response) return me;
+  const { id: postId } = await ctx.params;
+
+  const post = await getAccessiblePost(postId, me.id);
+  if (!post) {
+    return Response.json({ error: '게시물을 찾을 수 없어요.' }, { status: 404 });
+  }
+
+  let body: { commentId?: string; text?: string };
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json({ error: '잘못된 요청이에요.' }, { status: 400 });
+  }
+  const commentId = String(body.commentId ?? '').trim();
+  const text = clampText(body.text ?? '', MAX_COMMENT_LEN);
+  if (!commentId || !text) {
+    return Response.json({ error: '댓글을 입력해 주세요.' }, { status: 400 });
+  }
+
+  const updated = await sql<{ id: string; body: string; created_at: string }>(
+    `UPDATE comments SET body = $1
+     WHERE id = $2 AND post_id = $3 AND author_id = $4
+     RETURNING id, body, created_at::text`,
+    [text, commentId, postId, me.id],
+  );
+  if (!updated[0]) {
+    return Response.json({ error: '본인 댓글만 수정할 수 있어요.' }, { status: 403 });
+  }
+
+  return Response.json(
+    {
+      comment: {
+        id: updated[0].id,
+        postId,
+        authorId: me.id,
+        text: updated[0].body,
+        createdAt: updated[0].created_at,
+        author: { id: me.id, username: me.username, displayName: me.displayName },
+      },
+    },
+    { headers: { 'cache-control': 'private, no-store' } },
+  );
+}
+
+/** Delete own comment only. */
+export async function DELETE(request: Request, ctx: Ctx) {
+  const me = await requireUser();
+  if (me instanceof Response) return me;
+  const { id: postId } = await ctx.params;
+
+  const post = await getAccessiblePost(postId, me.id);
+  if (!post) {
+    return Response.json({ error: '게시물을 찾을 수 없어요.' }, { status: 404 });
+  }
+
+  const url = new URL(request.url);
+  const commentId = url.searchParams.get('commentId')?.trim() ?? '';
+  if (!commentId) {
+    return Response.json({ error: '댓글을 지정해 주세요.' }, { status: 400 });
+  }
+
+  const deleted = await sql<{ id: string }>(
+    `DELETE FROM comments
+     WHERE id = $1 AND post_id = $2 AND author_id = $3
+     RETURNING id`,
+    [commentId, postId, me.id],
+  );
+  if (!deleted[0]) {
+    return Response.json({ error: '본인 댓글만 삭제할 수 있어요.' }, { status: 403 });
+  }
+
+  return Response.json({ ok: true }, { headers: { 'cache-control': 'private, no-store' } });
 }

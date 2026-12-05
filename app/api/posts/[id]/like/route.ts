@@ -1,4 +1,5 @@
 import { sql } from '@/lib/server/db';
+import { getAccessiblePost } from '@/lib/server/postAccess';
 import { requireUser } from '@/lib/server/session';
 
 export const runtime = 'nodejs';
@@ -11,8 +12,8 @@ export async function POST(_request: Request, ctx: Ctx) {
   if (me instanceof Response) return me;
   const { id: postId } = await ctx.params;
 
-  const posts = await sql<{ id: string }>(`SELECT id FROM posts WHERE id = $1 LIMIT 1`, [postId]);
-  if (!posts[0]) {
+  const post = await getAccessiblePost(postId, me.id);
+  if (!post) {
     return Response.json({ error: '게시물을 찾을 수 없어요.' }, { status: 404 });
   }
 
