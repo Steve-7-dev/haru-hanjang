@@ -485,3 +485,62 @@ textarea {
 .lookback-fade-out {
   animation: lookbackFadeOut 0.9s ease-in forwards;
 }
+
+.caption-suggest {
+  margin-top: 10px;
+}
+
+.caption-suggest-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.caption-suggest-label {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.caption-refresh {
+  border: none;
+  background: transparent;
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 0;
+}
+
+.caption-chips {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.caption-chip {
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--ink);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.caption-chip.active {
+  border-color: var(--primary);
+  background: #eef4fb;
+}
+
+.caption-suggest-note {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}

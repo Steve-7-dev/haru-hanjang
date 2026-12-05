@@ -4,6 +4,7 @@ import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { useAuth } from '@/components/web/AuthProvider';
+import { CaptionSuggestions } from '@/components/web/CaptionSuggestions';
 import { AppNav } from '@/components/web/IgShell';
 import {
   apiGet,
@@ -182,7 +183,9 @@ export default function CreatePage() {
               onChange={(e) => setCaption(e.target.value)}
               disabled={busy}
               maxLength={2200}
+              aria-label="캡션"
             />
+            <CaptionSuggestions file={file} caption={caption} onApply={setCaption} />
             <button
               className="auth-btn"
               type="submit"
