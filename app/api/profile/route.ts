@@ -93,7 +93,7 @@ export async function PATCH(request: Request) {
   const me = await requireUser();
   if (me instanceof Response) return me;
 
-  let body: { displayName?: string; bio?: string; username?: string };
+  let body: { displayName?: string; bio?: string; username?: string; isPrivate?: boolean };
   try {
     body = await request.json();
   } catch {
@@ -103,6 +103,7 @@ export async function PATCH(request: Request) {
   let displayName = me.displayName;
   let bio = me.bio;
   let username = me.username;
+  let isPrivate = me.isPrivate;
 
   if (body.displayName != null) {
     displayName = clampText(body.displayName, MAX_DISPLAY_NAME_LEN) || me.username;
@@ -122,10 +123,13 @@ export async function PATCH(request: Request) {
       return Response.json({ error: '이미 쓰는 유저네임이에요.' }, { status: 409 });
     }
   }
+  if (typeof body.isPrivate === 'boolean') {
+    isPrivate = body.isPrivate;
+  }
 
   await sql(
-    `UPDATE users SET display_name = $1, bio = $2, username = $3 WHERE id = $4`,
-    [displayName, bio, username, me.id],
+    `UPDATE users SET display_name = $1, bio = $2, username = $3, is_private = $4 WHERE id = $5`,
+    [displayName, bio, username, isPrivate, me.id],
   );
 
   return Response.json(
@@ -135,6 +139,7 @@ export async function PATCH(request: Request) {
         displayName,
         bio,
         username,
+        isPrivate,
       }),
     },
     { headers: { 'cache-control': 'private, no-store' } },
