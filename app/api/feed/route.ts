@@ -14,6 +14,8 @@ type FeedRow = {
   created_at: string;
   updated_at: string;
   confirmed_at: string | null;
+  hide_like_count: boolean;
+  comments_disabled: boolean;
   username: string;
   display_name: string;
   like_count: string;
@@ -28,6 +30,8 @@ export async function GET() {
   const rows = await sql<FeedRow>(
     `SELECT p.id, p.author_id, p.day_key, p.media_id, p.caption,
             p.created_at::text, p.updated_at::text, p.confirmed_at::text AS confirmed_at,
+            COALESCE(p.hide_like_count, FALSE) AS hide_like_count,
+            COALESCE(p.comments_disabled, FALSE) AS comments_disabled,
             u.username, u.display_name,
             (SELECT COUNT(*)::text FROM likes l WHERE l.post_id = p.id) AS like_count,
             (SELECT COUNT(*)::text FROM comments c WHERE c.post_id = p.id) AS comment_count,
@@ -55,6 +59,8 @@ export async function GET() {
     likeCount: Number(r.like_count),
     commentCount: Number(r.comment_count),
     likedByMe: r.liked_by_me,
+    hideLikeCount: Boolean(r.hide_like_count),
+    commentsDisabled: Boolean(r.comments_disabled),
   }));
 
   return Response.json({ posts }, { headers: { 'cache-control': 'private, no-store' } });

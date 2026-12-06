@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 
 import {
+  aspectCss,
   aspectRatioValue,
   clampCrop,
   coverLayout,
@@ -22,6 +23,8 @@ export function CropStage({ image, aspect, crop, onAspectChange, onCropChange }:
   const frameRef = useRef<HTMLDivElement | null>(null);
   const [view, setView] = useState({ w: 1, h: 1 });
   const drag = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
+  const pointers = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const pinch = useRef<{ dist: number; scale: number } | null>(null);
 
   useEffect(() => {
     const node = frameRef.current;
@@ -29,7 +32,7 @@ export function CropStage({ image, aspect, crop, onAspectChange, onCropChange }:
     const measure = () => {
       const rect = node.getBoundingClientRect();
       const w = Math.max(1, rect.width);
-      const h = Math.max(1, w / aspectRatioValue(aspect));
+      const h = Math.max(1, w / aspectRatioValue(aspect, image.naturalWidth, image.naturalHeight));
       setView({ w, h });
     };
     measure();
@@ -41,7 +44,6 @@ export function CropStage({ image, aspect, crop, onAspectChange, onCropChange }:
   useEffect(() => {
     if (view.w <= 1) return;
     onCropChange(clampCrop(image.naturalWidth, image.naturalHeight, view.w, view.h, crop));
-    // Clamp once when viewport/aspect changes; avoid depending on crop to prevent loops.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view.w, view.h, aspect, image]);
 
@@ -49,10 +51,35 @@ export function CropStage({ image, aspect, crop, onAspectChange, onCropChange }:
 
   function onPointerDown(e: ReactPointerEvent<HTMLDivElement>) {
     e.currentTarget.setPointerCapture(e.pointerId);
-    drag.current = { x: e.clientX, y: e.clientY, ox: crop.offsetX, oy: crop.offsetY };
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.current.size === 1) {
+      drag.current = { x: e.clientX, y: e.clientY, ox: crop.offsetX, oy: crop.offsetY };
+      pinch.current = null;
+    } else if (pointers.current.size === 2) {
+      const pts = [...pointers.current.values()];
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      pinch.current = { dist: Math.max(1, dist), scale: crop.scale };
+      drag.current = null;
+    }
   }
 
   function onPointerMove(e: ReactPointerEvent<HTMLDivElement>) {
+    if (!pointers.current.has(e.pointerId)) return;
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (pointers.current.size >= 2 && pinch.current) {
+      const pts = [...pointers.current.values()];
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      const nextScale = pinch.current.scale * (dist / pinch.current.dist);
+      onCropChange(
+        clampCrop(image.naturalWidth, image.naturalHeight, view.w, view.h, {
+          ...crop,
+          scale: nextScale,
+        }),
+      );
+      return;
+    }
+
     if (!drag.current) return;
     const dx = e.clientX - drag.current.x;
     const dy = e.clientY - drag.current.y;
@@ -65,16 +92,22 @@ export function CropStage({ image, aspect, crop, onAspectChange, onCropChange }:
     );
   }
 
-  function onPointerUp() {
-    drag.current = null;
+  function onPointerUp(e: ReactPointerEvent<HTMLDivElement>) {
+    pointers.current.delete(e.pointerId);
+    if (pointers.current.size < 2) pinch.current = null;
+    if (pointers.current.size === 0) drag.current = null;
+    if (pointers.current.size === 1) {
+      const only = [...pointers.current.values()][0];
+      drag.current = { x: only.x, y: only.y, ox: crop.offsetX, oy: crop.offsetY };
+    }
   }
 
   return (
-    <div className="upload-stage" data-testid="upload-crop-stage">
+    <div className="upload-stage upload-stage-enter" data-testid="upload-crop-stage">
       <div
         ref={frameRef}
         className="upload-crop-frame"
-        style={{ aspectRatio: aspect === '1:1' ? '1 / 1' : '4 / 5' }}
+        style={{ aspectRatio: aspectCss(aspect, image.naturalWidth, image.naturalHeight) }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -96,20 +129,22 @@ export function CropStage({ image, aspect, crop, onAspectChange, onCropChange }:
 
       <div className="upload-tools">
         <div className="upload-aspect-row" role="group" aria-label="비율">
-          <button
-            type="button"
-            className={`upload-chip${aspect === '1:1' ? ' active' : ''}`}
-            onClick={() => onAspectChange('1:1')}
-          >
-            1:1
-          </button>
-          <button
-            type="button"
-            className={`upload-chip${aspect === '4:5' ? ' active' : ''}`}
-            onClick={() => onAspectChange('4:5')}
-          >
-            4:5
-          </button>
+          {(
+            [
+              ['1:1', '정사각'],
+              ['4:5', '세로'],
+              ['original', '원본'],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              className={`upload-chip${aspect === id ? ' active' : ''}`}
+              onClick={() => onAspectChange(id)}
+            >
+              {label}
+            </button>
+          ))}
         </div>
         <label className="upload-slider-label">
           확대
@@ -130,7 +165,7 @@ export function CropStage({ image, aspect, crop, onAspectChange, onCropChange }:
             }
           />
         </label>
-        <p className="upload-hint">드래그로 위치를 옮겨 보세요</p>
+        <p className="upload-hint">드래그로 이동 · 핀치로 확대</p>
       </div>
     </div>
   );

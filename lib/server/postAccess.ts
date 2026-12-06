@@ -4,6 +4,7 @@ export type AccessiblePost = {
   id: string;
   author_id: string;
   is_private: boolean;
+  comments_disabled: boolean;
 };
 
 /**
@@ -14,7 +15,8 @@ export async function getAccessiblePost(
   viewerId: string,
 ): Promise<AccessiblePost | null> {
   const rows = await sql<AccessiblePost>(
-    `SELECT p.id, p.author_id, u.is_private
+    `SELECT p.id, p.author_id, u.is_private,
+            COALESCE(p.comments_disabled, FALSE) AS comments_disabled
      FROM posts p
      JOIN users u ON u.id = p.author_id
      WHERE p.id = $1

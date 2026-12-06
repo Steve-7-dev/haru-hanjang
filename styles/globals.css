@@ -991,3 +991,239 @@ textarea {
   font-size: 15px;
   line-height: 1.45;
 }
+
+.upload-step-dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 0 0;
+}
+
+.upload-step-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #d9d2d6;
+  transition: background 180ms ease, transform 180ms ease;
+}
+
+.upload-step-dots span.on {
+  background: var(--primary);
+  transform: scale(1.2);
+}
+
+.upload-stage-enter {
+  animation: uploadFade 280ms ease-out;
+}
+
+.upload-edit-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 4px;
+}
+
+.upload-edit-tab {
+  border: none;
+  background: transparent;
+  border-radius: 8px;
+  padding: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.upload-edit-tab.active {
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.04);
+}
+
+.upload-compare-hint {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  margin: 0;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.upload-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--primary);
+  display: inline-block;
+}
+
+.upload-dot.inline {
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+.upload-slider-row {
+  display: inline-flex;
+  align-items: center;
+}
+
+.upload-adjust-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.upload-caption-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.upload-caption-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.upload-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 14px;
+  color: #fff;
+  background: linear-gradient(135deg, var(--pastel-a), var(--primary), var(--pastel-b));
+}
+
+.upload-caption-username {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.upload-caption-thumb {
+  width: 56px;
+  height: 56px;
+  border-radius: 8px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: #eee;
+}
+
+.upload-caption-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.upload-char-count {
+  margin: -4px 0 0;
+  text-align: right;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.upload-advanced {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.85);
+  overflow: hidden;
+}
+
+.upload-advanced-toggle {
+  width: 100%;
+  border: none;
+  background: transparent;
+  text-align: left;
+  padding: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  color: var(--ink);
+}
+
+.upload-advanced-body {
+  padding: 0 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.upload-switch-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.upload-switch-row strong {
+  display: block;
+  font-size: 13px;
+}
+
+.upload-switch-row em {
+  display: block;
+  margin-top: 2px;
+  font-style: normal;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.upload-switch-row input {
+  margin-top: 4px;
+  accent-color: var(--primary);
+  width: 18px;
+  height: 18px;
+}
+
+.upload-draft-banner {
+  width: 100%;
+  max-width: 280px;
+  margin: 0 0 12px;
+  border: 1px dashed var(--primary);
+  background: #eef4fb;
+  color: var(--primary);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.feed-upload-progress {
+  height: 3px;
+  background: #ebe6ea;
+  overflow: hidden;
+}
+
+.feed-upload-progress > span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, var(--pastel-a), var(--primary), var(--pastel-b));
+  animation: feedUploadBar 1.1s ease-out forwards;
+}
+
+@keyframes feedUploadBar {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}

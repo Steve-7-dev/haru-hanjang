@@ -10,6 +10,8 @@ export type TodayPostRow = {
   created_at: string;
   updated_at: string;
   confirmed_at: string | null;
+  hide_like_count: boolean;
+  comments_disabled: boolean;
 };
 
 export async function getTodayLock(userId: string, dayKey = kstDayKey()) {
@@ -23,7 +25,9 @@ export async function getTodayLock(userId: string, dayKey = kstDayKey()) {
 export async function getTodayPost(userId: string, dayKey = kstDayKey()) {
   const rows = await sql<TodayPostRow>(
     `SELECT id, author_id, day_key, media_id, caption,
-            created_at::text, updated_at::text, confirmed_at::text AS confirmed_at
+            created_at::text, updated_at::text, confirmed_at::text AS confirmed_at,
+            COALESCE(hide_like_count, FALSE) AS hide_like_count,
+            COALESCE(comments_disabled, FALSE) AS comments_disabled
      FROM posts WHERE author_id = $1 AND day_key = $2 LIMIT 1`,
     [userId, dayKey],
   );
@@ -42,5 +46,7 @@ export function mapTodayPost(row: TodayPostRow) {
     confirmedAt: row.confirmed_at,
     confirmed: Boolean(row.confirmed_at),
     createdAtLabel: formatKstDateTime(row.created_at),
+    hideLikeCount: Boolean(row.hide_like_count),
+    commentsDisabled: Boolean(row.comments_disabled),
   };
 }

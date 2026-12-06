@@ -5,6 +5,8 @@ import path from 'node:path';
 const BASE = process.env.BASE_URL || 'http://127.0.0.1:3000';
 const OUT = '/cursor/stores/bc-e0769883-5786-4e4f-acd3-f34f57583b26/media/upload-redesign';
 const ART = '/opt/cursor/artifacts/upload-redesign';
+fs.mkdirSync(path.join(OUT, 'audit-v2'), { recursive: true });
+fs.mkdirSync(path.join(ART, 'audit-v2'), { recursive: true });
 fs.mkdirSync(OUT, { recursive: true });
 fs.mkdirSync(ART, { recursive: true });
 
@@ -26,8 +28,11 @@ async function register(page, suffix) {
 
 async function shot(page, name) {
   const file = path.join(OUT, name);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
   await page.screenshot({ path: file, fullPage: false });
-  fs.copyFileSync(file, path.join(ART, name));
+  const artFile = path.join(ART, name);
+  fs.mkdirSync(path.dirname(artFile), { recursive: true });
+  fs.copyFileSync(file, artFile);
   return file;
 }
 
@@ -76,26 +81,36 @@ try {
   await page.locator('[data-testid="upload-pick-stage"] input[type="file"]').first().setInputFiles(jpegPath);
 
   await page.getByTestId('upload-crop-stage').waitFor({ timeout: 10000 });
-  await page.waitForTimeout(400);
+  await page.getByRole('button', { name: '원본' }).click();
+  await page.waitForTimeout(300);
+  await shot(page, 'audit-v2/v2-02-crop-original.png');
+  await page.getByRole('button', { name: '정사각' }).click();
+  await page.waitForTimeout(200);
   await shot(page, 'after-02-crop.png');
   results.push(['crop-stage', 'ok']);
 
   await page.getByTestId('upload-next').click();
   await page.getByTestId('upload-edit-stage').waitFor({ timeout: 10000 });
-  await page.waitForTimeout(350);
+  await page.getByRole('listitem').filter({ hasText: '선명' }).click();
+  await page.getByLabel('필터 강도').waitFor({ timeout: 5000 });
+  await page.getByRole('tab', { name: '조정' }).click();
+  await page.getByLabel('대비').waitFor();
+  await page.waitForTimeout(250);
+  await shot(page, 'audit-v2/v2-03-edit-adjust.png');
+  await page.getByRole('tab', { name: '필터' }).click();
+  await page.waitForTimeout(200);
   await shot(page, 'after-03-edit.png');
   results.push(['edit-stage', 'ok']);
-
-  // Apply a filter for visual difference
-  await page.getByRole('listitem').filter({ hasText: '선명' }).click();
-  await page.waitForTimeout(200);
 
   await page.getByTestId('upload-next').click();
   await page.getByTestId('upload-caption-stage').waitFor({ timeout: 15000 });
   await page.getByLabel('캡션').fill('E2E 오늘의 한 장');
+  await page.getByTestId('upload-char-count').waitFor();
   await page.getByTestId('upload-bgm').waitFor();
   await page.getByTestId('upload-visibility').waitFor();
-  await page.waitForTimeout(500);
+  await page.getByTestId('upload-advanced').locator('button').first().click();
+  await page.waitForTimeout(200);
+  await shot(page, 'audit-v2/v2-04-caption-advanced.png');
   await shot(page, 'after-04-caption.png');
   results.push(['caption-stage', 'ok']);
 
