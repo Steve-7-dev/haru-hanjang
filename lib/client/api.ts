@@ -7,7 +7,7 @@ export type ApiUser = {
   isPrivate: boolean;
   createdAt: string;
   avatarUri: string | null;
-  authProvider: 'email';
+  authProvider: 'email' | 'google' | 'apple';
 };
 
 export type ApiPost = {

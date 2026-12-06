@@ -58,14 +58,16 @@ export async function POST(request: Request) {
     bio: string;
     is_private: boolean;
     created_at: string;
-    password_hash: string;
+    password_hash: string | null;
+    auth_provider: string | null;
   }>(
-    `SELECT id, email, username, display_name, bio, is_private, created_at::text, password_hash
+    `SELECT id, email, username, display_name, bio, is_private, created_at::text, password_hash,
+            COALESCE(auth_provider, 'email') AS auth_provider
      FROM users WHERE email = $1 LIMIT 1`,
     [email],
   );
   const row = rows[0];
-  if (!row || !(await verifyPassword(password, row.password_hash))) {
+  if (!row || !row.password_hash || !(await verifyPassword(password, row.password_hash))) {
     return Response.json({ error: '이메일 또는 비밀번호가 올바르지 않아요.' }, { status: 401 });
   }
 
@@ -80,6 +82,8 @@ export async function POST(request: Request) {
     maxAge: cookie.maxAge,
   });
 
+  const authProvider: 'email' | 'google' | 'apple' =
+    row.auth_provider === 'google' || row.auth_provider === 'apple' ? row.auth_provider : 'email';
   const user = {
     id: row.id,
     email: row.email,
@@ -88,6 +92,7 @@ export async function POST(request: Request) {
     bio: row.bio,
     isPrivate: row.is_private,
     createdAt: row.created_at,
+    authProvider,
   };
 
   return Response.json(

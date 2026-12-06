@@ -20,6 +20,8 @@ npm run start
 ### Security
 
 - Email signup/login with **scrypt** password hashes on the server
+- Optional **Google / Apple** OAuth (OIDC): state + nonce, id_token JWKS verification, same httpOnly scrypt sessions
+- Buttons appear only when the matching env vars are set (see Steve setup in the OAuth PR)
 - **httpOnly** session cookies (no password digests in localStorage)
 - Posts, likes, comments, profile, and media require a valid session
 - One post per user per KST day; users can only mutate their own today post
