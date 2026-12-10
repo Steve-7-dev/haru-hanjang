@@ -59,7 +59,12 @@ export async function GET() {
       confirmedAt: r.confirmed_at,
       confirmed: Boolean(r.confirmed_at),
       createdAtLabel: formatKstDateTime(r.created_at),
-      author: { id: r.author_id, username: r.username, displayName: r.display_name },
+      author: {
+        id: r.author_id,
+        username: r.username,
+        displayName: r.display_name || r.username,
+        nickname: r.display_name || r.username,
+      },
       // Never expose like totals to non-owners when the author hid them.
       ...(canSeeLikes ? { likeCount: Number(r.like_count) } : {}),
       commentCount: Number(r.comment_count),

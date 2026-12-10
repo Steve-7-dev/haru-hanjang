@@ -21,16 +21,16 @@ import {
   MAX_BIO_LEN,
   MAX_CAPTION_LEN,
   MAX_COMMENT_LEN,
-  MAX_DISPLAY_NAME_LEN,
   MAX_GROUP_TITLE_LEN,
   MAX_MESSAGE_LEN,
+  MAX_NICKNAME_LEN,
   clampText,
   isValidEmail,
   normalizeEmail,
-  normalizeUsername,
+  normalizeNickname,
+  validateNickname,
   validatePassword,
   validatePasswordConfirm,
-  validateUsername,
 } from './validation';
 
 type AuthResult = { ok: true } | { ok: false; error: string };
@@ -98,8 +98,9 @@ interface HaruState extends AppData {
     email: string;
     password: string;
     passwordConfirm?: string;
-    username: string;
-    displayName: string;
+    nickname?: string;
+    username?: string;
+    displayName?: string;
   }) => Promise<AuthResult>;
   loginEmail: (email: string, password: string) => Promise<AuthResult>;
   /**
@@ -214,23 +215,23 @@ export const useHaruStore = create<HaruState>()(
       followerCount: (userId) => get().follows.filter((f) => f.followingId === userId).length,
       followingCount: (userId) => get().follows.filter((f) => f.followerId === userId).length,
 
-      registerEmail: async ({ email, password, passwordConfirm, username, displayName }) => {
+      registerEmail: async ({ email, password, passwordConfirm, nickname, username, displayName }) => {
         const e = normalizeEmail(email);
         if (!isValidEmail(e)) return { ok: false, error: '올바른 이메일을 입력해 주세요.' };
         const pwdErr = validatePassword(password);
         if (pwdErr) return { ok: false, error: pwdErr };
         const confirmErr = validatePasswordConfirm(password, passwordConfirm ?? password);
         if (confirmErr) return { ok: false, error: confirmErr };
-        const uErr = validateUsername(username);
-        if (uErr) return { ok: false, error: uErr };
-        const u = normalizeUsername(username);
+        const nickRaw = nickname ?? username ?? displayName ?? '';
+        const nickErr = validateNickname(nickRaw);
+        if (nickErr) return { ok: false, error: nickErr };
+        const nick = normalizeNickname(nickRaw);
         if (get().users.some((x) => x.email === e)) {
           return { ok: false, error: '이미 가입된 이메일이에요.' };
         }
-        if (get().users.some((x) => x.username === u)) {
-          return { ok: false, error: '이미 쓰는 유저네임이에요.' };
+        if (get().users.some((x) => x.username === nick)) {
+          return { ok: false, error: '이미 쓰는 닉네임이에요.' };
         }
-        const name = clampText(displayName || u, MAX_DISPLAY_NAME_LEN) || u;
         try {
           await setEmailCredential(e, password);
         } catch {
@@ -239,8 +240,8 @@ export const useHaruStore = create<HaruState>()(
         const user: User = {
           id: createId('u'),
           email: e,
-          username: u,
-          displayName: name,
+          username: nick,
+          displayName: nick,
           bio: '',
           avatarUri: null,
           isPrivate: false,
@@ -284,17 +285,17 @@ export const useHaruStore = create<HaruState>()(
       updateProfile: (patch) => {
         const me = get().currentUserId;
         if (!me) return { ok: false, error: '로그인이 필요해요.' };
-        if (patch.username) {
-          const uErr = validateUsername(patch.username);
-          if (uErr) return { ok: false, error: uErr };
-          const u = normalizeUsername(patch.username);
-          if (get().users.some((x) => x.username === u && x.id !== me)) {
-            return { ok: false, error: '이미 쓰는 유저네임이에요.' };
+        const nickRaw = patch.username ?? patch.displayName;
+        if (nickRaw != null && nickRaw !== '') {
+          const nErr = validateNickname(nickRaw);
+          if (nErr) return { ok: false, error: nErr };
+          const nick = normalizeNickname(nickRaw);
+          if (get().users.some((x) => x.username === nick && x.id !== me)) {
+            return { ok: false, error: '이미 쓰는 닉네임이에요.' };
           }
-          patch = { ...patch, username: u };
-        }
-        if (patch.displayName != null) {
-          patch = { ...patch, displayName: clampText(patch.displayName, MAX_DISPLAY_NAME_LEN) };
+          patch = { ...patch, username: nick, displayName: nick };
+        } else if (patch.displayName != null) {
+          patch = { ...patch, displayName: clampText(patch.displayName, MAX_NICKNAME_LEN) };
         }
         if (patch.bio != null) {
           patch = { ...patch, bio: clampText(patch.bio, MAX_BIO_LEN) };

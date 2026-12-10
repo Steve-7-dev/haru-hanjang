@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/components/web/AuthProvider';
 import { AppNav } from '@/components/web/IgShell';
 import { apiGet, apiPostJson, type ApiPost } from '@/lib/client/api';
+import { displayNickname } from '@/lib/client/nickname';
 import { formatKstDateTime } from '@/lib/client/time';
 
 export default function FeedPage() {
@@ -102,7 +103,7 @@ export default function FeedPage() {
           posts.map((p) => (
             <article key={p.id} className="post-card">
               <div className="post-head" style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                <span>{p.author?.username ?? p.authorId}</span>
+                <span>{displayNickname(p.author) || p.authorId}</span>
                 <time
                   dateTime={p.createdAt}
                   style={{ fontWeight: 400, color: 'var(--muted)', fontSize: 12 }}
@@ -125,7 +126,7 @@ export default function FeedPage() {
               </div>
               <div className="post-meta">
                 <div className="caption">
-                  <strong>{p.author?.username}</strong> {p.caption}
+                  <strong>{displayNickname(p.author)}</strong> {p.caption}
                 </div>
                 {p.confirmed ? (
                   <div style={{ marginTop: 4, color: 'var(--muted)', fontSize: 12 }}>확정됨</div>

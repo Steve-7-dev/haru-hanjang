@@ -6,7 +6,7 @@ import { chromium } from 'playwright';
 
 const BASE = process.env.BASE_URL || 'http://127.0.0.1:3000';
 const stamp = Date.now();
-const CONFLICT = '가입할 수 없어요. 다른 이메일이나 유저네임으로 시도해 주세요.';
+const CONFLICT = '가입할 수 없어요. 다른 이메일이나 닉네임으로 시도해 주세요.';
 const RATE = '시도가 너무 많아요. 잠시 후 다시 시도해 주세요.';
 
 function assert(cond, msg) {
@@ -48,11 +48,11 @@ async function req(path, { method = 'GET', body, cookie, form, headers = {} } = 
 
 console.log('1) register baseline');
 const email = `nits_${stamp}@example.com`;
-const username = `nits${String(stamp).slice(-8)}`;
+const nickname = `nits${String(stamp).slice(-8)}`;
 const password = 'password12';
 let { res, json, cookie } = await req('/api/auth/register', {
   method: 'POST',
-  body: { email, password, passwordConfirm: password, username, displayName: 'Nits' },
+  body: { email, password, passwordConfirm: password, nickname },
 });
 assert(res.ok, `register ${res.status} ${JSON.stringify(json)}`);
 
@@ -63,8 +63,7 @@ console.log('2) email collision → generic 409');
     email,
     password,
     passwordConfirm: password,
-    username: `other${String(stamp).slice(-6)}`,
-    displayName: 'Other',
+    nickname: `other${String(stamp).slice(-6)}`,
   },
   headers: { 'x-forwarded-for': `203.0.113.${(stamp % 50) + 1}` },
 }));
@@ -72,20 +71,19 @@ assert(res.status === 409, `email conflict status ${res.status}`);
 assert(json?.error === CONFLICT, `email conflict msg: ${json?.error}`);
 const emailConflict = { status: res.status, error: json.error };
 
-console.log('3) username collision → same status + message');
+console.log('3) nickname collision → same status + message');
 ({ res, json } = await req('/api/auth/register', {
   method: 'POST',
   body: {
     email: `other_${stamp}@example.com`,
     password,
     passwordConfirm: password,
-    username,
-    displayName: 'Other',
+    nickname,
   },
   headers: { 'x-forwarded-for': `203.0.113.${(stamp % 50) + 2}` },
 }));
-assert(res.status === 409, `username conflict status ${res.status}`);
-assert(json?.error === CONFLICT, `username conflict msg: ${json?.error}`);
+assert(res.status === 409, `nickname conflict status ${res.status}`);
+assert(json?.error === CONFLICT, `nickname conflict msg: ${json?.error}`);
 assert(
   res.status === emailConflict.status && json.error === emailConflict.error,
   'conflict responses must match',
@@ -101,8 +99,7 @@ for (let i = 0; i < 12; i++) {
       email: `flood_${stamp}_${i}@example.com`,
       password,
       passwordConfirm: password,
-      username: `flood${String(stamp).slice(-5)}${i}`,
-      displayName: 'Flood',
+      nickname: `flood${String(stamp).slice(-5)}${i}`,
     },
     headers: { 'x-forwarded-for': floodIp },
   });

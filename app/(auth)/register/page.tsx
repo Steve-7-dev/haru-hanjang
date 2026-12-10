@@ -8,7 +8,12 @@ import { IgAuthShell } from '@/components/web/IgShell';
 import { OAuthButtons } from '@/components/web/OAuthButtons';
 import { useAuth } from '@/components/web/AuthProvider';
 import { apiPostJson, type ApiUser } from '@/lib/client/api';
-import { ERR_PASSWORD_MISMATCH, validatePasswordConfirm } from '@/lib/validation';
+import {
+  ERR_PASSWORD_MISMATCH,
+  MAX_NICKNAME_LEN,
+  validateNickname,
+  validatePasswordConfirm,
+} from '@/lib/validation';
 
 export default function RegisterPage() {
   const { user, loading, setUser } = useAuth();
@@ -17,8 +22,7 @@ export default function RegisterPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [passwordConfirm, setPasswordConfirm] = useState('');
-  const [username, setUsername] = useState('');
-  const [displayName, setDisplayName] = useState('');
+  const [nickname, setNickname] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -56,14 +60,18 @@ export default function RegisterPage() {
       setStep(2);
       return;
     }
+    const nickErr = validateNickname(nickname);
+    if (nickErr) {
+      setError(nickErr);
+      return;
+    }
     setBusy(true);
     try {
       const data = await apiPostJson<{ user: ApiUser }>('/api/auth/register', {
         email,
         password,
         passwordConfirm,
-        username,
-        displayName: displayName || username,
+        nickname,
       });
       setUser(data.user);
       router.replace('/feed');
@@ -122,17 +130,16 @@ export default function RegisterPage() {
           <>
             <input
               className="auth-input"
-              placeholder="유저네임"
-              autoComplete="username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
+              placeholder="닉네임"
+              autoComplete="nickname"
+              value={nickname}
+              maxLength={MAX_NICKNAME_LEN}
+              onChange={(e) => setNickname(e.target.value)}
+              data-testid="register-nickname"
             />
-            <input
-              className="auth-input"
-              placeholder="이름"
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-            />
+            <p className="field-label" style={{ marginTop: 8 }}>
+              한글·영문·숫자와 . _ 를 쓸 수 있어요. 다른 사람과 겹치지 않는 이름으로 보여요.
+            </p>
           </>
         ) : null}
         {error ? (
@@ -143,7 +150,7 @@ export default function RegisterPage() {
         <button
           className="auth-btn"
           type="submit"
-          disabled={busy || (step === 3 && !username)}
+          disabled={busy || (step === 3 && !nickname.trim())}
           data-testid="register-next"
         >
           {step < 3 ? '다음' : busy ? '가입 중…' : '가입하기'}

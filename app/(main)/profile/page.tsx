@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/components/web/AuthProvider';
 import { AppNav } from '@/components/web/IgShell';
 import { apiGet, type ApiPost, type ApiUser } from '@/lib/client/api';
+import { displayNickname } from '@/lib/client/nickname';
 import { formatKstDateTime, formatKstDayHeader } from '@/lib/client/time';
 
 type ProfilePost = ApiPost & { dayLabel?: string };
@@ -78,10 +79,9 @@ export default function ProfilePage() {
   return (
     <>
       <header className="topbar">
-        <h1>{profile.username}</h1>
+        <h1>{displayNickname(profile)}</h1>
       </header>
       <div className="page">
-        <h2 style={{ margin: '0 0 4px', fontSize: 18 }}>{profile.displayName}</h2>
         <p className="tagline" style={{ textAlign: 'left', marginBottom: 8 }}>
           {profile.bio || '소개가 없어요.'}
         </p>

@@ -12,24 +12,6 @@ import { verifyAppleIdToken } from '@/lib/server/oauth/verify';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-type AppleUserName = {
-  firstName?: string;
-  lastName?: string;
-};
-
-function parseAppleDisplayName(raw: string | undefined): string | undefined {
-  if (!raw) return undefined;
-  try {
-    const parsed = JSON.parse(raw) as { name?: AppleUserName };
-    const first = parsed.name?.firstName?.trim() ?? '';
-    const last = parsed.name?.lastName?.trim() ?? '';
-    const full = `${first} ${last}`.trim();
-    return full || undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 async function handleAppleCallback(request: Request, params: URLSearchParams) {
   const base = appBaseUrl(request);
   const limited = await assertOAuthRateLimit(request);
@@ -84,9 +66,7 @@ async function handleAppleCallback(request: Request, params: URLSearchParams) {
       nonce: pending.nonce,
     });
 
-    // Name is only present on the very first Apple authorization (form field `user`).
-    const displayName = parseAppleDisplayName(params.get('user') ?? undefined);
-
+    // Nickname only — Apple given names (form field `user`) are ignored.
     return completeOAuthLogin({
       request,
       baseUrl: base,
@@ -95,7 +75,6 @@ async function handleAppleCallback(request: Request, params: URLSearchParams) {
         subject: verified.sub,
         email: verified.email,
         emailVerified: verified.emailVerified,
-        displayName,
       },
     });
   } catch {
