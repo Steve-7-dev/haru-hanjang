@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 
 import { useAuth } from '@/components/web/AuthProvider';
+import { EmptyState } from '@/components/web/EmptyState';
 import { AppNav } from '@/components/web/IgShell';
 import { apiGet, apiPostJson, type ApiPost } from '@/lib/client/api';
 import { displayNickname } from '@/lib/client/nickname';
@@ -16,6 +17,7 @@ export default function FeedPage() {
   const [posts, setPosts] = useState<ApiPost[]>([]);
   const [error, setError] = useState('');
   const [showUploadBar, setShowUploadBar] = useState(false);
+  const [ready, setReady] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -23,6 +25,8 @@ export default function FeedPage() {
       setPosts(data.posts);
     } catch (err) {
       setError(err instanceof Error ? err.message : '피드를 불러오지 못했어요.');
+    } finally {
+      setReady(true);
     }
   }, []);
 
@@ -95,10 +99,18 @@ export default function FeedPage() {
         </p>
       ) : null}
       <div className="feed">
-        {posts.length === 0 ? (
+        {!ready ? (
           <p className="tagline" style={{ padding: 24 }}>
-            아직 게시물이 없어요. 오늘의 한 장을 올려 보세요.
+            불러오는 중…
           </p>
+        ) : posts.length === 0 ? (
+          <EmptyState
+            testId="feed-empty-state"
+            title="오늘의 한 장을 올려 보세요"
+            subtext="하루에 한 장, 오늘을 기록해요"
+            secondaryHref="/explore"
+            secondaryLabel="탐색 둘러보기"
+          />
         ) : (
           posts.map((p) => (
             <article key={p.id} className="post-card">

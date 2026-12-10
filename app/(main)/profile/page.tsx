@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useAuth } from '@/components/web/AuthProvider';
+import { EmptyState } from '@/components/web/EmptyState';
 import { AppNav } from '@/components/web/IgShell';
 import { apiGet, type ApiPost, type ApiUser } from '@/lib/client/api';
 import { displayNickname } from '@/lib/client/nickname';
@@ -98,36 +99,46 @@ export default function ProfilePage() {
         </button>
         {error ? <p className="auth-error">{error}</p> : null}
 
-        <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 20 }}>
-          {posts.map((p) => (
-            <article key={p.id} style={{ background: 'var(--panel)' }}>
-              <h3 style={{ margin: '0 0 8px', fontSize: 15 }}>
-                {p.dayLabel || formatKstDayHeader(p.dayKey)}
-              </h3>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={p.imageUri}
-                alt=""
-                style={{ width: '100%', aspectRatio: '1', objectFit: 'cover', borderRadius: 8 }}
-              />
-              <p className="tagline" style={{ textAlign: 'left', marginTop: 8 }}>
-                {p.createdAtLabel || formatKstDateTime(p.createdAt)}
-                {p.confirmed ? ' · 확정됨' : ' · 미확정'}
-              </p>
-              {p.caption ? (
-                <p style={{ margin: '4px 0 0', fontSize: 14 }}>{p.caption}</p>
-              ) : null}
-            </article>
-          ))}
-        </div>
-
-        <div ref={sentinelRef} style={{ height: 24 }} />
-        {loadingMore ? (
-          <p className="tagline">더 불러오는 중…</p>
-        ) : nextCursor ? null : posts.length > 0 ? (
-          <p className="tagline">끝이에요.</p>
+        {posts.length === 0 && !error ? (
+          <EmptyState
+            testId="profile-empty-state"
+            title="아직 올린 사진이 없어요"
+            subtext="하루에 한 장, 오늘을 기록해요"
+            secondaryHref="/explore"
+            secondaryLabel="탐색 둘러보기"
+          />
         ) : (
-          <p className="tagline">아직 올린 사진이 없어요.</p>
+          <>
+            <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 20 }}>
+              {posts.map((p) => (
+                <article key={p.id} style={{ background: 'var(--panel)' }}>
+                  <h3 style={{ margin: '0 0 8px', fontSize: 15 }}>
+                    {p.dayLabel || formatKstDayHeader(p.dayKey)}
+                  </h3>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={p.imageUri}
+                    alt=""
+                    style={{ width: '100%', aspectRatio: '1', objectFit: 'cover', borderRadius: 8 }}
+                  />
+                  <p className="tagline" style={{ textAlign: 'left', marginTop: 8 }}>
+                    {p.createdAtLabel || formatKstDateTime(p.createdAt)}
+                    {p.confirmed ? ' · 확정됨' : ' · 미확정'}
+                  </p>
+                  {p.caption ? (
+                    <p style={{ margin: '4px 0 0', fontSize: 14 }}>{p.caption}</p>
+                  ) : null}
+                </article>
+              ))}
+            </div>
+
+            <div ref={sentinelRef} style={{ height: 24 }} />
+            {loadingMore ? (
+              <p className="tagline">더 불러오는 중…</p>
+            ) : nextCursor ? null : posts.length > 0 ? (
+              <p className="tagline">끝이에요.</p>
+            ) : null}
+          </>
         )}
       </div>
       <AppNav active="profile" />
