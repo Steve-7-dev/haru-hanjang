@@ -38,7 +38,8 @@ export async function GET() {
             EXISTS(SELECT 1 FROM likes l WHERE l.post_id = p.id AND l.user_id = $1) AS liked_by_me
      FROM posts p
      JOIN users u ON u.id = p.author_id
-     WHERE u.is_private = FALSE OR p.author_id = $1
+     WHERE (u.is_private = FALSE OR p.author_id = $1)
+       AND (p.confirmed_at IS NOT NULL OR p.author_id = $1)
      ORDER BY p.created_at DESC
      LIMIT 100`,
     [me.id],

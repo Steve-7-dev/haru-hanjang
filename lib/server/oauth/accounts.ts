@@ -1,5 +1,6 @@
 import { newId } from '@/lib/server/crypto';
 import { sql } from '@/lib/server/db';
+import { assertCanRegister, ERR_ACCOUNT_CAP } from '@/lib/server/limits';
 import {
   isValidEmail,
   MAX_NICKNAME_LEN,
@@ -8,6 +9,9 @@ import {
 } from '@/lib/server/validation';
 
 import type { OAuthProvider } from './config';
+import { decideOAuthAccountLink, OAUTH_EMAIL_CONFLICT_MESSAGE } from './linkPolicy';
+
+export { OAUTH_EMAIL_CONFLICT_MESSAGE };
 
 export type OAuthProfile = {
   provider: OAuthProvider;
@@ -17,6 +21,22 @@ export type OAuthProfile = {
   /** Ignored for nicknames — OAuth never sets a separate "name". */
   displayName?: string;
 };
+
+export class OAuthAccountConflictError extends Error {
+  readonly code = 'email_conflict' as const;
+  constructor(message: string = OAUTH_EMAIL_CONFLICT_MESSAGE) {
+    super(message);
+    this.name = 'OAuthAccountConflictError';
+  }
+}
+
+export class OAuthAccountCapError extends Error {
+  readonly code = 'account_cap' as const;
+  constructor(message: string = ERR_ACCOUNT_CAP) {
+    super(message);
+    this.name = 'OAuthAccountCapError';
+  }
+}
 
 type DbUser = {
   id: string;
@@ -70,8 +90,14 @@ async function linkIdentity(userId: string, profile: OAuthProfile): Promise<void
 /**
  * Find or create a user for a verified OAuth identity.
  * Nickname only — provider given names are never applied.
+ * Email match alone never attaches OAuth to an existing account.
  */
-export async function resolveOAuthUser(profile: OAuthProfile): Promise<DbUser> {
+export async function resolveOAuthUser(
+  profile: OAuthProfile,
+  opts?: { signedInUserId?: string | null },
+): Promise<DbUser> {
+  const signedInUserId = opts?.signedInUserId ?? null;
+
   const bySubject = await sql<DbUser>(
     `SELECT u.id, u.email, u.username, u.display_name, u.bio, u.is_private,
             u.created_at::text, u.auth_provider, u.email_verified
@@ -81,8 +107,33 @@ export async function resolveOAuthUser(profile: OAuthProfile): Promise<DbUser> {
      LIMIT 1`,
     [profile.provider, profile.subject],
   );
-  if (bySubject[0]) {
-    const user = bySubject[0];
+
+  const emailRaw = profile.email ? normalizeEmail(profile.email) : '';
+  const verifiedEmail = Boolean(emailRaw) && profile.emailVerified && isValidEmail(emailRaw);
+
+  let emailOwnerUserId: string | null = null;
+  let emailOwner: DbUser | null = null;
+  if (verifiedEmail) {
+    const byEmail = await sql<DbUser>(
+      `SELECT id, email, username, display_name, bio, is_private, created_at::text,
+              auth_provider, email_verified
+       FROM users WHERE email = $1 LIMIT 1`,
+      [emailRaw],
+    );
+    if (byEmail[0]) {
+      emailOwner = byEmail[0];
+      emailOwnerUserId = byEmail[0].id;
+    }
+  }
+
+  const decision = decideOAuthAccountLink({
+    matchedBySubject: Boolean(bySubject[0]),
+    emailOwnerUserId,
+    signedInUserId,
+  });
+
+  if (decision.action === 'use_existing_subject') {
+    const user = bySubject[0]!;
     if (profile.emailVerified && profile.email && !user.email_verified) {
       await sql(`UPDATE users SET email_verified = TRUE WHERE id = $1`, [user.id]);
       user.email_verified = true;
@@ -91,41 +142,32 @@ export async function resolveOAuthUser(profile: OAuthProfile): Promise<DbUser> {
     return user;
   }
 
-  const emailRaw = profile.email ? normalizeEmail(profile.email) : '';
-  const canUseVerifiedEmail = Boolean(emailRaw) && profile.emailVerified && isValidEmail(emailRaw);
-
-  if (canUseVerifiedEmail) {
-    const byEmail = await sql<DbUser>(
-      `SELECT id, email, username, display_name, bio, is_private, created_at::text,
-              auth_provider, email_verified
-       FROM users WHERE email = $1 LIMIT 1`,
-      [emailRaw],
-    );
-    if (byEmail[0]) {
-      const user = byEmail[0];
-      if (user.email_verified) {
-        await linkIdentity(user.id, profile);
-        return user;
-      }
-
-      const placeholder = `unverified.${user.id.replace(/[^a-zA-Z0-9]/g, '').slice(-18)}@oauth.local`;
-      await sql(`UPDATE users SET email = $1 WHERE id = $2 AND email = $3`, [
-        placeholder,
-        user.id,
-        emailRaw,
-      ]);
-      await sql(`DELETE FROM sessions WHERE user_id = $1`, [user.id]);
-    }
+  if (decision.action === 'refuse') {
+    throw new OAuthAccountConflictError(decision.message);
   }
 
-  let email = canUseVerifiedEmail ? emailRaw : '';
+  if (decision.action === 'link_authenticated') {
+    const user = emailOwner!;
+    if (profile.emailVerified && !user.email_verified) {
+      await sql(`UPDATE users SET email_verified = TRUE WHERE id = $1`, [user.id]);
+      user.email_verified = true;
+    }
+    await linkIdentity(user.id, profile);
+    return user;
+  }
+
+  // Create a new OAuth-only account.
+  const capErr = await assertCanRegister();
+  if (capErr) throw new OAuthAccountCapError(capErr);
+
+  let email = verifiedEmail ? emailRaw : '';
   if (!email) {
     email = `${profile.provider}.${profile.subject}@oauth.local`;
   }
 
   const nickname = await uniqueNickname(nicknameSeed(profile));
   const id = newId('u');
-  const emailVerified = canUseVerifiedEmail;
+  const emailVerified = verifiedEmail;
 
   try {
     await sql(
@@ -134,6 +176,7 @@ export async function resolveOAuthUser(profile: OAuthProfile): Promise<DbUser> {
       [id, email, nickname, nickname, profile.provider, emailVerified],
     );
   } catch {
+    // Unique email race: never attach to the other row — use subject-scoped email.
     email = `${profile.provider}.${profile.subject}@oauth.local`;
     const fallback = await uniqueNickname(`${profile.provider}${profile.subject.slice(0, 8)}`);
     await sql(

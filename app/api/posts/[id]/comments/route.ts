@@ -1,6 +1,7 @@
 import { newId } from '@/lib/server/crypto';
 import { sql } from '@/lib/server/db';
 import { getAccessiblePost } from '@/lib/server/postAccess';
+import { clientIp, hitRateLimit } from '@/lib/server/rateLimit';
 import { requireUser } from '@/lib/server/session';
 import { clampText, MAX_COMMENT_LEN } from '@/lib/server/validation';
 
@@ -8,6 +9,10 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 type Ctx = { params: Promise<{ id: string }> };
+
+const COMMENT_WINDOW_MS = 15 * 60 * 1000;
+const COMMENT_USER_LIMIT = 40;
+const COMMENT_IP_LIMIT = 80;
 
 export async function GET(_request: Request, ctx: Ctx) {
   const me = await requireUser();
@@ -59,6 +64,24 @@ export async function POST(request: Request, ctx: Ctx) {
   const me = await requireUser();
   if (me instanceof Response) return me;
   const { id: postId } = await ctx.params;
+
+  const userHit = await hitRateLimit({
+    bucketKey: `comment:user:${me.id}`,
+    limit: COMMENT_USER_LIMIT,
+    windowMs: COMMENT_WINDOW_MS,
+  });
+  const ipHit = await hitRateLimit({
+    bucketKey: `comment:ip:${clientIp(request)}`,
+    limit: COMMENT_IP_LIMIT,
+    windowMs: COMMENT_WINDOW_MS,
+  });
+  if (!userHit.ok || !ipHit.ok) {
+    const retry = !userHit.ok ? userHit.retryAfterSec : ipHit.ok ? 60 : ipHit.retryAfterSec;
+    return Response.json(
+      { error: '시도가 너무 많아요. 잠시 후 다시 시도해 주세요.' },
+      { status: 429, headers: { 'retry-after': String(retry) } },
+    );
+  }
 
   const post = await getAccessiblePost(postId, me.id);
   if (!post) {
