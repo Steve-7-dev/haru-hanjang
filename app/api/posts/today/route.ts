@@ -1,5 +1,6 @@
 import { newId } from '@/lib/server/crypto';
 import { sql } from '@/lib/server/db';
+import { sniffImageMime } from '@/lib/server/imageType';
 import { kstDayKey } from '@/lib/server/kst';
 import { requireUser } from '@/lib/server/session';
 import { getTodayLock, getTodayPost, mapTodayPost } from '@/lib/server/today';
@@ -101,14 +102,21 @@ export async function POST(request: Request) {
   if (!(file instanceof File)) {
     return Response.json({ error: '사진을 선택해 주세요.' }, { status: 400 });
   }
-  if (!ALLOWED.has(file.type)) {
-    return Response.json({ error: '지원하지 않는 이미지예요.' }, { status: 400 });
-  }
   if (file.size <= 0 || file.size > MAX_IMAGE_BYTES) {
     return Response.json({ error: '이미지 크기는 4MB 이하여야 해요.' }, { status: 400 });
   }
 
   const bytes = Buffer.from(await file.arrayBuffer());
+  // Reject when Content-Length lied or client omitted it but body is oversized.
+  if (bytes.length <= 0 || bytes.length > MAX_IMAGE_BYTES) {
+    return Response.json({ error: '이미지 크기는 4MB 이하여야 해요.' }, { status: 400 });
+  }
+  const sniffed = sniffImageMime(bytes);
+  if (!sniffed || !ALLOWED.has(sniffed)) {
+    return Response.json({ error: '지원하지 않는 이미지예요.' }, { status: 400 });
+  }
+  // Ignore client-supplied Content-Type; persist sniffed type only.
+  const contentType = sniffed;
   const mediaId = newId('m');
 
   if (existing) {
@@ -116,7 +124,7 @@ export async function POST(request: Request) {
     const oldMedia = existing.media_id;
     await sql(
       `INSERT INTO media (id, owner_id, content_type, bytes) VALUES ($1, $2, $3, $4)`,
-      [mediaId, me.id, file.type, bytes],
+      [mediaId, me.id, contentType, bytes],
     );
     await sql(
       `UPDATE posts SET media_id = $1, caption = $2, updated_at = $3,
@@ -139,7 +147,7 @@ export async function POST(request: Request) {
   const postId = newId('p');
   await sql(
     `INSERT INTO media (id, owner_id, content_type, bytes) VALUES ($1, $2, $3, $4)`,
-    [mediaId, me.id, file.type, bytes],
+    [mediaId, me.id, contentType, bytes],
   );
   await sql(
     `INSERT INTO posts (id, author_id, day_key, media_id, caption, created_at, updated_at,

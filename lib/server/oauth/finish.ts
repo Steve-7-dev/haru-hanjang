@@ -3,9 +3,17 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { cookies } from 'next/headers';
 
 import { clientIp, hitRateLimit } from '@/lib/server/rateLimit';
-import { createSession, sessionCookieOptions } from '@/lib/server/session';
+import {
+  createSession,
+  getSessionUser,
+  sessionCookieOptions,
+} from '@/lib/server/session';
 
-import { resolveOAuthUser, type OAuthProfile } from './accounts';
+import {
+  OAuthAccountConflictError,
+  resolveOAuthUser,
+  type OAuthProfile,
+} from './accounts';
 import {
   OAUTH_NONCE_COOKIE,
   OAUTH_PROVIDER_COOKIE,
@@ -79,18 +87,28 @@ export async function completeOAuthLogin(opts: {
   baseUrl: string;
   profile: OAuthProfile;
 }): Promise<Response> {
-  const user = await resolveOAuthUser(opts.profile);
-  const token = await createSession(user.id);
-  const jar = await cookies();
-  const cookie = sessionCookieOptions(token);
-  jar.set(cookie.name, cookie.value, {
-    httpOnly: cookie.httpOnly,
-    secure: cookie.secure,
-    sameSite: cookie.sameSite,
-    path: cookie.path,
-    maxAge: cookie.maxAge,
-  });
+  const sessionUser = await getSessionUser();
+  try {
+    const user = await resolveOAuthUser(opts.profile, {
+      signedInUserId: sessionUser?.id ?? null,
+    });
+    const token = await createSession(user.id);
+    const jar = await cookies();
+    const cookie = sessionCookieOptions(token);
+    jar.set(cookie.name, cookie.value, {
+      httpOnly: cookie.httpOnly,
+      secure: cookie.secure,
+      sameSite: cookie.sameSite,
+      path: cookie.path,
+      maxAge: cookie.maxAge,
+    });
 
-  const dest = new URL('/feed', opts.baseUrl).toString();
-  return Response.redirect(dest, 303);
+    const dest = new URL('/feed', opts.baseUrl).toString();
+    return Response.redirect(dest, 303);
+  } catch (err) {
+    if (err instanceof OAuthAccountConflictError) {
+      return oauthErrorRedirect(opts.baseUrl, err.message);
+    }
+    throw err;
+  }
 }

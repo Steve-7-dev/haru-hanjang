@@ -9,6 +9,9 @@ import {
 } from '@/lib/server/validation';
 
 import type { OAuthProvider } from './config';
+import { decideOAuthAccountLink, OAUTH_EMAIL_CONFLICT_MESSAGE } from './linkPolicy';
+
+export { OAUTH_EMAIL_CONFLICT_MESSAGE };
 
 export type OAuthProfile = {
   provider: OAuthProvider;
@@ -18,6 +21,13 @@ export type OAuthProfile = {
   /** Apple sends given/family name only on the first authorization. */
   displayName?: string;
 };
+
+export class OAuthAccountConflictError extends Error {
+  constructor(message: string = OAUTH_EMAIL_CONFLICT_MESSAGE) {
+    super(message);
+    this.name = 'OAuthAccountConflictError';
+  }
+}
 
 type DbUser = {
   id: string;
@@ -68,59 +78,81 @@ async function linkIdentity(userId: string, profile: OAuthProfile): Promise<void
   );
 }
 
+async function maybeApplyDisplayName(user: DbUser, profile: OAuthProfile): Promise<DbUser> {
+  if (!profile.displayName) return user;
+  const next = clampText(profile.displayName, MAX_DISPLAY_NAME_LEN);
+  if (next && (user.display_name === user.username || !user.display_name)) {
+    await sql(`UPDATE users SET display_name = $1 WHERE id = $2`, [next, user.id]);
+    return { ...user, display_name: next };
+  }
+  return user;
+}
+
 /**
  * Find or create a user for a verified OAuth identity.
- * Safely links when a verified email matches an existing account.
- * Apple private-relay emails are accepted; identity is always keyed by (provider, sub).
+ *
+ * Identity is keyed by (provider, subject). Email match alone never attaches
+ * OAuth to an existing account — that requires an authenticated session for
+ * the same user (signedInUserId). Apple private-relay emails are accepted.
  */
-export async function resolveOAuthUser(profile: OAuthProfile): Promise<DbUser> {
+export async function resolveOAuthUser(
+  profile: OAuthProfile,
+  opts?: { signedInUserId?: string | null },
+): Promise<DbUser> {
+  const signedInUserId = opts?.signedInUserId ?? null;
+
   const bySubject = await sql<DbUser>(
-    `SELECT u.id, u.email, u.username, u.display_name, u.bio, u.is_private, u.created_at::text, u.auth_provider
+    `SELECT u.id, u.email, u.username, u.display_name, u.bio, u.is_private, u.created_at::text,
+            COALESCE(u.auth_provider, 'email') AS auth_provider
      FROM oauth_identities oi
      JOIN users u ON u.id = oi.user_id
      WHERE oi.provider = $1 AND oi.subject = $2
      LIMIT 1`,
     [profile.provider, profile.subject],
   );
-  if (bySubject[0]) {
-    const user = bySubject[0];
-    // Apple name is only present on first authorize — apply if we still have a placeholder.
-    if (profile.displayName) {
-      const next = clampText(profile.displayName, MAX_DISPLAY_NAME_LEN);
-      if (next && (user.display_name === user.username || !user.display_name)) {
-        await sql(`UPDATE users SET display_name = $1 WHERE id = $2`, [next, user.id]);
-        user.display_name = next;
-      }
-    }
-    await linkIdentity(user.id, profile);
-    return user;
-  }
 
   const emailRaw = profile.email ? normalizeEmail(profile.email) : '';
-  const canLinkByEmail = Boolean(emailRaw) && profile.emailVerified && isValidEmail(emailRaw);
+  const verifiedEmail = Boolean(emailRaw) && profile.emailVerified && isValidEmail(emailRaw);
 
-  if (canLinkByEmail) {
+  let emailOwnerUserId: string | null = null;
+  let emailOwner: DbUser | null = null;
+  if (verifiedEmail) {
     const byEmail = await sql<DbUser>(
-      `SELECT id, email, username, display_name, bio, is_private, created_at::text, auth_provider
+      `SELECT id, email, username, display_name, bio, is_private, created_at::text,
+              COALESCE(auth_provider, 'email') AS auth_provider
        FROM users WHERE email = $1 LIMIT 1`,
       [emailRaw],
     );
     if (byEmail[0]) {
-      const user = byEmail[0];
-      await linkIdentity(user.id, profile);
-      if (profile.displayName) {
-        const next = clampText(profile.displayName, MAX_DISPLAY_NAME_LEN);
-        if (next && (user.display_name === user.username || !user.display_name)) {
-          await sql(`UPDATE users SET display_name = $1 WHERE id = $2`, [next, user.id]);
-          user.display_name = next;
-        }
-      }
-      return user;
+      emailOwner = byEmail[0];
+      emailOwnerUserId = byEmail[0].id;
     }
   }
 
-  // New account. Prefer verified email; otherwise synthesize a stable unique placeholder.
-  let email = canLinkByEmail ? emailRaw : '';
+  const decision = decideOAuthAccountLink({
+    matchedBySubject: Boolean(bySubject[0]),
+    emailOwnerUserId,
+    signedInUserId,
+  });
+
+  if (decision.action === 'use_existing_subject') {
+    const user = await maybeApplyDisplayName(bySubject[0]!, profile);
+    await linkIdentity(user.id, profile);
+    return user;
+  }
+
+  if (decision.action === 'refuse') {
+    throw new OAuthAccountConflictError(decision.message);
+  }
+
+  if (decision.action === 'link_authenticated') {
+    const user = await maybeApplyDisplayName(emailOwner!, profile);
+    await linkIdentity(user.id, profile);
+    return user;
+  }
+
+  // Create a new OAuth-only account. Prefer verified email; otherwise synthesize.
+  let email = verifiedEmail ? emailRaw : '';
   if (!email) {
     email = `${profile.provider}.${profile.subject}@oauth.local`;
   }
@@ -130,7 +162,6 @@ export async function resolveOAuthUser(profile: OAuthProfile): Promise<DbUser> {
     clampText(profile.displayName || username, MAX_DISPLAY_NAME_LEN) || username;
   const id = newId('u');
 
-  // Collision on synthetic/real email (rare) — fall back to subject-based email.
   try {
     await sql(
       `INSERT INTO users (id, email, username, display_name, password_hash, auth_provider)
@@ -138,6 +169,7 @@ export async function resolveOAuthUser(profile: OAuthProfile): Promise<DbUser> {
       [id, email, username, displayName, profile.provider],
     );
   } catch {
+    // Unique email race: never attach to the other row — use subject-scoped email.
     email = `${profile.provider}.${profile.subject}@oauth.local`;
     await sql(
       `INSERT INTO users (id, email, username, display_name, password_hash, auth_provider)

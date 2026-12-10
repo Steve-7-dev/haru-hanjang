@@ -79,6 +79,8 @@ export async function POST(request: Request) {
   const username = normalizeUsername(usernameRaw);
   const displayName = clampText(displayNameRaw || username, MAX_DISPLAY_NAME_LEN) || username;
 
+  // Registration does not prove email ownership. OAuth must never silently
+  // attach to this row by email alone (see lib/server/oauth/linkPolicy.ts).
   const existingEmail = await sql(`SELECT 1 FROM users WHERE email = $1 LIMIT 1`, [email]);
   if (existingEmail.length) {
     return Response.json({ error: '이미 가입된 이메일이에요.' }, { status: 409 });
