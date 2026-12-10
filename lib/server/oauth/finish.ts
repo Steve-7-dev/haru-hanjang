@@ -3,9 +3,18 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { cookies } from 'next/headers';
 
 import { clientIp, hitRateLimit } from '@/lib/server/rateLimit';
-import { createSession, sessionCookieOptions } from '@/lib/server/session';
+import {
+  createSession,
+  getSessionUser,
+  sessionCookieOptions,
+} from '@/lib/server/session';
 
-import { resolveOAuthUser, type OAuthProfile } from './accounts';
+import {
+  OAuthAccountCapError,
+  OAuthAccountConflictError,
+  resolveOAuthUser,
+  type OAuthProfile,
+} from './accounts';
 import {
   OAUTH_NONCE_COOKIE,
   OAUTH_PROVIDER_COOKIE,
@@ -78,7 +87,9 @@ export function oauthErrorRedirect(
     | 'token_exchange'
     | 'missing_id_token'
     | 'verify_failed'
-    | 'client_secret',
+    | 'client_secret'
+    | 'email_conflict'
+    | 'account_cap',
 ): Response {
   const url = new URL('/login', baseUrl);
   // Codes only — login UI maps to a fixed Korean allowlist and never renders raw query text.
@@ -91,18 +102,31 @@ export async function completeOAuthLogin(opts: {
   baseUrl: string;
   profile: OAuthProfile;
 }): Promise<Response> {
-  const user = await resolveOAuthUser(opts.profile);
-  const token = await createSession(user.id);
-  const jar = await cookies();
-  const cookie = sessionCookieOptions(token);
-  jar.set(cookie.name, cookie.value, {
-    httpOnly: cookie.httpOnly,
-    secure: cookie.secure,
-    sameSite: cookie.sameSite,
-    path: cookie.path,
-    maxAge: cookie.maxAge,
-  });
+  const sessionUser = await getSessionUser();
+  try {
+    const user = await resolveOAuthUser(opts.profile, {
+      signedInUserId: sessionUser?.id ?? null,
+    });
+    const token = await createSession(user.id);
+    const jar = await cookies();
+    const cookie = sessionCookieOptions(token);
+    jar.set(cookie.name, cookie.value, {
+      httpOnly: cookie.httpOnly,
+      secure: cookie.secure,
+      sameSite: cookie.sameSite,
+      path: cookie.path,
+      maxAge: cookie.maxAge,
+    });
 
-  const dest = new URL('/feed', opts.baseUrl).toString();
-  return Response.redirect(dest, 303);
+    const dest = new URL('/feed', opts.baseUrl).toString();
+    return Response.redirect(dest, 303);
+  } catch (err) {
+    if (err instanceof OAuthAccountConflictError) {
+      return oauthErrorRedirect(opts.baseUrl, 'email_conflict');
+    }
+    if (err instanceof OAuthAccountCapError) {
+      return oauthErrorRedirect(opts.baseUrl, 'account_cap');
+    }
+    throw err;
+  }
 }

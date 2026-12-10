@@ -114,10 +114,25 @@ const viewerReg = await req('/api/auth/register', {
 assert(viewerReg.res.ok, `viewer register ${viewerReg.res.status}`);
 const viewerCookie = viewerReg.cookie;
 
+// Unconfirmed today posts stay private to the author.
+const feedBeforeConfirm = await req('/api/feed', { cookie: viewerCookie });
+assert(feedBeforeConfirm.res.ok, `feed pre-confirm ${feedBeforeConfirm.res.status}`);
+assert(
+  !(feedBeforeConfirm.json.posts || []).some((p) => p.id === postId),
+  'viewer must not see unconfirmed post',
+);
+
+const confirm = await req('/api/posts/today/confirm', {
+  method: 'POST',
+  body: {},
+  cookie: authorCookie,
+});
+assert(confirm.res.ok, `confirm ${confirm.res.status} ${JSON.stringify(confirm.json)}`);
+
 const feed = await req('/api/feed', { cookie: viewerCookie });
 assert(feed.res.ok, `feed ${feed.res.status}`);
 const hidden = (feed.json.posts || []).find((p) => p.id === postId);
-assert(hidden, 'viewer sees post');
+assert(hidden, 'viewer sees confirmed post');
 assert(hidden.hideLikeCount === true, 'hideLikeCount flag');
 assert(!Object.prototype.hasOwnProperty.call(hidden, 'likeCount'), 'likeCount omitted for viewer');
 
