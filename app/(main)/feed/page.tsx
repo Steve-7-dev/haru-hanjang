@@ -49,14 +49,18 @@ export default function FeedPage() {
 
   async function toggleLike(postId: string) {
     try {
-      const data = await apiPostJson<{ likedByMe: boolean; likeCount: number }>(
+      const data = await apiPostJson<{ likedByMe: boolean; likeCount?: number }>(
         `/api/posts/${postId}/like`,
         {},
       );
       setPosts((prev) =>
-        prev.map((p) =>
-          p.id === postId ? { ...p, likedByMe: data.likedByMe, likeCount: data.likeCount } : p,
-        ),
+        prev.map((p) => {
+          if (p.id !== postId) return p;
+          const next: ApiPost = { ...p, likedByMe: data.likedByMe };
+          if (typeof data.likeCount === 'number') next.likeCount = data.likeCount;
+          else delete next.likeCount;
+          return next;
+        }),
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : '좋아요 실패');
@@ -111,9 +115,7 @@ export default function FeedPage() {
               <div className="post-actions">
                 <button type="button" onClick={() => void toggleLike(p.id)}>
                   {p.likedByMe ? '♥ 좋아요 취소' : '♡ 좋아요'}
-                  {p.hideLikeCount && p.authorId !== user.id
-                    ? ''
-                    : ` · ${p.likeCount ?? 0}`}
+                  {typeof p.likeCount === 'number' ? ` · ${p.likeCount}` : ''}
                 </button>
                 {p.commentsDisabled ? (
                   <span style={{ color: 'var(--muted)' }}>댓글 꺼짐</span>

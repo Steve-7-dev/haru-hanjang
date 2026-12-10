@@ -8,6 +8,7 @@ export type ApiUser = {
   createdAt: string;
   avatarUri: string | null;
   authProvider: 'email' | 'google' | 'apple';
+  emailVerified?: boolean;
 };
 
 export type ApiPost = {

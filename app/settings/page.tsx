@@ -2,13 +2,17 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 import { useAuth } from '@/components/web/AuthProvider';
+import { apiPostJson } from '@/lib/client/api';
 
 export default function SettingsPage() {
-  const { user, loading, logout } = useAuth();
+  const { user, loading, logout, refresh, verificationRequired } = useAuth();
   const router = useRouter();
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const needsVerify = Boolean(verificationRequired && user && user.emailVerified === false);
 
   useEffect(() => {
     if (loading) return;
@@ -18,6 +22,20 @@ export default function SettingsPage() {
   async function onLogout() {
     await logout();
     router.replace('/login');
+  }
+
+  async function onResend() {
+    setBusy(true);
+    setNote('');
+    try {
+      await apiPostJson('/api/auth/resend-verification', {});
+      setNote('인증 메일을 다시 보냈어요. 받은편지함을 확인해 주세요.');
+      await refresh();
+    } catch (err) {
+      setNote(err instanceof Error ? err.message : '메일을 보내지 못했어요.');
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -31,6 +49,23 @@ export default function SettingsPage() {
         <p className="tagline" style={{ textAlign: 'left' }}>
           {user?.email}
         </p>
+        {needsVerify ? (
+          <div style={{ marginBottom: 16 }} data-testid="verify-email-banner">
+            <p className="auth-error" style={{ marginBottom: 8 }}>
+              이메일 인증이 아직 끝나지 않았어요. 인증 전에는 사진을 올릴 수 없어요.
+            </p>
+            <button
+              className="auth-btn"
+              type="button"
+              disabled={busy}
+              onClick={() => void onResend()}
+              data-testid="resend-verification"
+            >
+              {busy ? '보내는 중…' : '인증 메일 다시 받기'}
+            </button>
+          </div>
+        ) : null}
+        {note ? <p className="tagline" style={{ textAlign: 'left' }}>{note}</p> : null}
         <button className="auth-btn outline" type="button" onClick={() => void onLogout()}>
           로그아웃
         </button>

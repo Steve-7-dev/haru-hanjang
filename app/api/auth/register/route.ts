@@ -2,6 +2,8 @@ import { cookies } from 'next/headers';
 
 import { hashPassword, newId } from '@/lib/server/crypto';
 import { sql } from '@/lib/server/db';
+import { issueVerificationEmail, verificationRequired } from '@/lib/server/email/verification';
+import { assertCanRegister } from '@/lib/server/limits';
 import { clientIp, hitRateLimit } from '@/lib/server/rateLimit';
 import {
   createSession,
@@ -85,6 +87,9 @@ export async function POST(request: Request) {
   const username = normalizeUsername(usernameRaw);
   const displayName = clampText(displayNameRaw || username, MAX_DISPLAY_NAME_LEN) || username;
 
+  const capErr = await assertCanRegister();
+  if (capErr) return Response.json({ error: capErr }, { status: 503 });
+
   // Always check both fields so response shape/timing does not reveal which collided.
   const existingEmail = await sql(`SELECT 1 FROM users WHERE email = $1 LIMIT 1`, [email]);
   const existingUser = await sql(`SELECT 1 FROM users WHERE username = $1 LIMIT 1`, [username]);
@@ -94,8 +99,6 @@ export async function POST(request: Request) {
 
   const id = newId('u');
   const passwordHash = await hashPassword(password);
-  // email_verified stays false until a future verification flow proves ownership.
-  // Unverified rows must not auto-link to later Google/Apple logins.
   try {
     await sql(
       `INSERT INTO users (id, email, username, display_name, password_hash, auth_provider, email_verified)
@@ -105,6 +108,8 @@ export async function POST(request: Request) {
   } catch {
     return conflictResponse();
   }
+
+  const { sent } = await issueVerificationEmail({ request, userId: id, email });
 
   const token = await createSession(id);
   const jar = await cookies();
@@ -125,10 +130,15 @@ export async function POST(request: Request) {
     bio: '',
     isPrivate: false,
     createdAt: new Date().toISOString(),
+    emailVerified: false,
   };
 
   return Response.json(
-    { user: publicUser(user) },
+    {
+      user: publicUser(user),
+      verificationRequired: verificationRequired(),
+      verificationSent: sent,
+    },
     { headers: { 'cache-control': 'private, no-store' } },
   );
 }

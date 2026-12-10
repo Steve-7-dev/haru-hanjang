@@ -5,6 +5,7 @@ export type AccessiblePost = {
   author_id: string;
   is_private: boolean;
   comments_disabled: boolean;
+  hide_like_count: boolean;
 };
 
 /**
@@ -16,7 +17,8 @@ export async function getAccessiblePost(
 ): Promise<AccessiblePost | null> {
   const rows = await sql<AccessiblePost>(
     `SELECT p.id, p.author_id, u.is_private,
-            COALESCE(p.comments_disabled, FALSE) AS comments_disabled
+            COALESCE(p.comments_disabled, FALSE) AS comments_disabled,
+            COALESCE(p.hide_like_count, FALSE) AS hide_like_count
      FROM posts p
      JOIN users u ON u.id = p.author_id
      WHERE p.id = $1
