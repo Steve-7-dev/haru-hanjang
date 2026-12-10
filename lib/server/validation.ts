@@ -33,6 +33,18 @@ export function validatePassword(password: string): string | null {
   return null;
 }
 
+export const ERR_PASSWORD_MISMATCH = '비밀번호가 일치하지 않아요.';
+
+export function validatePasswordConfirm(
+  password: string,
+  passwordConfirm: string | undefined | null,
+): string | null {
+  if (passwordConfirm == null || password !== passwordConfirm) {
+    return ERR_PASSWORD_MISMATCH;
+  }
+  return null;
+}
+
 export function validateUsername(username: string): string | null {
   const u = normalizeUsername(username);
   if (u.length < MIN_USERNAME_LEN) return `유저네임은 ${MIN_USERNAME_LEN}자 이상이어야 해요.`;

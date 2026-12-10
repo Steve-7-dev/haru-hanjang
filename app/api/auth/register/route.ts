@@ -17,6 +17,7 @@ import {
   normalizeEmail,
   normalizeUsername,
   validatePassword,
+  validatePasswordConfirm,
   validateUsername,
 } from '@/lib/server/validation';
 
@@ -46,6 +47,7 @@ export async function POST(request: Request) {
   let body: {
     email?: string;
     password?: string;
+    passwordConfirm?: string;
     username?: string;
     displayName?: string;
   };
@@ -57,6 +59,7 @@ export async function POST(request: Request) {
 
   const email = normalizeEmail(body.email ?? '');
   const password = body.password ?? '';
+  const passwordConfirm = body.passwordConfirm;
   const usernameRaw = body.username ?? '';
   const displayNameRaw = body.displayName ?? '';
 
@@ -82,6 +85,8 @@ export async function POST(request: Request) {
   }
   const pwdErr = validatePassword(password);
   if (pwdErr) return Response.json({ error: pwdErr }, { status: 400 });
+  const confirmErr = validatePasswordConfirm(password, passwordConfirm);
+  if (confirmErr) return Response.json({ error: confirmErr }, { status: 400 });
   const uErr = validateUsername(usernameRaw);
   if (uErr) return Response.json({ error: uErr }, { status: 400 });
   const username = normalizeUsername(usernameRaw);
