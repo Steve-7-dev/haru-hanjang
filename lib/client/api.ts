@@ -3,6 +3,8 @@ export type ApiUser = {
   email: string;
   username: string;
   displayName: string;
+  /** Unique handle + shown name (same value for new accounts). */
+  nickname?: string;
   bio: string;
   isPrivate: boolean;
   createdAt: string;
@@ -22,7 +24,7 @@ export type ApiPost = {
   confirmedAt?: string | null;
   confirmed?: boolean;
   createdAtLabel?: string;
-  author?: { id: string; username: string; displayName: string };
+  author?: { id: string; username: string; displayName: string; nickname?: string };
   likeCount?: number;
   commentCount?: number;
   likedByMe?: boolean;

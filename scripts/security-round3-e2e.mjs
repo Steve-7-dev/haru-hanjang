@@ -70,8 +70,7 @@ const authorReg = await req('/api/auth/register', {
     email: authorEmail,
     password: 'password12',
     passwordConfirm: 'password12',
-    username: authorUser,
-    displayName: 'Author',
+    nickname: authorUser,
   },
   headers: { 'x-forwarded-for': `203.0.113.${(stamp % 40) + 10}` },
 });
@@ -108,8 +107,7 @@ const viewerReg = await req('/api/auth/register', {
     email: viewerEmail,
     password: 'password12',
     passwordConfirm: 'password12',
-    username: viewerUser,
-    displayName: 'Viewer',
+    nickname: viewerUser,
   },
   headers: { 'x-forwarded-for': `203.0.113.${(stamp % 40) + 11}` },
 });

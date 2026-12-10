@@ -64,7 +64,7 @@ export async function GET(request: Request) {
         subject: verified.sub,
         email: verified.email,
         emailVerified: verified.emailVerified,
-        displayName: verified.name,
+        // Nickname only — provider given names are ignored.
       },
     });
   } catch {

@@ -13,18 +13,17 @@ fs.mkdirSync(ART, { recursive: true });
 async function register(page, suffix) {
   const email = `upload.e2e.${suffix}@example.com`;
   const password = 'TestPass123!';
-  const username = `ue${suffix}`.slice(0, 20);
+  const nickname = `ue${suffix}`.slice(0, 20);
   await page.goto(`${BASE}/register`, { waitUntil: 'networkidle' });
   await page.locator('input[placeholder="이메일"]').fill(email);
   await page.getByRole('button', { name: '다음' }).click();
   await page.locator('input[placeholder="비밀번호"]').fill(password);
   await page.locator('input[placeholder="비밀번호 확인"]').fill(password);
   await page.getByRole('button', { name: '다음' }).click();
-  await page.locator('input[placeholder="유저네임"]').fill(username);
-  await page.locator('input[placeholder="이름"]').fill('Upload E2E');
+  await page.locator('input[placeholder="닉네임"]').fill(nickname);
   await page.getByRole('button', { name: '가입하기' }).click();
   await page.waitForURL(/\/feed/, { timeout: 20000 });
-  return { email, username };
+  return { email, nickname };
 }
 
 async function shot(page, name) {

@@ -43,15 +43,19 @@ async function req(pathname, { method = 'GET', body, cookie, form } = {}) {
 const stamp = Date.now();
 const email = `core_${stamp}@example.com`;
 const password = 'password12345';
-const username = `core${String(stamp).slice(-8)}`;
+const nickname = `core${String(stamp).slice(-8)}`;
 
 console.log('register');
 let { res, json, cookie } = await req('/api/auth/register', {
   method: 'POST',
-  body: { email, password, passwordConfirm: password, username, displayName: 'Core E2E' },
+  body: { email, password, passwordConfirm: password, nickname },
 });
 assert(res.ok, `register ${res.status} ${JSON.stringify(json)}`);
 assert(cookie.includes('odos_session'), 'session cookie');
+assert(
+  json.user?.nickname === nickname || json.user?.username === nickname,
+  'nickname set',
+);
 
 console.log('upload today');
 const form = new FormData();
@@ -113,4 +117,4 @@ for (let i = 0; i < 25; i++) {
 }
 assert(hit429, 'expected login 429 under rapid failures');
 
-console.log('CORE E2E OK', { email, username, postId, providers: json });
+console.log('CORE E2E OK', { email, nickname, postId, providers: json });

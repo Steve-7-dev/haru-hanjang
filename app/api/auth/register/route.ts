@@ -11,14 +11,12 @@ import {
   sessionCookieOptions,
 } from '@/lib/server/session';
 import {
-  clampText,
   isValidEmail,
-  MAX_DISPLAY_NAME_LEN,
   normalizeEmail,
-  normalizeUsername,
+  normalizeNickname,
+  validateNickname,
   validatePassword,
   validatePasswordConfirm,
-  validateUsername,
 } from '@/lib/server/validation';
 
 export const runtime = 'nodejs';
@@ -29,7 +27,7 @@ const IP_LIMIT = 5;
 const ACCOUNT_LIMIT = 3;
 const WINDOW_MS = 15 * 60 * 1000;
 
-const CONFLICT_MSG = '가입할 수 없어요. 다른 이메일이나 유저네임으로 시도해 주세요.';
+const CONFLICT_MSG = '가입할 수 없어요. 다른 이메일이나 닉네임으로 시도해 주세요.';
 const RATE_MSG = '시도가 너무 많아요. 잠시 후 다시 시도해 주세요.';
 
 function conflictResponse() {
@@ -48,6 +46,8 @@ export async function POST(request: Request) {
     email?: string;
     password?: string;
     passwordConfirm?: string;
+    nickname?: string;
+    /** @deprecated Prefer nickname */
     username?: string;
     displayName?: string;
   };
@@ -60,8 +60,7 @@ export async function POST(request: Request) {
   const email = normalizeEmail(body.email ?? '');
   const password = body.password ?? '';
   const passwordConfirm = body.passwordConfirm;
-  const usernameRaw = body.username ?? '';
-  const displayNameRaw = body.displayName ?? '';
+  const nicknameRaw = body.nickname ?? body.username ?? body.displayName ?? '';
 
   const ip = clientIp(request);
   const ipHit = await hitRateLimit({
@@ -87,28 +86,28 @@ export async function POST(request: Request) {
   if (pwdErr) return Response.json({ error: pwdErr }, { status: 400 });
   const confirmErr = validatePasswordConfirm(password, passwordConfirm);
   if (confirmErr) return Response.json({ error: confirmErr }, { status: 400 });
-  const uErr = validateUsername(usernameRaw);
-  if (uErr) return Response.json({ error: uErr }, { status: 400 });
-  const username = normalizeUsername(usernameRaw);
-  const displayName = clampText(displayNameRaw || username, MAX_DISPLAY_NAME_LEN) || username;
+  const nickErr = validateNickname(nicknameRaw);
+  if (nickErr) return Response.json({ error: nickErr }, { status: 400 });
+  const nickname = normalizeNickname(nicknameRaw);
 
   const capErr = await assertCanRegister();
   if (capErr) return Response.json({ error: capErr }, { status: 503 });
 
   // Always check both fields so response shape/timing does not reveal which collided.
   const existingEmail = await sql(`SELECT 1 FROM users WHERE email = $1 LIMIT 1`, [email]);
-  const existingUser = await sql(`SELECT 1 FROM users WHERE username = $1 LIMIT 1`, [username]);
-  if (existingEmail.length || existingUser.length) {
+  const existingNick = await sql(`SELECT 1 FROM users WHERE username = $1 LIMIT 1`, [nickname]);
+  if (existingEmail.length || existingNick.length) {
     return conflictResponse();
   }
 
   const id = newId('u');
   const passwordHash = await hashPassword(password);
   try {
+    // username (unique handle) and display_name are both the nickname.
     await sql(
       `INSERT INTO users (id, email, username, display_name, password_hash, auth_provider, email_verified)
        VALUES ($1, $2, $3, $4, $5, 'email', FALSE)`,
-      [id, email, username, displayName, passwordHash],
+      [id, email, nickname, nickname, passwordHash],
     );
   } catch {
     return conflictResponse();
@@ -130,8 +129,8 @@ export async function POST(request: Request) {
   const user = {
     id,
     email,
-    username,
-    displayName,
+    username: nickname,
+    displayName: nickname,
     bio: '',
     isPrivate: false,
     createdAt: new Date().toISOString(),

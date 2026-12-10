@@ -7,9 +7,9 @@ import { AppTextInput } from '@/components/AppTextInput';
 import { IgAuthShell, igAuthStyles as styles } from '@/components/IgAuthShell';
 import { useHaruStore } from '@/lib/store';
 import {
-  MAX_DISPLAY_NAME_LEN,
+  MAX_NICKNAME_LEN,
   MAX_PASSWORD_LEN,
-  MAX_USERNAME_LEN,
+  validateNickname,
   validatePasswordConfirm,
 } from '@/lib/validation';
 
@@ -21,8 +21,7 @@ export default function RegisterScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [passwordConfirm, setPasswordConfirm] = useState('');
-  const [username, setUsername] = useState('');
-  const [displayName, setDisplayName] = useState('');
+  const [nickname, setNickname] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -30,7 +29,19 @@ export default function RegisterScreen() {
     setBusy(true);
     setError(null);
     try {
-      const res = await registerEmail({ email, password, passwordConfirm, username, displayName });
+      const nickErr = validateNickname(nickname);
+      if (nickErr) {
+        setError(nickErr);
+        return;
+      }
+      const res = await registerEmail({
+        email,
+        password,
+        passwordConfirm,
+        nickname,
+        username: nickname,
+        displayName: nickname,
+      });
       if (!res.ok) {
         setError(res.error);
         if (Platform.OS !== 'web') Alert.alert('가입 실패', res.error);
@@ -134,26 +145,20 @@ export default function RegisterScreen() {
 
       {step === 3 ? (
         <View style={{ width: '100%' }}>
-          <AppText style={styles.stepLabel}>3 / 3 · 프로필</AppText>
+          <AppText style={styles.stepLabel}>3 / 3 · 닉네임</AppText>
           <AppTextInput
             style={styles.input}
-            placeholder="성명"
-            placeholderTextColor="#8E8E8E"
-            value={displayName}
-            onChangeText={setDisplayName}
-            maxLength={MAX_DISPLAY_NAME_LEN}
-            accessibilityLabel="성명"
-          />
-          <AppTextInput
-            style={styles.input}
-            placeholder="사용자 이름"
+            placeholder="닉네임"
             placeholderTextColor="#8E8E8E"
             autoCapitalize="none"
-            value={username}
-            onChangeText={setUsername}
-            maxLength={MAX_USERNAME_LEN}
-            accessibilityLabel="사용자 이름"
+            value={nickname}
+            onChangeText={setNickname}
+            maxLength={MAX_NICKNAME_LEN}
+            accessibilityLabel="닉네임"
           />
+          <AppText style={[styles.hint, { textAlign: 'left', marginTop: 4 }]}>
+            한글·영문·숫자와 . _ 를 쓸 수 있어요.
+          </AppText>
           {error ? <AppText style={styles.error}>{error}</AppText> : null}
           <Pressable
             style={[styles.primaryBtn, busy && styles.primaryDisabled]}

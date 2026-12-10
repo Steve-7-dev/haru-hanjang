@@ -30,8 +30,7 @@ console.log('1) server rejects missing/mismatched passwordConfirm');
     body: {
       email: `pc_miss_${stamp}@example.com`,
       password: 'password12',
-      username: `pcm${String(stamp).slice(-7)}`,
-      displayName: 'Miss',
+      nickname: `pcm${String(stamp).slice(-7)}`,
     },
     headers: { 'x-forwarded-for': `198.51.100.${stamp % 50}` },
   });
@@ -44,8 +43,7 @@ console.log('1) server rejects missing/mismatched passwordConfirm');
       email: `pc_mm_${stamp}@example.com`,
       password: 'password12',
       passwordConfirm: 'password99',
-      username: `pcx${String(stamp).slice(-7)}`,
-      displayName: 'Mismatch',
+      nickname: `pcx${String(stamp).slice(-7)}`,
     },
     headers: { 'x-forwarded-for': `198.51.100.${(stamp % 50) + 1}` },
   });
@@ -70,9 +68,8 @@ assert(stillStep2 === 1, 'should stay on step 2');
 console.log('3) matching confirm advances to step 3 and completes signup');
 await page.getByTestId('register-password-confirm').fill('password12');
 await page.getByTestId('register-next').click();
-await page.locator('input[placeholder="유저네임"]').waitFor({ timeout: 5000 });
-await page.locator('input[placeholder="유저네임"]').fill(`pcu${String(stamp).slice(-7)}`);
-await page.locator('input[placeholder="이름"]').fill('Confirm OK');
+await page.getByTestId('register-nickname').waitFor({ timeout: 5000 });
+await page.getByTestId('register-nickname').fill(`pcu${String(stamp).slice(-7)}`);
 await page.getByTestId('register-next').click();
 await page.waitForURL(/\/feed/, { timeout: 15000 });
 await browser.close();

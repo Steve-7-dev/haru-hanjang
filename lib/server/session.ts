@@ -98,11 +98,13 @@ export async function requireUser(): Promise<SessionUser | Response> {
 export function publicUser(u: SessionUser) {
   const authProvider =
     u.authProvider === 'google' || u.authProvider === 'apple' ? u.authProvider : 'email';
+  const nickname = (u.displayName || u.username || '').trim() || u.username;
   return {
     id: u.id,
     email: u.email,
     username: u.username,
-    displayName: u.displayName,
+    displayName: nickname,
+    nickname,
     bio: u.bio,
     isPrivate: u.isPrivate,
     createdAt: u.createdAt,

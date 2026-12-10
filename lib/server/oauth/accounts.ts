@@ -1,11 +1,10 @@
 import { newId } from '@/lib/server/crypto';
 import { sql } from '@/lib/server/db';
 import {
-  clampText,
   isValidEmail,
-  MAX_DISPLAY_NAME_LEN,
+  MAX_NICKNAME_LEN,
   normalizeEmail,
-  normalizeUsername,
+  normalizeNickname,
 } from '@/lib/server/validation';
 
 import type { OAuthProvider } from './config';
@@ -15,7 +14,7 @@ export type OAuthProfile = {
   subject: string;
   email?: string;
   emailVerified: boolean;
-  /** Apple sends given/family name only on the first authorization. */
+  /** Ignored for nicknames — OAuth never sets a separate "name". */
   displayName?: string;
 };
 
@@ -35,24 +34,23 @@ function isApplePrivateRelay(email: string): boolean {
   return email.endsWith('@privaterelay.appleid.com');
 }
 
-async function uniqueUsername(seed: string): Promise<string> {
-  let base = normalizeUsername(seed);
-  if (base.length < 3) base = `user${base}`;
-  if (base.length > 24) base = base.slice(0, 24);
+async function uniqueNickname(seed: string): Promise<string> {
+  let base = normalizeNickname(seed).replace(/[^0-9a-z._가-힣]/gi, '');
+  if (base.length < 2) base = `user${base}`;
+  if (base.length > 16) base = base.slice(0, 16);
   for (let i = 0; i < 12; i++) {
     const candidate = i === 0 ? base : `${base}${Math.floor(Math.random() * 9000 + 1000)}`;
     const taken = await sql(`SELECT 1 FROM users WHERE username = $1 LIMIT 1`, [candidate]);
-    if (!taken.length) return candidate;
+    if (!taken.length) return candidate.slice(0, MAX_NICKNAME_LEN);
   }
   return `user${newId('u').slice(-10)}`;
 }
 
-function usernameSeed(profile: OAuthProfile): string {
-  if (profile.displayName) {
-    return profile.displayName.replace(/\s+/g, '').slice(0, 20) || 'user';
-  }
+/** Nickname seed only — never use provider "name". */
+function nicknameSeed(profile: OAuthProfile): string {
   if (profile.email && !isApplePrivateRelay(profile.email)) {
-    return profile.email.split('@')[0] || 'user';
+    const local = profile.email.split('@')[0] || 'user';
+    return local;
   }
   return `${profile.provider}${profile.subject.slice(0, 8)}`;
 }
@@ -71,10 +69,7 @@ async function linkIdentity(userId: string, profile: OAuthProfile): Promise<void
 
 /**
  * Find or create a user for a verified OAuth identity.
- *
- * Email auto-link only when the existing row already proved email ownership
- * (email_verified). Unverified password signups cannot trap a later Google/Apple
- * login — a verified OAuth identity reclaims that email instead.
+ * Nickname only — provider given names are never applied.
  */
 export async function resolveOAuthUser(profile: OAuthProfile): Promise<DbUser> {
   const bySubject = await sql<DbUser>(
@@ -88,14 +83,6 @@ export async function resolveOAuthUser(profile: OAuthProfile): Promise<DbUser> {
   );
   if (bySubject[0]) {
     const user = bySubject[0];
-    // Apple name is only present on first authorize — apply if we still have a placeholder.
-    if (profile.displayName) {
-      const next = clampText(profile.displayName, MAX_DISPLAY_NAME_LEN);
-      if (next && (user.display_name === user.username || !user.display_name)) {
-        await sql(`UPDATE users SET display_name = $1 WHERE id = $2`, [next, user.id]);
-        user.display_name = next;
-      }
-    }
     if (profile.emailVerified && profile.email && !user.email_verified) {
       await sql(`UPDATE users SET email_verified = TRUE WHERE id = $1`, [user.id]);
       user.email_verified = true;
@@ -117,20 +104,10 @@ export async function resolveOAuthUser(profile: OAuthProfile): Promise<DbUser> {
     if (byEmail[0]) {
       const user = byEmail[0];
       if (user.email_verified) {
-        // Existing account already proved ownership of this email — safe to link.
         await linkIdentity(user.id, profile);
-        if (profile.displayName) {
-          const next = clampText(profile.displayName, MAX_DISPLAY_NAME_LEN);
-          if (next && (user.display_name === user.username || !user.display_name)) {
-            await sql(`UPDATE users SET display_name = $1 WHERE id = $2`, [next, user.id]);
-            user.display_name = next;
-          }
-        }
         return user;
       }
 
-      // Unverified password (or other) claim — reclaim email for the verified OAuth user.
-      // Attacker keeps their account under a placeholder address and cannot trap the victim.
       const placeholder = `unverified.${user.id.replace(/[^a-zA-Z0-9]/g, '').slice(-18)}@oauth.local`;
       await sql(`UPDATE users SET email = $1 WHERE id = $2 AND email = $3`, [
         placeholder,
@@ -141,32 +118,41 @@ export async function resolveOAuthUser(profile: OAuthProfile): Promise<DbUser> {
     }
   }
 
-  // New account. Prefer verified email; otherwise synthesize a stable unique placeholder.
   let email = canUseVerifiedEmail ? emailRaw : '';
   if (!email) {
     email = `${profile.provider}.${profile.subject}@oauth.local`;
   }
 
-  const username = await uniqueUsername(usernameSeed(profile));
-  const displayName =
-    clampText(profile.displayName || username, MAX_DISPLAY_NAME_LEN) || username;
+  const nickname = await uniqueNickname(nicknameSeed(profile));
   const id = newId('u');
   const emailVerified = canUseVerifiedEmail;
 
-  // Collision on synthetic/real email (rare) — fall back to subject-based email.
   try {
     await sql(
       `INSERT INTO users (id, email, username, display_name, password_hash, auth_provider, email_verified)
        VALUES ($1, $2, $3, $4, NULL, $5, $6)`,
-      [id, email, username, displayName, profile.provider, emailVerified],
+      [id, email, nickname, nickname, profile.provider, emailVerified],
     );
   } catch {
     email = `${profile.provider}.${profile.subject}@oauth.local`;
+    const fallback = await uniqueNickname(`${profile.provider}${profile.subject.slice(0, 8)}`);
     await sql(
       `INSERT INTO users (id, email, username, display_name, password_hash, auth_provider, email_verified)
        VALUES ($1, $2, $3, $4, NULL, $5, FALSE)`,
-      [id, email, username, displayName, profile.provider],
+      [id, email, fallback, fallback, profile.provider],
     );
+    await linkIdentity(id, profile);
+    return {
+      id,
+      email,
+      username: fallback,
+      display_name: fallback,
+      bio: '',
+      is_private: false,
+      created_at: new Date().toISOString(),
+      auth_provider: profile.provider,
+      email_verified: false,
+    };
   }
 
   await linkIdentity(id, profile);
@@ -174,8 +160,8 @@ export async function resolveOAuthUser(profile: OAuthProfile): Promise<DbUser> {
   return {
     id,
     email,
-    username,
-    display_name: displayName,
+    username: nickname,
+    display_name: nickname,
     bio: '',
     is_private: false,
     created_at: new Date().toISOString(),
@@ -189,7 +175,7 @@ export function toSessionShape(user: DbUser) {
     id: user.id,
     email: user.email,
     username: user.username,
-    displayName: user.display_name,
+    displayName: user.display_name || user.username,
     bio: user.bio,
     isPrivate: user.is_private,
     createdAt: user.created_at,

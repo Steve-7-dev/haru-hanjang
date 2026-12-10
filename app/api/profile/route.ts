@@ -4,9 +4,8 @@ import { publicUser, requireUser } from '@/lib/server/session';
 import {
   clampText,
   MAX_BIO_LEN,
-  MAX_DISPLAY_NAME_LEN,
-  normalizeUsername,
-  validateUsername,
+  normalizeNickname,
+  validateNickname,
 } from '@/lib/server/validation';
 
 export const runtime = 'nodejs';
@@ -19,7 +18,7 @@ export async function GET(request: Request) {
   if (me instanceof Response) return me;
 
   const url = new URL(request.url);
-  const cursor = url.searchParams.get('cursor'); // day_key exclusive upper bound for next page
+  const cursor = url.searchParams.get('cursor');
   const limitRaw = Number(url.searchParams.get('limit') ?? PAGE_SIZE);
   const limit = Math.min(Math.max(1, Number.isFinite(limitRaw) ? limitRaw : PAGE_SIZE), 30);
 
@@ -93,35 +92,38 @@ export async function PATCH(request: Request) {
   const me = await requireUser();
   if (me instanceof Response) return me;
 
-  let body: { displayName?: string; bio?: string; username?: string; isPrivate?: boolean };
+  let body: {
+    nickname?: string;
+    displayName?: string;
+    bio?: string;
+    username?: string;
+    isPrivate?: boolean;
+  };
   try {
     body = await request.json();
   } catch {
     return Response.json({ error: '잘못된 요청이에요.' }, { status: 400 });
   }
 
-  let displayName = me.displayName;
+  let nickname = me.displayName || me.username;
   let bio = me.bio;
-  let username = me.username;
   let isPrivate = me.isPrivate;
 
-  if (body.displayName != null) {
-    displayName = clampText(body.displayName, MAX_DISPLAY_NAME_LEN) || me.username;
+  const nickRaw = body.nickname ?? body.username ?? body.displayName;
+  if (nickRaw != null) {
+    const nErr = validateNickname(nickRaw);
+    if (nErr) return Response.json({ error: nErr }, { status: 400 });
+    nickname = normalizeNickname(nickRaw);
+    const clash = await sql(
+      `SELECT 1 FROM users WHERE username = $1 AND id <> $2 LIMIT 1`,
+      [nickname, me.id],
+    );
+    if (clash.length) {
+      return Response.json({ error: '이미 쓰는 닉네임이에요.' }, { status: 409 });
+    }
   }
   if (body.bio != null) {
     bio = clampText(body.bio, MAX_BIO_LEN);
-  }
-  if (body.username != null) {
-    const uErr = validateUsername(body.username);
-    if (uErr) return Response.json({ error: uErr }, { status: 400 });
-    username = normalizeUsername(body.username);
-    const clash = await sql(
-      `SELECT 1 FROM users WHERE username = $1 AND id <> $2 LIMIT 1`,
-      [username, me.id],
-    );
-    if (clash.length) {
-      return Response.json({ error: '이미 쓰는 유저네임이에요.' }, { status: 409 });
-    }
   }
   if (typeof body.isPrivate === 'boolean') {
     isPrivate = body.isPrivate;
@@ -129,16 +131,16 @@ export async function PATCH(request: Request) {
 
   await sql(
     `UPDATE users SET display_name = $1, bio = $2, username = $3, is_private = $4 WHERE id = $5`,
-    [displayName, bio, username, isPrivate, me.id],
+    [nickname, bio, nickname, isPrivate, me.id],
   );
 
   return Response.json(
     {
       user: publicUser({
         ...me,
-        displayName,
+        displayName: nickname,
         bio,
-        username,
+        username: nickname,
         isPrivate,
       }),
     },

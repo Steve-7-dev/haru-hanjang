@@ -28,7 +28,7 @@ function assert(cond, msg) {
 
 const email = `oauth_e2e_${Date.now()}@example.com`;
 const password = 'password12345';
-const username = `oauth${String(Date.now()).slice(-8)}`;
+const nickname = `oauth${String(Date.now()).slice(-8)}`;
 
 await mkdir(OUT, { recursive: true });
 
@@ -48,8 +48,7 @@ console.log('2) register → me → logout → login (email/password + rate limi
       email,
       password,
       passwordConfirm: password,
-      username,
-      displayName: 'OAuth E2E',
+      nickname,
     }),
   });
   assert(res.ok, `register ${res.status} ${JSON.stringify(body)}`);
@@ -113,6 +112,6 @@ await browser.close();
 
 await writeFile(
   path.join(OUT, 'result.json'),
-  JSON.stringify({ ok: true, email, username, googleVisible, appleVisible }, null, 2),
+  JSON.stringify({ ok: true, email, nickname, googleVisible, appleVisible }, null, 2),
 );
 console.log('E2E OK');
