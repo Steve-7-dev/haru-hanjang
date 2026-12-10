@@ -2,6 +2,7 @@ import { newId } from '@/lib/server/crypto';
 import { sql } from '@/lib/server/db';
 import { ALLOWED_IMAGE_TYPES, detectImageMime } from '@/lib/server/imageBytes';
 import { kstDayKey } from '@/lib/server/kst';
+import { clientIp, hitRateLimit } from '@/lib/server/rateLimit';
 import { requireUser } from '@/lib/server/session';
 import { getTodayLock, getTodayPost, mapTodayPost } from '@/lib/server/today';
 import {
@@ -12,6 +13,11 @@ import {
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+
+/** Cap replace-before-confirm uploads so one account cannot churn 4MB blobs. */
+const UPLOAD_USER_LIMIT = 8;
+const UPLOAD_IP_LIMIT = 20;
+const UPLOAD_WINDOW_MS = 15 * 60 * 1000;
 
 export async function GET() {
   const me = await requireUser();
@@ -44,6 +50,25 @@ export async function POST(request: Request) {
     return Response.json(
       { error: '오늘 사진을 이미 확정했어요. 삭제 후에도 다시 올릴 수 없어요.' },
       { status: 403 },
+    );
+  }
+
+  const ip = clientIp(request);
+  const userHit = await hitRateLimit({
+    bucketKey: `upload:today:user:${me.id}`,
+    limit: UPLOAD_USER_LIMIT,
+    windowMs: UPLOAD_WINDOW_MS,
+  });
+  const ipHit = await hitRateLimit({
+    bucketKey: `upload:today:ip:${ip}`,
+    limit: UPLOAD_IP_LIMIT,
+    windowMs: UPLOAD_WINDOW_MS,
+  });
+  if (!userHit.ok || !ipHit.ok) {
+    const retry = !userHit.ok ? userHit.retryAfterSec : ipHit.ok ? 60 : ipHit.retryAfterSec;
+    return Response.json(
+      { error: '시도가 너무 많아요. 잠시 후 다시 시도해 주세요.' },
+      { status: 429, headers: { 'retry-after': String(retry) } },
     );
   }
 

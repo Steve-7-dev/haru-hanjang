@@ -68,9 +68,21 @@ export async function readAndClearOAuthCookies(expectedProvider: OAuthProvider):
   return { state, nonce };
 }
 
-export function oauthErrorRedirect(baseUrl: string, message: string): Response {
+export function oauthErrorRedirect(
+  baseUrl: string,
+  code:
+    | 'rate_limited'
+    | 'not_configured'
+    | 'cancelled'
+    | 'expired'
+    | 'token_exchange'
+    | 'missing_id_token'
+    | 'verify_failed'
+    | 'client_secret',
+): Response {
   const url = new URL('/login', baseUrl);
-  url.searchParams.set('oauth_error', message);
+  // Codes only — login UI maps to a fixed Korean allowlist and never renders raw query text.
+  url.searchParams.set('oauth_error', code);
   return Response.redirect(url.toString(), 303);
 }
 

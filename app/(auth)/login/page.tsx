@@ -8,6 +8,7 @@ import { IgAuthShell } from '@/components/web/IgShell';
 import { OAuthButtons } from '@/components/web/OAuthButtons';
 import { useAuth } from '@/components/web/AuthProvider';
 import { apiPostJson, type ApiUser } from '@/lib/client/api';
+import { mapOAuthError } from '@/lib/oauthErrors';
 
 function LoginForm() {
   const { user, loading, setUser } = useAuth();
@@ -19,8 +20,8 @@ function LoginForm() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    const oauthError = search.get('oauth_error');
-    if (oauthError) setError(oauthError);
+    const mapped = mapOAuthError(search.get('oauth_error'));
+    if (mapped) setError(mapped);
   }, [search]);
 
   useEffect(() => {
