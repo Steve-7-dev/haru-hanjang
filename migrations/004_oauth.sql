@@ -1,8 +1,14 @@
--- OAuth / OIDC identities (Google, Apple). Email/password users keep password_hash.
+-- OAuth / OIDC identities (Google, Apple).
+-- Safe on live: existing email/password rows keep password_hash; auth_provider
+-- defaults to 'email'. Only OAuth-created users may have NULL password_hash.
+
 ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL;
 
 ALTER TABLE users
   ADD COLUMN IF NOT EXISTS auth_provider TEXT NOT NULL DEFAULT 'email';
+
+-- Backfill for any row that somehow lacks a provider label (idempotent).
+UPDATE users SET auth_provider = 'email' WHERE auth_provider IS NULL OR auth_provider = '';
 
 CREATE TABLE IF NOT EXISTS oauth_identities (
   id TEXT PRIMARY KEY,
