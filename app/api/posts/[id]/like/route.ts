@@ -1,3 +1,4 @@
+import { assertCanEngage } from '@/lib/server/email/verification';
 import { sql } from '@/lib/server/db';
 import { getAccessiblePost } from '@/lib/server/postAccess';
 import { requireUser } from '@/lib/server/session';
@@ -10,6 +11,8 @@ type Ctx = { params: Promise<{ id: string }> };
 export async function POST(_request: Request, ctx: Ctx) {
   const me = await requireUser();
   if (me instanceof Response) return me;
+  const blocked = await assertCanEngage(me.id);
+  if (blocked) return blocked;
   const { id: postId } = await ctx.params;
 
   const post = await getAccessiblePost(postId, me.id);
