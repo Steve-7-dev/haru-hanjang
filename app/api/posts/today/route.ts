@@ -1,7 +1,9 @@
 import { newId } from '@/lib/server/crypto';
 import { sql } from '@/lib/server/db';
+import { assertCanPost } from '@/lib/server/email/verification';
 import { ALLOWED_IMAGE_TYPES, detectImageMime } from '@/lib/server/imageBytes';
 import { kstDayKey } from '@/lib/server/kst';
+import { assertCanStoreImage } from '@/lib/server/limits';
 import { clientIp, hitRateLimit } from '@/lib/server/rateLimit';
 import { requireUser } from '@/lib/server/session';
 import { getTodayLock, getTodayPost, mapTodayPost } from '@/lib/server/today';
@@ -43,6 +45,9 @@ export async function GET() {
 export async function POST(request: Request) {
   const me = await requireUser();
   if (me instanceof Response) return me;
+
+  const blocked = await assertCanPost(me.id);
+  if (blocked) return blocked;
 
   const dayKey = kstDayKey();
   const lock = await getTodayLock(me.id, dayKey);
@@ -145,6 +150,17 @@ export async function POST(request: Request) {
   if (!contentType || !ALLOWED_IMAGE_TYPES.has(contentType)) {
     return Response.json({ error: '지원하지 않는 이미지예요.' }, { status: 400 });
   }
+
+  let additionalBytes = bytes.length;
+  if (existing) {
+    const oldSize = await sql<{ c: string }>(
+      `SELECT COALESCE(octet_length(bytes), 0)::text AS c FROM media WHERE id = $1 AND owner_id = $2`,
+      [existing.media_id, me.id],
+    );
+    additionalBytes = Math.max(0, bytes.length - Number(oldSize[0]?.c ?? 0));
+  }
+  const storageErr = await assertCanStoreImage(me.id, additionalBytes);
+  if (storageErr) return Response.json({ error: storageErr }, { status: 507 });
 
   const mediaId = newId('m');
 

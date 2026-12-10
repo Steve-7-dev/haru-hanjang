@@ -44,24 +44,30 @@ export async function GET() {
     [me.id],
   );
 
-  const posts = rows.map((r) => ({
-    id: r.id,
-    authorId: r.author_id,
-    dayKey: r.day_key,
-    imageUri: `/api/media/${r.media_id}`,
-    caption: r.caption,
-    createdAt: r.created_at,
-    updatedAt: r.updated_at,
-    confirmedAt: r.confirmed_at,
-    confirmed: Boolean(r.confirmed_at),
-    createdAtLabel: formatKstDateTime(r.created_at),
-    author: { id: r.author_id, username: r.username, displayName: r.display_name },
-    likeCount: Number(r.like_count),
-    commentCount: Number(r.comment_count),
-    likedByMe: r.liked_by_me,
-    hideLikeCount: Boolean(r.hide_like_count),
-    commentsDisabled: Boolean(r.comments_disabled),
-  }));
+  const posts = rows.map((r) => {
+    const hideLikeCount = Boolean(r.hide_like_count);
+    const isOwner = r.author_id === me.id;
+    const canSeeLikes = !hideLikeCount || isOwner;
+    return {
+      id: r.id,
+      authorId: r.author_id,
+      dayKey: r.day_key,
+      imageUri: `/api/media/${r.media_id}`,
+      caption: r.caption,
+      createdAt: r.created_at,
+      updatedAt: r.updated_at,
+      confirmedAt: r.confirmed_at,
+      confirmed: Boolean(r.confirmed_at),
+      createdAtLabel: formatKstDateTime(r.created_at),
+      author: { id: r.author_id, username: r.username, displayName: r.display_name },
+      // Never expose like totals to non-owners when the author hid them.
+      ...(canSeeLikes ? { likeCount: Number(r.like_count) } : {}),
+      commentCount: Number(r.comment_count),
+      likedByMe: r.liked_by_me,
+      hideLikeCount,
+      commentsDisabled: Boolean(r.comments_disabled),
+    };
+  });
 
   return Response.json({ posts }, { headers: { 'cache-control': 'private, no-store' } });
 }

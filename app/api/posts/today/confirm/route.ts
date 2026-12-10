@@ -1,4 +1,5 @@
 import { sql } from '@/lib/server/db';
+import { assertCanPost } from '@/lib/server/email/verification';
 import { kstDayKey } from '@/lib/server/kst';
 import { requireUser } from '@/lib/server/session';
 import { getTodayLock, getTodayPost, mapTodayPost } from '@/lib/server/today';
@@ -9,6 +10,9 @@ export const dynamic = 'force-dynamic';
 export async function POST() {
   const me = await requireUser();
   if (me instanceof Response) return me;
+
+  const blocked = await assertCanPost(me.id);
+  if (blocked) return blocked;
 
   const dayKey = kstDayKey();
   const existingLock = await getTodayLock(me.id, dayKey);

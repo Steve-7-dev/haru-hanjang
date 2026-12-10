@@ -27,17 +27,27 @@ export async function POST(_request: Request, ctx: Ctx) {
     await sql(`INSERT INTO likes (post_id, user_id) VALUES ($1, $2)`, [postId, me.id]);
   }
 
-  const countRows = await sql<{ c: string }>(
-    `SELECT COUNT(*)::text AS c FROM likes WHERE post_id = $1`,
-    [postId],
-  );
   const liked = await sql(
     `SELECT 1 FROM likes WHERE post_id = $1 AND user_id = $2 LIMIT 1`,
     [postId, me.id],
   );
+  const likedByMe = liked.length > 0;
+  const canSeeLikes = !post.hide_like_count || post.author_id === me.id;
+
+  if (!canSeeLikes) {
+    return Response.json(
+      { likedByMe },
+      { headers: { 'cache-control': 'private, no-store' } },
+    );
+  }
+
+  const countRows = await sql<{ c: string }>(
+    `SELECT COUNT(*)::text AS c FROM likes WHERE post_id = $1`,
+    [postId],
+  );
 
   return Response.json(
-    { likedByMe: liked.length > 0, likeCount: Number(countRows[0]?.c ?? 0) },
+    { likedByMe, likeCount: Number(countRows[0]?.c ?? 0) },
     { headers: { 'cache-control': 'private, no-store' } },
   );
 }

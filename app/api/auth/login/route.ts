@@ -60,9 +60,11 @@ export async function POST(request: Request) {
     created_at: string;
     password_hash: string | null;
     auth_provider: string | null;
+    email_verified: boolean;
   }>(
     `SELECT id, email, username, display_name, bio, is_private, created_at::text, password_hash,
-            COALESCE(auth_provider, 'email') AS auth_provider
+            COALESCE(auth_provider, 'email') AS auth_provider,
+            COALESCE(email_verified, FALSE) AS email_verified
      FROM users WHERE email = $1 LIMIT 1`,
     [email],
   );
@@ -93,6 +95,7 @@ export async function POST(request: Request) {
     isPrivate: row.is_private,
     createdAt: row.created_at,
     authProvider,
+    emailVerified: Boolean(row.email_verified),
   };
 
   return Response.json(

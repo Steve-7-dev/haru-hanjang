@@ -15,6 +15,7 @@ type SessionUser = {
   isPrivate: boolean;
   createdAt: string;
   authProvider?: 'email' | 'google' | 'apple';
+  emailVerified?: boolean;
 };
 
 export async function createSession(userId: string): Promise<string> {
@@ -59,9 +60,11 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     is_private: boolean;
     created_at: string;
     auth_provider: string | null;
+    email_verified: boolean;
   }>(
     `SELECT u.id, u.email, u.username, u.display_name, u.bio, u.is_private, u.created_at::text,
-            COALESCE(u.auth_provider, 'email') AS auth_provider
+            COALESCE(u.auth_provider, 'email') AS auth_provider,
+            COALESCE(u.email_verified, FALSE) AS email_verified
      FROM sessions s
      JOIN users u ON u.id = s.user_id
      WHERE s.token_hash = $1 AND s.expires_at > NOW()`,
@@ -80,6 +83,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     isPrivate: row.is_private,
     createdAt: row.created_at,
     authProvider,
+    emailVerified: Boolean(row.email_verified),
   };
 }
 
@@ -104,5 +108,6 @@ export function publicUser(u: SessionUser) {
     createdAt: u.createdAt,
     avatarUri: null as string | null,
     authProvider: authProvider as 'email' | 'google' | 'apple',
+    emailVerified: Boolean(u.emailVerified),
   };
 }
