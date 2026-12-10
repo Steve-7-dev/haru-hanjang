@@ -35,17 +35,32 @@ export function IgAuthShell({
 
 export function AppNav({ active }: { active: 'feed' | 'create' | 'explore' | 'profile' }) {
   return (
-    <nav className="nav">
-      <Link href="/feed" className={active === 'feed' ? 'active' : ''}>
+    <nav className="nav" data-testid="app-tab-bar" aria-label="하단 탭">
+      <Link href="/feed" className={active === 'feed' ? 'active' : ''} data-testid="tab-feed">
         홈
       </Link>
-      <Link href="/explore" className={active === 'explore' ? 'active' : ''}>
+      <Link
+        href="/explore"
+        className={active === 'explore' ? 'active' : ''}
+        data-testid="tab-explore"
+      >
         탐색
       </Link>
-      <Link href="/create" className={active === 'create' ? 'active' : ''}>
-        업로드
+      <Link
+        href="/create"
+        className={`nav-upload${active === 'create' ? ' active' : ''}`}
+        aria-label="업로드"
+        data-testid="tab-upload"
+      >
+        <span className="nav-upload-btn" aria-hidden>
+          +
+        </span>
       </Link>
-      <Link href="/profile" className={active === 'profile' ? 'active' : ''}>
+      <Link
+        href="/profile"
+        className={active === 'profile' ? 'active' : ''}
+        data-testid="tab-profile"
+      >
         프로필
       </Link>
     </nav>
