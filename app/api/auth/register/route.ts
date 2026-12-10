@@ -90,9 +90,11 @@ export async function POST(request: Request) {
 
   const id = newId('u');
   const passwordHash = await hashPassword(password);
+  // email_verified stays false until a future verification flow proves ownership.
+  // Unverified rows must not auto-link to later Google/Apple logins.
   await sql(
-    `INSERT INTO users (id, email, username, display_name, password_hash, auth_provider)
-     VALUES ($1, $2, $3, $4, $5, 'email')`,
+    `INSERT INTO users (id, email, username, display_name, password_hash, auth_provider, email_verified)
+     VALUES ($1, $2, $3, $4, $5, 'email', FALSE)`,
     [id, email, username, displayName, passwordHash],
   );
 

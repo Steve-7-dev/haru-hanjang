@@ -28,6 +28,7 @@ type DbUser = {
   is_private: boolean;
   created_at: string;
   auth_provider: string;
+  email_verified: boolean;
 };
 
 function isApplePrivateRelay(email: string): boolean {
@@ -70,12 +71,15 @@ async function linkIdentity(userId: string, profile: OAuthProfile): Promise<void
 
 /**
  * Find or create a user for a verified OAuth identity.
- * Safely links when a verified email matches an existing account.
- * Apple private-relay emails are accepted; identity is always keyed by (provider, sub).
+ *
+ * Email auto-link only when the existing row already proved email ownership
+ * (email_verified). Unverified password signups cannot trap a later Google/Apple
+ * login — a verified OAuth identity reclaims that email instead.
  */
 export async function resolveOAuthUser(profile: OAuthProfile): Promise<DbUser> {
   const bySubject = await sql<DbUser>(
-    `SELECT u.id, u.email, u.username, u.display_name, u.bio, u.is_private, u.created_at::text, u.auth_provider
+    `SELECT u.id, u.email, u.username, u.display_name, u.bio, u.is_private,
+            u.created_at::text, u.auth_provider, u.email_verified
      FROM oauth_identities oi
      JOIN users u ON u.id = oi.user_id
      WHERE oi.provider = $1 AND oi.subject = $2
@@ -92,35 +96,53 @@ export async function resolveOAuthUser(profile: OAuthProfile): Promise<DbUser> {
         user.display_name = next;
       }
     }
+    if (profile.emailVerified && profile.email && !user.email_verified) {
+      await sql(`UPDATE users SET email_verified = TRUE WHERE id = $1`, [user.id]);
+      user.email_verified = true;
+    }
     await linkIdentity(user.id, profile);
     return user;
   }
 
   const emailRaw = profile.email ? normalizeEmail(profile.email) : '';
-  const canLinkByEmail = Boolean(emailRaw) && profile.emailVerified && isValidEmail(emailRaw);
+  const canUseVerifiedEmail = Boolean(emailRaw) && profile.emailVerified && isValidEmail(emailRaw);
 
-  if (canLinkByEmail) {
+  if (canUseVerifiedEmail) {
     const byEmail = await sql<DbUser>(
-      `SELECT id, email, username, display_name, bio, is_private, created_at::text, auth_provider
+      `SELECT id, email, username, display_name, bio, is_private, created_at::text,
+              auth_provider, email_verified
        FROM users WHERE email = $1 LIMIT 1`,
       [emailRaw],
     );
     if (byEmail[0]) {
       const user = byEmail[0];
-      await linkIdentity(user.id, profile);
-      if (profile.displayName) {
-        const next = clampText(profile.displayName, MAX_DISPLAY_NAME_LEN);
-        if (next && (user.display_name === user.username || !user.display_name)) {
-          await sql(`UPDATE users SET display_name = $1 WHERE id = $2`, [next, user.id]);
-          user.display_name = next;
+      if (user.email_verified) {
+        // Existing account already proved ownership of this email — safe to link.
+        await linkIdentity(user.id, profile);
+        if (profile.displayName) {
+          const next = clampText(profile.displayName, MAX_DISPLAY_NAME_LEN);
+          if (next && (user.display_name === user.username || !user.display_name)) {
+            await sql(`UPDATE users SET display_name = $1 WHERE id = $2`, [next, user.id]);
+            user.display_name = next;
+          }
         }
+        return user;
       }
-      return user;
+
+      // Unverified password (or other) claim — reclaim email for the verified OAuth user.
+      // Attacker keeps their account under a placeholder address and cannot trap the victim.
+      const placeholder = `unverified.${user.id.replace(/[^a-zA-Z0-9]/g, '').slice(-18)}@oauth.local`;
+      await sql(`UPDATE users SET email = $1 WHERE id = $2 AND email = $3`, [
+        placeholder,
+        user.id,
+        emailRaw,
+      ]);
+      await sql(`DELETE FROM sessions WHERE user_id = $1`, [user.id]);
     }
   }
 
   // New account. Prefer verified email; otherwise synthesize a stable unique placeholder.
-  let email = canLinkByEmail ? emailRaw : '';
+  let email = canUseVerifiedEmail ? emailRaw : '';
   if (!email) {
     email = `${profile.provider}.${profile.subject}@oauth.local`;
   }
@@ -129,19 +151,20 @@ export async function resolveOAuthUser(profile: OAuthProfile): Promise<DbUser> {
   const displayName =
     clampText(profile.displayName || username, MAX_DISPLAY_NAME_LEN) || username;
   const id = newId('u');
+  const emailVerified = canUseVerifiedEmail;
 
   // Collision on synthetic/real email (rare) — fall back to subject-based email.
   try {
     await sql(
-      `INSERT INTO users (id, email, username, display_name, password_hash, auth_provider)
-       VALUES ($1, $2, $3, $4, NULL, $5)`,
-      [id, email, username, displayName, profile.provider],
+      `INSERT INTO users (id, email, username, display_name, password_hash, auth_provider, email_verified)
+       VALUES ($1, $2, $3, $4, NULL, $5, $6)`,
+      [id, email, username, displayName, profile.provider, emailVerified],
     );
   } catch {
     email = `${profile.provider}.${profile.subject}@oauth.local`;
     await sql(
-      `INSERT INTO users (id, email, username, display_name, password_hash, auth_provider)
-       VALUES ($1, $2, $3, $4, NULL, $5)`,
+      `INSERT INTO users (id, email, username, display_name, password_hash, auth_provider, email_verified)
+       VALUES ($1, $2, $3, $4, NULL, $5, FALSE)`,
       [id, email, username, displayName, profile.provider],
     );
   }
@@ -157,6 +180,7 @@ export async function resolveOAuthUser(profile: OAuthProfile): Promise<DbUser> {
     is_private: false,
     created_at: new Date().toISOString(),
     auth_provider: profile.provider,
+    email_verified: emailVerified,
   };
 }
 

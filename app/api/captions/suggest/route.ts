@@ -10,15 +10,13 @@ import {
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-/** Soft caps to protect hosted LLM spend. Local fallback never needs a key. */
+/** Soft caps so caption refresh cannot be abused for load. */
 const PER_MIN = 8;
 const PER_DAY = 40;
 
 /**
- * Suggest 2–3 captions.
- * A model is called only when CAPTION_LLM_API_KEY or OPENAI_API_KEY is set
- * and the caller is under rate/daily caps. Otherwise local rules are used.
- * The photo file itself is never sent.
+ * Suggest 2–3 captions from local date/scene rules only.
+ * Photo bytes and metadata are never sent to an external model.
  */
 export async function POST(request: Request) {
   const me = await requireUser();

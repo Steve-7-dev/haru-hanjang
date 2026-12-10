@@ -1,10 +1,8 @@
 /**
  * Caption ideas for today's one photo.
  *
- * Local rules (date, weekday, season, photo metadata) always work.
- * A hosted model is used only when CAPTION_LLM_API_KEY or OPENAI_API_KEY
- * is already set in the environment. This module never creates an account
- * or asks for a new key.
+ * Local rules (date, weekday, season, photo metadata) only — photo metadata
+ * and captions are never sent to an external model.
  */
 
 export type PhotoMeta = {
@@ -79,81 +77,19 @@ type LlmEnv = {
 
 export async function suggestCaptions(
   input: CaptionSuggestInput,
-  env: LlmEnv = readLlmEnv(),
+  _env: LlmEnv = readLlmEnv(),
 ): Promise<CaptionSuggestResult> {
-  const local = localCaptionSuggestions(input);
-  const apiKey = env.apiKey?.trim() ?? '';
-  if (!apiKey) return { suggestions: local, source: 'local' };
-
-  const model = env.model?.trim() || 'gpt-4o-mini';
-  const base = (env.baseUrl?.trim() || 'https://api.openai.com/v1').replace(/\/$/, '');
-  const scene = readScene(input);
-  try {
-    const fetchImpl = env.fetchImpl ?? fetch;
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 8000);
-    let response: Response;
-    try {
-      response = await fetchImpl(`${base}/chat/completions`, {
-        method: 'POST',
-        signal: controller.signal,
-        headers: {
-          authorization: `Bearer ${apiKey}`,
-          'content-type': 'application/json',
-        },
-        body: JSON.stringify({
-          model,
-          temperature: 0.7,
-          max_tokens: 180,
-          messages: [
-            {
-              role: 'system',
-              content:
-                '하루 한 장 사진 일기의 한국어 캡션을 3개 제안한다. 해시태그, 따옴표, 이모지는 넣지 않는다. 각 문장은 40자 이내. 사진 파일 원문은 받지 않고, 주어진 날짜·요일·계절·사진 정보만 사용한다. 반드시 {"suggestions":["...","...","..."]} JSON만 반환한다.',
-            },
-            { role: 'user', content: JSON.stringify(scene) },
-          ],
-        }),
-      });
-    } finally {
-      clearTimeout(timer);
-    }
-    if (!response.ok) return { suggestions: local, source: 'local', fallback: true };
-    const payload = (await response.json()) as {
-      choices?: { message?: { content?: string } }[];
-    };
-    const text = payload.choices?.[0]?.message?.content ?? '';
-    const suggestions = parseSuggestions(text);
-    if (suggestions.length < 2) return { suggestions: local, source: 'local', fallback: true };
-    return { suggestions: suggestions.slice(0, 3), source: 'llm', model };
-  } catch {
-    return { suggestions: local, source: 'local', fallback: true };
-  }
+  // Intentionally local-only: never forward photo metadata to a third-party model.
+  void _env;
+  return { suggestions: localCaptionSuggestions(input), source: 'local' };
 }
 
 export function readLlmEnv(): LlmEnv {
   return {
-    apiKey: process.env.CAPTION_LLM_API_KEY || process.env.OPENAI_API_KEY,
-    baseUrl: process.env.CAPTION_LLM_BASE_URL,
-    model: process.env.CAPTION_LLM_MODEL,
+    apiKey: undefined,
+    baseUrl: undefined,
+    model: undefined,
   };
-}
-
-function parseSuggestions(text: string): string[] {
-  const start = text.indexOf('{');
-  const end = text.lastIndexOf('}');
-  if (start < 0 || end <= start) return [];
-  try {
-    const parsed = JSON.parse(text.slice(start, end + 1)) as { suggestions?: unknown };
-    if (!Array.isArray(parsed.suggestions)) return [];
-    return parsed.suggestions
-      .filter((item): item is string => typeof item === 'string')
-      .map((item) => item.replace(/\s+/g, ' ').trim())
-      .filter((item) => item.length > 0 && item.length <= 80)
-      .slice(0, 3);
-  } catch {
-    return [];
-  }
 }
 
 function readScene(input: CaptionSuggestInput): Scene {

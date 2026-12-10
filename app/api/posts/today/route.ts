@@ -1,5 +1,6 @@
 import { newId } from '@/lib/server/crypto';
 import { sql } from '@/lib/server/db';
+import { ALLOWED_IMAGE_TYPES, detectImageMime } from '@/lib/server/imageBytes';
 import { kstDayKey } from '@/lib/server/kst';
 import { requireUser } from '@/lib/server/session';
 import { getTodayLock, getTodayPost, mapTodayPost } from '@/lib/server/today';
@@ -11,8 +12,6 @@ import {
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-
-const ALLOWED = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
 
 export async function GET() {
   const me = await requireUser();
@@ -48,10 +47,17 @@ export async function POST(request: Request) {
     );
   }
 
-  // Reject oversized bodies before buffering the whole multipart into memory.
-  const contentLength = Number(request.headers.get('content-length') ?? '');
+  // Require Content-Length and reject oversized bodies before buffering multipart.
+  const lengthHeader = request.headers.get('content-length');
+  const contentLength = lengthHeader == null ? NaN : Number(lengthHeader);
   const maxBody = MAX_IMAGE_BYTES + 256 * 1024; // image + multipart overhead
-  if (Number.isFinite(contentLength) && contentLength > maxBody) {
+  if (!Number.isFinite(contentLength) || contentLength < 0) {
+    return Response.json(
+      { error: '업로드 크기 정보가 없어요. 다시 시도해 주세요.' },
+      { status: 411 },
+    );
+  }
+  if (contentLength > maxBody) {
     return Response.json(
       { error: '이미지 크기는 4MB 이하여야 해요.' },
       { status: 413 },
@@ -101,14 +107,20 @@ export async function POST(request: Request) {
   if (!(file instanceof File)) {
     return Response.json({ error: '사진을 선택해 주세요.' }, { status: 400 });
   }
-  if (!ALLOWED.has(file.type)) {
-    return Response.json({ error: '지원하지 않는 이미지예요.' }, { status: 400 });
-  }
   if (file.size <= 0 || file.size > MAX_IMAGE_BYTES) {
     return Response.json({ error: '이미지 크기는 4MB 이하여야 해요.' }, { status: 400 });
   }
 
   const bytes = Buffer.from(await file.arrayBuffer());
+  // Enforce byte length after buffering (client File.size / Content-Type are untrusted).
+  if (bytes.length <= 0 || bytes.length > MAX_IMAGE_BYTES) {
+    return Response.json({ error: '이미지 크기는 4MB 이하여야 해요.' }, { status: 400 });
+  }
+  const contentType = detectImageMime(bytes);
+  if (!contentType || !ALLOWED_IMAGE_TYPES.has(contentType)) {
+    return Response.json({ error: '지원하지 않는 이미지예요.' }, { status: 400 });
+  }
+
   const mediaId = newId('m');
 
   if (existing) {
@@ -116,7 +128,7 @@ export async function POST(request: Request) {
     const oldMedia = existing.media_id;
     await sql(
       `INSERT INTO media (id, owner_id, content_type, bytes) VALUES ($1, $2, $3, $4)`,
-      [mediaId, me.id, file.type, bytes],
+      [mediaId, me.id, contentType, bytes],
     );
     await sql(
       `UPDATE posts SET media_id = $1, caption = $2, updated_at = $3,
@@ -139,7 +151,7 @@ export async function POST(request: Request) {
   const postId = newId('p');
   await sql(
     `INSERT INTO media (id, owner_id, content_type, bytes) VALUES ($1, $2, $3, $4)`,
-    [mediaId, me.id, file.type, bytes],
+    [mediaId, me.id, contentType, bytes],
   );
   await sql(
     `INSERT INTO posts (id, author_id, day_key, media_id, caption, created_at, updated_at,
