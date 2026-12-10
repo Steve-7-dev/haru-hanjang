@@ -21,9 +21,24 @@ import {
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const IP_LIMIT = 10;
-const ACCOUNT_LIMIT = 5;
+/** Tight signup caps: open registration must not mint unbounded accounts. */
+const IP_LIMIT = 5;
+const ACCOUNT_LIMIT = 3;
 const WINDOW_MS = 15 * 60 * 1000;
+
+const CONFLICT_MSG = '가입할 수 없어요. 다른 이메일이나 유저네임으로 시도해 주세요.';
+const RATE_MSG = '시도가 너무 많아요. 잠시 후 다시 시도해 주세요.';
+
+function conflictResponse() {
+  return Response.json({ error: CONFLICT_MSG }, { status: 409 });
+}
+
+function rateLimited(retryAfterSec: number) {
+  return Response.json(
+    { error: RATE_MSG },
+    { status: 429, headers: { 'retry-after': String(retryAfterSec) } },
+  );
+}
 
 export async function POST(request: Request) {
   let body: {
@@ -49,24 +64,15 @@ export async function POST(request: Request) {
     limit: IP_LIMIT,
     windowMs: WINDOW_MS,
   });
+  if (!ipHit.ok) return rateLimited(ipHit.retryAfterSec);
+
   if (isValidEmail(email)) {
     const acctHit = await hitRateLimit({
       bucketKey: `auth:register:email:${email}`,
       limit: ACCOUNT_LIMIT,
       windowMs: WINDOW_MS,
     });
-    if (!acctHit.ok) {
-      return Response.json(
-        { error: '시도가 너무 많아요. 잠시 후 다시 시도해 주세요.' },
-        { status: 429, headers: { 'retry-after': String(acctHit.retryAfterSec) } },
-      );
-    }
-  }
-  if (!ipHit.ok) {
-    return Response.json(
-      { error: '시도가 너무 많아요. 잠시 후 다시 시도해 주세요.' },
-      { status: 429, headers: { 'retry-after': String(ipHit.retryAfterSec) } },
-    );
+    if (!acctHit.ok) return rateLimited(acctHit.retryAfterSec);
   }
 
   if (!isValidEmail(email)) {
@@ -79,24 +85,26 @@ export async function POST(request: Request) {
   const username = normalizeUsername(usernameRaw);
   const displayName = clampText(displayNameRaw || username, MAX_DISPLAY_NAME_LEN) || username;
 
+  // Always check both fields so response shape/timing does not reveal which collided.
   const existingEmail = await sql(`SELECT 1 FROM users WHERE email = $1 LIMIT 1`, [email]);
-  if (existingEmail.length) {
-    return Response.json({ error: '이미 가입된 이메일이에요.' }, { status: 409 });
-  }
   const existingUser = await sql(`SELECT 1 FROM users WHERE username = $1 LIMIT 1`, [username]);
-  if (existingUser.length) {
-    return Response.json({ error: '이미 쓰는 유저네임이에요.' }, { status: 409 });
+  if (existingEmail.length || existingUser.length) {
+    return conflictResponse();
   }
 
   const id = newId('u');
   const passwordHash = await hashPassword(password);
   // email_verified stays false until a future verification flow proves ownership.
   // Unverified rows must not auto-link to later Google/Apple logins.
-  await sql(
-    `INSERT INTO users (id, email, username, display_name, password_hash, auth_provider, email_verified)
-     VALUES ($1, $2, $3, $4, $5, 'email', FALSE)`,
-    [id, email, username, displayName, passwordHash],
-  );
+  try {
+    await sql(
+      `INSERT INTO users (id, email, username, display_name, password_hash, auth_provider, email_verified)
+       VALUES ($1, $2, $3, $4, $5, 'email', FALSE)`,
+      [id, email, username, displayName, passwordHash],
+    );
+  } catch {
+    return conflictResponse();
+  }
 
   const token = await createSession(id);
   const jar = await cookies();

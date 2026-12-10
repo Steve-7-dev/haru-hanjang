@@ -33,13 +33,13 @@ function parseAppleDisplayName(raw: string | undefined): string | undefined {
 async function handleAppleCallback(request: Request, params: URLSearchParams) {
   const base = appBaseUrl(request);
   const limited = await assertOAuthRateLimit(request);
-  if (limited) return oauthErrorRedirect(base, '시도가 너무 많아요.');
+  if (limited) return oauthErrorRedirect(base, 'rate_limited');
 
   const env = appleEnv();
-  if (!env) return oauthErrorRedirect(base, 'Apple 로그인이 설정되지 않았어요.');
+  if (!env) return oauthErrorRedirect(base, 'not_configured');
 
   if (params.get('error')) {
-    return oauthErrorRedirect(base, 'Apple 로그인이 취소되었어요.');
+    return oauthErrorRedirect(base, 'cancelled');
   }
 
   const code = params.get('code') ?? '';
@@ -47,7 +47,7 @@ async function handleAppleCallback(request: Request, params: URLSearchParams) {
   const idTokenFromForm = params.get('id_token') ?? '';
   const pending = await readAndClearOAuthCookies('apple');
   if (!pending || !safeEqual(state, pending.state)) {
-    return oauthErrorRedirect(base, '로그인 상태가 만료되었어요. 다시 시도해 주세요.');
+    return oauthErrorRedirect(base, 'expired');
   }
 
   try {
@@ -55,7 +55,7 @@ async function handleAppleCallback(request: Request, params: URLSearchParams) {
     if (!idToken && code) {
       const clientSecret = await createAppleClientSecret();
       if (!clientSecret) {
-        return oauthErrorRedirect(base, 'Apple 클라이언트 시크릿을 만들 수 없어요.');
+        return oauthErrorRedirect(base, 'client_secret');
       }
       const tokenRes = await fetch('https://appleid.apple.com/auth/token', {
         method: 'POST',
@@ -69,13 +69,13 @@ async function handleAppleCallback(request: Request, params: URLSearchParams) {
         }),
       });
       if (!tokenRes.ok) {
-        return oauthErrorRedirect(base, 'Apple 토큰 교환에 실패했어요.');
+        return oauthErrorRedirect(base, 'token_exchange');
       }
       const tokens = (await tokenRes.json()) as { id_token?: string };
       idToken = tokens.id_token ?? '';
     }
     if (!idToken) {
-      return oauthErrorRedirect(base, 'Apple id_token이 없어요.');
+      return oauthErrorRedirect(base, 'missing_id_token');
     }
 
     const verified = await verifyAppleIdToken({
@@ -99,7 +99,7 @@ async function handleAppleCallback(request: Request, params: URLSearchParams) {
       },
     });
   } catch {
-    return oauthErrorRedirect(base, 'Apple 로그인 검증에 실패했어요.');
+    return oauthErrorRedirect(base, 'verify_failed');
   }
 }
 

@@ -14,20 +14,20 @@ export const dynamic = 'force-dynamic';
 export async function GET(request: Request) {
   const base = appBaseUrl(request);
   const limited = await assertOAuthRateLimit(request);
-  if (limited) return oauthErrorRedirect(base, '시도가 너무 많아요.');
+  if (limited) return oauthErrorRedirect(base, 'rate_limited');
 
   const env = googleEnv();
-  if (!env) return oauthErrorRedirect(base, 'Google 로그인이 설정되지 않았어요.');
+  if (!env) return oauthErrorRedirect(base, 'not_configured');
 
   const url = new URL(request.url);
   const err = url.searchParams.get('error');
-  if (err) return oauthErrorRedirect(base, 'Google 로그인이 취소되었어요.');
+  if (err) return oauthErrorRedirect(base, 'cancelled');
 
   const code = url.searchParams.get('code') ?? '';
   const state = url.searchParams.get('state') ?? '';
   const pending = await readAndClearOAuthCookies('google');
   if (!code || !pending || !safeEqual(state, pending.state)) {
-    return oauthErrorRedirect(base, '로그인 상태가 만료되었어요. 다시 시도해 주세요.');
+    return oauthErrorRedirect(base, 'expired');
   }
 
   try {
@@ -43,11 +43,11 @@ export async function GET(request: Request) {
       }),
     });
     if (!tokenRes.ok) {
-      return oauthErrorRedirect(base, 'Google 토큰 교환에 실패했어요.');
+      return oauthErrorRedirect(base, 'token_exchange');
     }
     const tokens = (await tokenRes.json()) as { id_token?: string };
     if (!tokens.id_token) {
-      return oauthErrorRedirect(base, 'Google id_token이 없어요.');
+      return oauthErrorRedirect(base, 'missing_id_token');
     }
 
     const verified = await verifyGoogleIdToken({
@@ -68,6 +68,6 @@ export async function GET(request: Request) {
       },
     });
   } catch {
-    return oauthErrorRedirect(base, 'Google 로그인 검증에 실패했어요.');
+    return oauthErrorRedirect(base, 'verify_failed');
   }
 }
