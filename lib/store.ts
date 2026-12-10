@@ -29,6 +29,7 @@ import {
   normalizeEmail,
   normalizeUsername,
   validatePassword,
+  validatePasswordConfirm,
   validateUsername,
 } from './validation';
 
@@ -96,6 +97,7 @@ interface HaruState extends AppData {
   registerEmail: (input: {
     email: string;
     password: string;
+    passwordConfirm?: string;
     username: string;
     displayName: string;
   }) => Promise<AuthResult>;
@@ -212,11 +214,13 @@ export const useHaruStore = create<HaruState>()(
       followerCount: (userId) => get().follows.filter((f) => f.followingId === userId).length,
       followingCount: (userId) => get().follows.filter((f) => f.followerId === userId).length,
 
-      registerEmail: async ({ email, password, username, displayName }) => {
+      registerEmail: async ({ email, password, passwordConfirm, username, displayName }) => {
         const e = normalizeEmail(email);
         if (!isValidEmail(e)) return { ok: false, error: '올바른 이메일을 입력해 주세요.' };
         const pwdErr = validatePassword(password);
         if (pwdErr) return { ok: false, error: pwdErr };
+        const confirmErr = validatePasswordConfirm(password, passwordConfirm ?? password);
+        if (confirmErr) return { ok: false, error: confirmErr };
         const uErr = validateUsername(username);
         if (uErr) return { ok: false, error: uErr };
         const u = normalizeUsername(username);

@@ -10,6 +10,7 @@ import {
   MAX_DISPLAY_NAME_LEN,
   MAX_PASSWORD_LEN,
   MAX_USERNAME_LEN,
+  validatePasswordConfirm,
 } from '@/lib/validation';
 
 type Step = 1 | 2 | 3;
@@ -19,6 +20,7 @@ export default function RegisterScreen() {
   const [step, setStep] = useState<Step>(1);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [passwordConfirm, setPasswordConfirm] = useState('');
   const [username, setUsername] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [busy, setBusy] = useState(false);
@@ -28,7 +30,7 @@ export default function RegisterScreen() {
     setBusy(true);
     setError(null);
     try {
-      const res = await registerEmail({ email, password, username, displayName });
+      const res = await registerEmail({ email, password, passwordConfirm, username, displayName });
       if (!res.ok) {
         setError(res.error);
         if (Platform.OS !== 'web') Alert.alert('가입 실패', res.error);
@@ -51,6 +53,11 @@ export default function RegisterScreen() {
     setError(null);
     if (password.length < 8) {
       setError('비밀번호는 8자 이상이어야 해요.');
+      return;
+    }
+    const mismatch = validatePasswordConfirm(password, passwordConfirm);
+    if (mismatch) {
+      setError(mismatch);
       return;
     }
     setStep(3);
@@ -104,6 +111,16 @@ export default function RegisterScreen() {
             onChangeText={setPassword}
             maxLength={MAX_PASSWORD_LEN}
             accessibilityLabel="비밀번호"
+          />
+          <AppTextInput
+            style={styles.input}
+            placeholder="비밀번호 확인"
+            placeholderTextColor="#8E8E8E"
+            secureTextEntry
+            value={passwordConfirm}
+            onChangeText={setPasswordConfirm}
+            maxLength={MAX_PASSWORD_LEN}
+            accessibilityLabel="비밀번호 확인"
           />
           {error ? <AppText style={styles.error}>{error}</AppText> : null}
           <Pressable style={styles.primaryBtn} onPress={nextFromPassword} accessibilityRole="button">

@@ -8,6 +8,7 @@ import { IgAuthShell } from '@/components/web/IgShell';
 import { OAuthButtons } from '@/components/web/OAuthButtons';
 import { useAuth } from '@/components/web/AuthProvider';
 import { apiPostJson, type ApiUser } from '@/lib/client/api';
+import { ERR_PASSWORD_MISMATCH, validatePasswordConfirm } from '@/lib/validation';
 
 export default function RegisterPage() {
   const { user, loading, setUser } = useAuth();
@@ -15,6 +16,7 @@ export default function RegisterPage() {
   const [step, setStep] = useState(1);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [passwordConfirm, setPasswordConfirm] = useState('');
   const [username, setUsername] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [error, setError] = useState('');
@@ -40,7 +42,18 @@ export default function RegisterPage() {
         setError('비밀번호는 8자 이상이어야 해요.');
         return;
       }
+      const mismatch = validatePasswordConfirm(password, passwordConfirm);
+      if (mismatch) {
+        setError(mismatch);
+        return;
+      }
       setStep(3);
+      return;
+    }
+    const mismatch = validatePasswordConfirm(password, passwordConfirm);
+    if (mismatch) {
+      setError(mismatch);
+      setStep(2);
       return;
     }
     setBusy(true);
@@ -48,13 +61,16 @@ export default function RegisterPage() {
       const data = await apiPostJson<{ user: ApiUser }>('/api/auth/register', {
         email,
         password,
+        passwordConfirm,
         username,
         displayName: displayName || username,
       });
       setUser(data.user);
       router.replace('/feed');
     } catch (err) {
-      setError(err instanceof Error ? err.message : '가입에 실패했어요.');
+      const msg = err instanceof Error ? err.message : '가입에 실패했어요.';
+      setError(msg);
+      if (msg === ERR_PASSWORD_MISMATCH) setStep(2);
     } finally {
       setBusy(false);
     }
@@ -69,7 +85,7 @@ export default function RegisterPage() {
       }
     >
       <p className="tagline">친구들의 사진과 동영상을 보려면 가입하세요.</p>
-      <form onSubmit={onSubmit} style={{ width: '100%' }}>
+      <form onSubmit={onSubmit} style={{ width: '100%' }} data-testid="register-form">
         <p className="field-label">단계 {step} / 3</p>
         {step === 1 ? (
           <input
@@ -81,14 +97,26 @@ export default function RegisterPage() {
           />
         ) : null}
         {step === 2 ? (
-          <input
-            className="auth-input"
-            placeholder="비밀번호"
-            type="password"
-            autoComplete="new-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
+          <>
+            <input
+              className="auth-input"
+              placeholder="비밀번호"
+              type="password"
+              autoComplete="new-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              data-testid="register-password"
+            />
+            <input
+              className="auth-input"
+              placeholder="비밀번호 확인"
+              type="password"
+              autoComplete="new-password"
+              value={passwordConfirm}
+              onChange={(e) => setPasswordConfirm(e.target.value)}
+              data-testid="register-password-confirm"
+            />
+          </>
         ) : null}
         {step === 3 ? (
           <>
@@ -107,11 +135,16 @@ export default function RegisterPage() {
             />
           </>
         ) : null}
-        {error ? <p className="auth-error">{error}</p> : null}
+        {error ? (
+          <p className="auth-error" data-testid="register-error">
+            {error}
+          </p>
+        ) : null}
         <button
           className="auth-btn"
           type="submit"
           disabled={busy || (step === 3 && !username)}
+          data-testid="register-next"
         >
           {step < 3 ? '다음' : busy ? '가입 중…' : '가입하기'}
         </button>

@@ -69,6 +69,7 @@ const authorReg = await req('/api/auth/register', {
   body: {
     email: authorEmail,
     password: 'password12',
+    passwordConfirm: 'password12',
     username: authorUser,
     displayName: 'Author',
   },
@@ -106,6 +107,7 @@ const viewerReg = await req('/api/auth/register', {
   body: {
     email: viewerEmail,
     password: 'password12',
+    passwordConfirm: 'password12',
     username: viewerUser,
     displayName: 'Viewer',
   },

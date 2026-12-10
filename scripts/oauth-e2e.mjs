@@ -44,7 +44,13 @@ console.log('2) register → me → logout → login (email/password + rate limi
 {
   const { res, body } = await json('/api/auth/register', {
     method: 'POST',
-    body: JSON.stringify({ email, password, username, displayName: 'OAuth E2E' }),
+    body: JSON.stringify({
+      email,
+      password,
+      passwordConfirm: password,
+      username,
+      displayName: 'OAuth E2E',
+    }),
   });
   assert(res.ok, `register ${res.status} ${JSON.stringify(body)}`);
   const setCookie = res.headers.getSetCookie?.() || [];

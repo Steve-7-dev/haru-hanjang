@@ -52,7 +52,7 @@ const username = `nits${String(stamp).slice(-8)}`;
 const password = 'password12';
 let { res, json, cookie } = await req('/api/auth/register', {
   method: 'POST',
-  body: { email, password, username, displayName: 'Nits' },
+  body: { email, password, passwordConfirm: password, username, displayName: 'Nits' },
 });
 assert(res.ok, `register ${res.status} ${JSON.stringify(json)}`);
 
@@ -62,6 +62,7 @@ console.log('2) email collision → generic 409');
   body: {
     email,
     password,
+    passwordConfirm: password,
     username: `other${String(stamp).slice(-6)}`,
     displayName: 'Other',
   },
@@ -77,6 +78,7 @@ console.log('3) username collision → same status + message');
   body: {
     email: `other_${stamp}@example.com`,
     password,
+    passwordConfirm: password,
     username,
     displayName: 'Other',
   },
@@ -98,6 +100,7 @@ for (let i = 0; i < 12; i++) {
     body: {
       email: `flood_${stamp}_${i}@example.com`,
       password,
+      passwordConfirm: password,
       username: `flood${String(stamp).slice(-5)}${i}`,
       displayName: 'Flood',
     },

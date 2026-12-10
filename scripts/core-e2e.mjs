@@ -48,7 +48,7 @@ const username = `core${String(stamp).slice(-8)}`;
 console.log('register');
 let { res, json, cookie } = await req('/api/auth/register', {
   method: 'POST',
-  body: { email, password, username, displayName: 'Core E2E' },
+  body: { email, password, passwordConfirm: password, username, displayName: 'Core E2E' },
 });
 assert(res.ok, `register ${res.status} ${JSON.stringify(json)}`);
 assert(cookie.includes('odos_session'), 'session cookie');
