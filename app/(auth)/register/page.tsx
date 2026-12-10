@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { FormEvent, useEffect, useState } from 'react';
 
 import { IgAuthShell } from '@/components/web/IgShell';
+import { OAuthButtons } from '@/components/web/OAuthButtons';
 import { useAuth } from '@/components/web/AuthProvider';
 import { apiPostJson, type ApiUser } from '@/lib/client/api';
 
@@ -127,6 +128,7 @@ export default function RegisterPage() {
           </button>
         ) : null}
       </form>
+      {step === 1 ? <OAuthButtons /> : null}
     </IgAuthShell>
   );
 }

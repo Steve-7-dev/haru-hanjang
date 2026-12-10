@@ -91,8 +91,8 @@ export async function POST(request: Request) {
   const id = newId('u');
   const passwordHash = await hashPassword(password);
   await sql(
-    `INSERT INTO users (id, email, username, display_name, password_hash)
-     VALUES ($1, $2, $3, $4, $5)`,
+    `INSERT INTO users (id, email, username, display_name, password_hash, auth_provider)
+     VALUES ($1, $2, $3, $4, $5, 'email')`,
     [id, email, username, displayName, passwordHash],
   );
 

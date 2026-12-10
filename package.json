@@ -23,6 +23,7 @@
     "expo-status-bar": "~58.0.5",
     "expo-symbols": "~58.0.5",
     "expo-web-browser": "~58.1.0",
+    "jose": "^5.10.0",
     "next": "^15.5.29",
     "pg": "^8.23.1",
     "react": "19.3.0",
@@ -41,6 +42,7 @@
     "@types/react": "~19.3.0",
     "eslint": "^9.0.0",
     "eslint-config-expo": "~58.0.4",
+    "playwright": "^1.51.1",
     "typescript": "~6.0.3"
   },
   "scripts": {

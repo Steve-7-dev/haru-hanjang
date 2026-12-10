@@ -188,6 +188,74 @@ textarea {
   font-size: 12px;
 }
 
+.oauth-block {
+  width: 100%;
+  margin-top: 12px;
+}
+
+.oauth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0 14px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.oauth-divider::before,
+.oauth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.oauth-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 14px;
+  font-weight: 600;
+  margin-top: 8px;
+  text-decoration: none;
+  border: 1px solid var(--border);
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.oauth-btn:active {
+  transform: scale(0.98);
+}
+
+.oauth-btn.google {
+  background: #ffffff;
+  color: #1f1f1f;
+  border-color: #dadce0;
+}
+
+.oauth-btn.google:hover {
+  background: #f8f9fa;
+}
+
+.oauth-btn.apple {
+  background: #000000;
+  color: #ffffff;
+  border-color: #000000;
+}
+
+.oauth-btn.apple:hover {
+  background: #1a1a1a;
+}
+
+.oauth-glyph {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
 .topbar {
   position: sticky;
   top: 0;

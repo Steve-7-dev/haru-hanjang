@@ -14,6 +14,7 @@ type SessionUser = {
   bio: string;
   isPrivate: boolean;
   createdAt: string;
+  authProvider?: 'email' | 'google' | 'apple';
 };
 
 export async function createSession(userId: string): Promise<string> {
@@ -57,8 +58,10 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     bio: string;
     is_private: boolean;
     created_at: string;
+    auth_provider: string | null;
   }>(
-    `SELECT u.id, u.email, u.username, u.display_name, u.bio, u.is_private, u.created_at::text
+    `SELECT u.id, u.email, u.username, u.display_name, u.bio, u.is_private, u.created_at::text,
+            COALESCE(u.auth_provider, 'email') AS auth_provider
      FROM sessions s
      JOIN users u ON u.id = s.user_id
      WHERE s.token_hash = $1 AND s.expires_at > NOW()`,
@@ -66,6 +69,8 @@ export async function getSessionUser(): Promise<SessionUser | null> {
   );
   const row = rows[0];
   if (!row) return null;
+  const authProvider =
+    row.auth_provider === 'google' || row.auth_provider === 'apple' ? row.auth_provider : 'email';
   return {
     id: row.id,
     email: row.email,
@@ -74,6 +79,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     bio: row.bio,
     isPrivate: row.is_private,
     createdAt: row.created_at,
+    authProvider,
   };
 }
 
@@ -86,6 +92,8 @@ export async function requireUser(): Promise<SessionUser | Response> {
 }
 
 export function publicUser(u: SessionUser) {
+  const authProvider =
+    u.authProvider === 'google' || u.authProvider === 'apple' ? u.authProvider : 'email';
   return {
     id: u.id,
     email: u.email,
@@ -95,6 +103,6 @@ export function publicUser(u: SessionUser) {
     isPrivate: u.isPrivate,
     createdAt: u.createdAt,
     avatarUri: null as string | null,
-    authProvider: 'email' as const,
+    authProvider: authProvider as 'email' | 'google' | 'apple',
   };
 }

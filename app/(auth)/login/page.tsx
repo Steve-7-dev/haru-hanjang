@@ -1,20 +1,27 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { FormEvent, useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { FormEvent, Suspense, useEffect, useState } from 'react';
 
 import { IgAuthShell } from '@/components/web/IgShell';
+import { OAuthButtons } from '@/components/web/OAuthButtons';
 import { useAuth } from '@/components/web/AuthProvider';
 import { apiPostJson, type ApiUser } from '@/lib/client/api';
 
-export default function LoginPage() {
+function LoginForm() {
   const { user, loading, setUser } = useAuth();
   const router = useRouter();
+  const search = useSearchParams();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const oauthError = search.get('oauth_error');
+    if (oauthError) setError(oauthError);
+  }, [search]);
 
   useEffect(() => {
     if (!loading && user) router.replace('/feed');
@@ -65,6 +72,15 @@ export default function LoginPage() {
           {busy ? '로그인 중…' : '로그인'}
         </button>
       </form>
+      <OAuthButtons />
     </IgAuthShell>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<IgAuthShell><p className="tagline">One photo a day.</p></IgAuthShell>}>
+      <LoginForm />
+    </Suspense>
   );
 }
