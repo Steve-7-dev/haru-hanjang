@@ -59,6 +59,9 @@ export async function POST(request: Request, ctx: Ctx) {
   if (!post) {
     return Response.json({ error: '게시물을 찾을 수 없어요.' }, { status: 404 });
   }
+  if (post.comments_disabled) {
+    return Response.json({ error: '이 게시물은 댓글이 꺼져 있어요.' }, { status: 403 });
+  }
 
   let body: { text?: string };
   try {

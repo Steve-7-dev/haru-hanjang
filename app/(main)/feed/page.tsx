@@ -14,6 +14,7 @@ export default function FeedPage() {
   const router = useRouter();
   const [posts, setPosts] = useState<ApiPost[]>([]);
   const [error, setError] = useState('');
+  const [showUploadBar, setShowUploadBar] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -32,6 +33,19 @@ export default function FeedPage() {
     }
     void load();
   }, [loading, user, router, load]);
+
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem('haru.upload.feedProgress') === '1') {
+        sessionStorage.removeItem('haru.upload.feedProgress');
+        setShowUploadBar(true);
+        const t = window.setTimeout(() => setShowUploadBar(false), 1200);
+        return () => window.clearTimeout(t);
+      }
+    } catch {
+      /* ignore */
+    }
+  }, []);
 
   async function toggleLike(postId: string) {
     try {
@@ -65,6 +79,11 @@ export default function FeedPage() {
           설정
         </Link>
       </header>
+      {showUploadBar ? (
+        <div className="feed-upload-progress" data-testid="feed-upload-progress" aria-hidden>
+          <span />
+        </div>
+      ) : null}
       {error ? (
         <p className="auth-error" style={{ padding: 14 }}>
           {error}
@@ -91,9 +110,16 @@ export default function FeedPage() {
               <img className="post-img" src={p.imageUri} alt="" />
               <div className="post-actions">
                 <button type="button" onClick={() => void toggleLike(p.id)}>
-                  {p.likedByMe ? '♥ 좋아요 취소' : '♡ 좋아요'} · {p.likeCount ?? 0}
+                  {p.likedByMe ? '♥ 좋아요 취소' : '♡ 좋아요'}
+                  {p.hideLikeCount && p.authorId !== user.id
+                    ? ''
+                    : ` · ${p.likeCount ?? 0}`}
                 </button>
-                <Link href={`/comments/${p.id}`}>댓글 {p.commentCount ?? 0}</Link>
+                {p.commentsDisabled ? (
+                  <span style={{ color: 'var(--muted)' }}>댓글 꺼짐</span>
+                ) : (
+                  <Link href={`/comments/${p.id}`}>댓글 {p.commentCount ?? 0}</Link>
+                )}
               </div>
               <div className="post-meta">
                 <div className="caption">

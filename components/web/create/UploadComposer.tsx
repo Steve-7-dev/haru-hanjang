@@ -1,0 +1,799 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+import { useAuth } from '@/components/web/AuthProvider';
+import { CaptionSuggestions } from '@/components/web/CaptionSuggestions';
+import { CropStage } from '@/components/web/create/CropStage';
+import { EditStage } from '@/components/web/create/EditStage';
+import {
+  apiGet,
+  apiPatchJson,
+  apiPostForm,
+  apiPostJson,
+  type ApiPost,
+  type ApiUser,
+  type TodayStatus,
+} from '@/lib/client/api';
+import {
+  DEFAULT_EDIT,
+  exportEditedImage,
+  loadImageFromFile,
+  type AspectMode,
+  type CropState,
+  type EditState,
+} from '@/lib/client/imageEdit';
+import { formatKstDateTime } from '@/lib/client/time';
+
+const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+const MAX_CAPTION = 2200;
+const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+const DRAFT_KEY = 'haru.upload.draft.v1';
+
+type Step = 'pick' | 'crop' | 'edit' | 'caption' | 'sharing';
+
+type Props = {
+  status: TodayStatus;
+  onStatusChange: (status: TodayStatus) => void;
+  onFlowActiveChange?: (active: boolean) => void;
+};
+
+function validateImageFile(next: File | null): string | null {
+  if (!next) return null;
+  if (!ALLOWED_TYPES.has(next.type)) {
+    return 'JPEG, PNG, WebP, GIF만 올릴 수 있어요.';
+  }
+  if (next.size <= 0 || next.size > MAX_IMAGE_BYTES) {
+    return '이미지 크기는 4MB 이하여야 해요.';
+  }
+  return null;
+}
+
+const DEFAULT_CROP: CropState = { scale: 1, offsetX: 0, offsetY: 0 };
+
+type DraftPayload = {
+  step: Step;
+  aspect: AspectMode;
+  crop: CropState;
+  edit: EditState;
+  caption: string;
+  isPrivate: boolean | null;
+  hideLikeCount: boolean;
+  commentsDisabled: boolean;
+  imageDataUrl?: string;
+};
+
+export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: Props) {
+  const { user, setUser } = useAuth();
+  const galleryRef = useRef<HTMLInputElement | null>(null);
+  const cameraRef = useRef<HTMLInputElement | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const objectUrlRef = useRef<string | null>(null);
+
+  const [step, setStep] = useState<Step>('pick');
+  const [sourceFile, setSourceFile] = useState<File | null>(null);
+  const [image, setImage] = useState<HTMLImageElement | null>(null);
+  const [aspect, setAspect] = useState<AspectMode>('1:1');
+  const [crop, setCrop] = useState<CropState>(DEFAULT_CROP);
+  const [edit, setEdit] = useState<EditState>(DEFAULT_EDIT);
+  const [editedFile, setEditedFile] = useState<File | null>(null);
+  const [editedPreview, setEditedPreview] = useState<string | null>(null);
+  const [caption, setCaption] = useState(status.post?.caption ?? '');
+  const [privacyOverride, setPrivacyOverride] = useState<boolean | null>(null);
+  const isPrivate = privacyOverride ?? Boolean(user?.isPrivate);
+  const [bgmOn, setBgmOn] = useState(false);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [exitOpen, setExitOpen] = useState(false);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [hideLikeCount, setHideLikeCount] = useState(false);
+  const [commentsDisabled, setCommentsDisabled] = useState(false);
+  const [draftBanner, setDraftBanner] = useState(false);
+  const [composerOpen, setComposerOpen] = useState(!status.post);
+
+  useEffect(() => {
+    const active = composerOpen && step !== 'pick';
+    onFlowActiveChange?.(active);
+    return () => onFlowActiveChange?.(false);
+  }, [composerOpen, step, onFlowActiveChange]);
+
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem(DRAFT_KEY)) setDraftBanner(true);
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (objectUrlRef.current) {
+        URL.revokeObjectURL(objectUrlRef.current);
+        objectUrlRef.current = null;
+      }
+    };
+  }, []);
+
+  const clearDraft = useCallback(() => {
+    try {
+      sessionStorage.removeItem(DRAFT_KEY);
+    } catch {
+      /* ignore */
+    }
+    setDraftBanner(false);
+  }, []);
+
+  const resetComposer = useCallback(() => {
+    if (objectUrlRef.current) {
+      URL.revokeObjectURL(objectUrlRef.current);
+      objectUrlRef.current = null;
+    }
+    setEditedPreview((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return null;
+    });
+    setSourceFile(null);
+    setImage(null);
+    setAspect('1:1');
+    setCrop(DEFAULT_CROP);
+    setEdit({ ...DEFAULT_EDIT });
+    setEditedFile(null);
+    setStep('pick');
+    setProgress(0);
+    setError('');
+    setHideLikeCount(false);
+    setCommentsDisabled(false);
+    setAdvancedOpen(false);
+  }, []);
+
+  async function saveDraftAndExit() {
+    if (!image) {
+      setExitOpen(false);
+      resetComposer();
+      if (status.post) setComposerOpen(false);
+      return;
+    }
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('draft');
+      ctx.drawImage(image, 0, 0);
+      const imageDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+      const payload: DraftPayload = {
+        step: step === 'sharing' ? 'caption' : step,
+        aspect,
+        crop,
+        edit,
+        caption,
+        isPrivate: privacyOverride,
+        hideLikeCount,
+        commentsDisabled,
+        imageDataUrl,
+      };
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify(payload));
+      setDraftBanner(true);
+    } catch {
+      setDraftBanner(false);
+    }
+    setExitOpen(false);
+    resetComposer();
+    setComposerOpen(true);
+    setStep('pick');
+  }
+
+  async function resumeDraft() {
+    try {
+      const raw = sessionStorage.getItem(DRAFT_KEY);
+      if (!raw) return;
+      const payload = JSON.parse(raw) as DraftPayload;
+      if (!payload.imageDataUrl) return;
+      const res = await fetch(payload.imageDataUrl);
+      const blob = await res.blob();
+      const file = new File([blob], 'draft.jpg', { type: blob.type || 'image/jpeg' });
+      if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
+      const loaded = await loadImageFromFile(file);
+      objectUrlRef.current = loaded.objectUrl;
+      setSourceFile(file);
+      setImage(loaded.image);
+      setAspect(payload.aspect || '1:1');
+      setCrop(payload.crop || DEFAULT_CROP);
+      setEdit({ ...DEFAULT_EDIT, ...(payload.edit || {}) });
+      setCaption(payload.caption || '');
+      setPrivacyOverride(payload.isPrivate);
+      setHideLikeCount(Boolean(payload.hideLikeCount));
+      setCommentsDisabled(Boolean(payload.commentsDisabled));
+      setStep(payload.step === 'pick' ? 'crop' : payload.step);
+      setComposerOpen(true);
+      setDraftBanner(false);
+    } catch {
+      setError('임시 저장을 불러오지 못했어요.');
+    }
+  }
+
+  async function refreshStatus() {
+    const data = await apiGet<TodayStatus>('/api/posts/today');
+    onStatusChange(data);
+    return data;
+  }
+
+  async function onPickFile(file: File | null) {
+    const err = validateImageFile(file);
+    if (err || !file) {
+      setError(err || '사진을 선택해 주세요.');
+      return;
+    }
+    setError('');
+    setBusy(true);
+    try {
+      if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
+      const loaded = await loadImageFromFile(file);
+      objectUrlRef.current = loaded.objectUrl;
+      setSourceFile(file);
+      setImage(loaded.image);
+      setCrop(DEFAULT_CROP);
+      setEdit(DEFAULT_EDIT);
+      setAspect('1:1');
+      setStep('crop');
+      setComposerOpen(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '이미지를 불러오지 못했어요.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function goCaption() {
+    if (!image || !sourceFile) return;
+    setBusy(true);
+    setError('');
+    try {
+      const file = await exportEditedImage({
+        image,
+        aspect,
+        crop,
+        edit,
+        maxBytes: MAX_IMAGE_BYTES,
+        mimeType: sourceFile.type,
+        fileName: sourceFile.name,
+      });
+      if (editedPreview) URL.revokeObjectURL(editedPreview);
+      const url = URL.createObjectURL(file);
+      setEditedFile(file);
+      setEditedPreview(url);
+      setStep('caption');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '편집 적용에 실패했어요.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onShare() {
+    if (!editedFile && !status.post) {
+      setError('사진을 선택해 주세요.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    setStep('sharing');
+    setProgress(12);
+    const tick = window.setInterval(() => {
+      setProgress((p) => (p >= 88 ? p : p + 8));
+    }, 180);
+    try {
+      if (user && isPrivate !== user.isPrivate) {
+        const patched = await apiPatchJson<{ user: ApiUser }>('/api/profile', { isPrivate });
+        setUser(patched.user);
+      }
+      setProgress(40);
+      const form = new FormData();
+      if (editedFile) form.append('image', editedFile);
+      form.append('caption', caption);
+      form.append('hideLikeCount', hideLikeCount ? '1' : '0');
+      form.append('commentsDisabled', commentsDisabled ? '1' : '0');
+      await apiPostForm<{ post: ApiPost }>('/api/posts/today', form);
+      setProgress(100);
+      clearDraft();
+      try {
+        sessionStorage.setItem('haru.upload.feedProgress', '1');
+      } catch {
+        /* ignore */
+      }
+      resetComposer();
+      const next = await refreshStatus();
+      setCaption(next.post?.caption ?? caption);
+      setComposerOpen(false);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '업로드에 실패했어요.');
+      setStep('caption');
+    } finally {
+      window.clearInterval(tick);
+      setBusy(false);
+    }
+  }
+
+  async function onCaptionOnlySave() {
+    setBusy(true);
+    setError('');
+    try {
+      const form = new FormData();
+      form.append('caption', caption);
+      form.append('hideLikeCount', hideLikeCount ? '1' : '0');
+      form.append('commentsDisabled', commentsDisabled ? '1' : '0');
+      await apiPostForm<{ post: ApiPost }>('/api/posts/today', form);
+      await refreshStatus();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '저장에 실패했어요.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onConfirm() {
+    setBusy(true);
+    setError('');
+    setConfirmOpen(false);
+    try {
+      await apiPostJson('/api/posts/today/confirm', {});
+      await refreshStatus();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '확정에 실패했어요.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onDelete() {
+    if (!window.confirm('오늘 사진을 삭제할까요?')) return;
+    setBusy(true);
+    setError('');
+    try {
+      const res = await fetch('/api/posts/today', { method: 'DELETE', credentials: 'include' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error((data as { error?: string }).error || '삭제 실패');
+      resetComposer();
+      await refreshStatus();
+      setComposerOpen(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '삭제에 실패했어요.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function toggleBgm() {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (bgmOn) {
+      audio.pause();
+      setBgmOn(false);
+      return;
+    }
+    audio.volume = 0.18;
+    void audio.play().then(() => setBgmOn(true)).catch(() => setBgmOn(false));
+  }
+
+  const lockedNoPost = status.locked && !status.post;
+  const showEditor = status.canUpload || status.canEdit;
+  const manageMode = Boolean(status.post) && !composerOpen;
+  const imageSrc = editedPreview || status.post?.imageUri || null;
+  const uploadedLabel = status.post
+    ? status.post.createdAtLabel || formatKstDateTime(status.post.createdAt)
+    : null;
+
+  const headerTitle =
+    step === 'crop'
+      ? '자르기'
+      : step === 'edit'
+        ? '편집'
+        : step === 'caption' || step === 'sharing'
+          ? '새 게시물'
+          : manageMode
+            ? '오늘의 한 장'
+            : '새 게시물';
+
+  const canNext =
+    (step === 'crop' && image) ||
+    (step === 'edit' && image) ||
+    (step === 'caption' && (editedFile || status.post));
+
+  function onHeaderPrimary() {
+    if (busy) return;
+    if (step === 'crop') setStep('edit');
+    else if (step === 'edit') void goCaption();
+    else if (step === 'caption') void onShare();
+  }
+
+  function onHeaderBack() {
+    if (busy) return;
+    if (step === 'crop') {
+      setExitOpen(true);
+      return;
+    }
+    if (step === 'edit') {
+      setStep('crop');
+      return;
+    }
+    if (step === 'caption') {
+      setStep('edit');
+    }
+  }
+
+  return (
+    <div className="upload-root" data-testid="upload-composer">
+      <header className="upload-topbar">
+        {composerOpen && step !== 'pick' && step !== 'sharing' ? (
+          <button type="button" className="upload-top-btn" onClick={onHeaderBack} aria-label="뒤로">
+            <span aria-hidden>‹</span>
+          </button>
+        ) : (
+          <span className="upload-top-spacer" />
+        )}
+        <h1>{headerTitle}</h1>
+        {composerOpen && step !== 'pick' && step !== 'sharing' ? (
+          <button
+            type="button"
+            className="upload-top-next"
+            disabled={busy || !canNext}
+            onClick={onHeaderPrimary}
+            data-testid="upload-next"
+          >
+            {step === 'caption' ? '공유' : '다음'}
+          </button>
+        ) : (
+          <span className="upload-top-spacer" />
+        )}
+      </header>
+      {composerOpen && (step === 'crop' || step === 'edit' || step === 'caption') ? (
+        <div className="upload-step-dots" aria-hidden>
+          <span className={step === 'crop' ? 'on' : ''} />
+          <span className={step === 'edit' ? 'on' : ''} />
+          <span className={step === 'caption' ? 'on' : ''} />
+        </div>
+      ) : null}
+
+      <div className="upload-page">
+        {lockedNoPost ? (
+          <p className="tagline" style={{ textAlign: 'left' }}>
+            오늘 사진을 확정한 뒤 삭제했어요. 오늘은 다시 올릴 수 없습니다.
+          </p>
+        ) : manageMode ? (
+          <p className="tagline" style={{ textAlign: 'left' }}>
+            {status.post?.confirmed
+              ? '확정됨 — 수정·재업로드 불가. 삭제는 가능합니다.'
+              : '하루에 한 장만 올릴 수 있어요. 확정 전에는 수정할 수 있습니다.'}
+          </p>
+        ) : null}
+
+        {manageMode ? (
+          <div className="upload-manage" data-testid="upload-manage">
+            {imageSrc ? (
+              <img src={imageSrc} alt="" className="upload-manage-img" />
+            ) : null}
+            {uploadedLabel ? (
+              <p className="tagline" style={{ textAlign: 'left', marginTop: 8 }}>
+                업로드 {uploadedLabel}
+                {status.post?.confirmed ? ' · 확정됨' : ''}
+              </p>
+            ) : null}
+            {showEditor ? (
+              <>
+                <textarea
+                  className="auth-input upload-caption"
+                  placeholder="한 줄 설명 (되돌아보기 자막)"
+                  value={caption}
+                  onChange={(e) => setCaption(e.target.value)}
+                  disabled={busy}
+                  maxLength={2200}
+                  aria-label="캡션"
+                />
+                <CaptionSuggestions file={null} caption={caption} onApply={setCaption} />
+                <button
+                  className="auth-btn"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void onCaptionOnlySave()}
+                >
+                  {busy ? '저장 중…' : '캡션 저장'}
+                </button>
+                {status.canUpload || status.canEdit ? (
+                  <button
+                    className="auth-btn outline"
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      resetComposer();
+                      setComposerOpen(true);
+                    }}
+                  >
+                    사진 바꾸기
+                  </button>
+                ) : null}
+              </>
+            ) : null}
+            {status.canConfirm ? (
+              <button
+                className="auth-btn"
+                type="button"
+                style={{ marginTop: 10 }}
+                disabled={busy}
+                onClick={() => setConfirmOpen(true)}
+              >
+                오늘의 사진 확정
+              </button>
+            ) : null}
+            {status.canDelete ? (
+              <button
+                className="auth-btn outline"
+                type="button"
+                style={{ marginTop: 10 }}
+                disabled={busy}
+                onClick={() => void onDelete()}
+              >
+                삭제
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+
+        {composerOpen && showEditor && !lockedNoPost ? (
+          <>
+            {step === 'pick' ? (
+              <div className="upload-pick upload-stage-enter" data-testid="upload-pick-stage">
+                <img className="upload-brand" src="/brand-mark.png" alt="하루한장" width={88} height={88} />
+                <h2 className="upload-pick-title">오늘의 한 장</h2>
+                <p className="tagline">갤러리 또는 카메라로 시작해 보세요</p>
+                {draftBanner ? (
+                  <button
+                    type="button"
+                    className="upload-draft-banner"
+                    data-testid="upload-resume-draft"
+                    onClick={() => void resumeDraft()}
+                  >
+                    임시 저장된 게시물 이어서 편집
+                  </button>
+                ) : null}
+                <div className="upload-pick-actions">
+                  <button
+                    type="button"
+                    className="auth-btn"
+                    disabled={busy}
+                    onClick={() => galleryRef.current?.click()}
+                    data-testid="upload-gallery"
+                  >
+                    갤러리
+                  </button>
+                  <button
+                    type="button"
+                    className="auth-btn outline"
+                    disabled={busy}
+                    onClick={() => cameraRef.current?.click()}
+                    data-testid="upload-camera"
+                  >
+                    카메라
+                  </button>
+                </div>
+                <input
+                  ref={galleryRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  hidden
+                  onChange={(e) => {
+                    const next = e.target.files?.[0] ?? null;
+                    e.target.value = '';
+                    void onPickFile(next);
+                  }}
+                />
+                <input
+                  ref={cameraRef}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  hidden
+                  onChange={(e) => {
+                    const next = e.target.files?.[0] ?? null;
+                    e.target.value = '';
+                    void onPickFile(next);
+                  }}
+                />
+              </div>
+            ) : null}
+
+            {step === 'crop' && image ? (
+              <CropStage
+                image={image}
+                aspect={aspect}
+                crop={crop}
+                onAspectChange={(a) => {
+                  setAspect(a);
+                  setCrop(DEFAULT_CROP);
+                }}
+                onCropChange={setCrop}
+              />
+            ) : null}
+
+            {step === 'edit' && image ? (
+              <EditStage image={image} aspect={aspect} crop={crop} edit={edit} onEditChange={setEdit} />
+            ) : null}
+
+            {(step === 'caption' || step === 'sharing') && editedPreview ? (
+              <div className="upload-caption-stage upload-stage-enter" data-testid="upload-caption-stage">
+                <div className="upload-caption-head">
+                  <div className="upload-caption-user">
+                    <span className="upload-avatar" aria-hidden>
+                      {(user?.username || '?').slice(0, 1).toUpperCase()}
+                    </span>
+                    <div>
+                      <p className="upload-caption-username">{user?.username}</p>
+                      <p className="upload-meta-note">오늘의 한 장</p>
+                    </div>
+                  </div>
+                  <div className="upload-caption-thumb">
+                    <img src={editedPreview} alt="" />
+                  </div>
+                </div>
+                <textarea
+                  className="auth-input upload-caption"
+                  placeholder="한 줄 설명 (되돌아보기 자막)"
+                  value={caption}
+                  onChange={(e) => setCaption(e.target.value.slice(0, MAX_CAPTION))}
+                  disabled={busy || step === 'sharing'}
+                  maxLength={MAX_CAPTION}
+                  aria-label="캡션"
+                />
+                <p className="upload-char-count" data-testid="upload-char-count">
+                  {caption.length}/{MAX_CAPTION}
+                </p>
+                <CaptionSuggestions
+                  file={editedFile}
+                  caption={caption}
+                  onApply={setCaption}
+                />
+
+                <div className="upload-meta-card" data-testid="upload-bgm">
+                  <div>
+                    <p className="upload-meta-title">되돌아보기 BGM</p>
+                    <p className="upload-meta-note">캡션은 되돌아보기에서 BGM과 함께 재생돼요.</p>
+                  </div>
+                  <button type="button" className="upload-meta-btn" onClick={toggleBgm}>
+                    {bgmOn ? '정지' : '미리듣기'}
+                  </button>
+                  <audio ref={audioRef} src="/audio/lookback-bgm" loop preload="none" />
+                </div>
+
+                <div className="upload-meta-card" data-testid="upload-visibility">
+                  <div>
+                    <p className="upload-meta-title">공개 범위</p>
+                    <p className="upload-meta-note">
+                      {isPrivate ? '비공개 계정 — 나만 볼 수 있어요.' : '전체 공개 — 탐색/피드에 노출돼요.'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className={`upload-toggle${isPrivate ? '' : ' on'}`}
+                    aria-pressed={!isPrivate}
+                    disabled={busy || step === 'sharing'}
+                    onClick={() => setPrivacyOverride(!isPrivate)}
+                  >
+                    {isPrivate ? '비공개' : '공개'}
+                  </button>
+                </div>
+
+                <div className="upload-advanced" data-testid="upload-advanced">
+                  <button
+                    type="button"
+                    className="upload-advanced-toggle"
+                    onClick={() => setAdvancedOpen((v) => !v)}
+                    aria-expanded={advancedOpen}
+                  >
+                    고급 설정 {advancedOpen ? '▴' : '▾'}
+                  </button>
+                  {advancedOpen ? (
+                    <div className="upload-advanced-body">
+                      <label className="upload-switch-row">
+                        <span>
+                          <strong>좋아요 수 숨기기</strong>
+                          <em>다른 사람에게 좋아요 수를 숨겨요. 나는 볼 수 있어요.</em>
+                        </span>
+                        <input
+                          type="checkbox"
+                          checked={hideLikeCount}
+                          disabled={busy || step === 'sharing'}
+                          onChange={(e) => setHideLikeCount(e.target.checked)}
+                        />
+                      </label>
+                      <label className="upload-switch-row">
+                        <span>
+                          <strong>댓글 끄기</strong>
+                          <em>이 게시물에 댓글을 달 수 없게 해요.</em>
+                        </span>
+                        <input
+                          type="checkbox"
+                          checked={commentsDisabled}
+                          disabled={busy || step === 'sharing'}
+                          onChange={(e) => setCommentsDisabled(e.target.checked)}
+                        />
+                      </label>
+                    </div>
+                  ) : null}
+                </div>
+
+                {step === 'sharing' ? (
+                  <div className="upload-progress" data-testid="upload-progress">
+                    <div className="upload-progress-track">
+                      <div className="upload-progress-bar" style={{ width: `${progress}%` }} />
+                    </div>
+                    <p className="tagline">올리는 중… {progress}%</p>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+          </>
+        ) : null}
+
+        {error ? <p className="auth-error">{error}</p> : null}
+      </div>
+
+      {confirmOpen ? (
+        <div className="upload-dialog" role="dialog" aria-modal="true">
+          <div className="upload-dialog-card">
+            <p>확정하면 수정·재업로드 불가</p>
+            <button className="auth-btn" type="button" disabled={busy} onClick={() => void onConfirm()}>
+              확정하기
+            </button>
+            <button
+              className="auth-btn outline"
+              type="button"
+              style={{ marginTop: 8 }}
+              onClick={() => setConfirmOpen(false)}
+            >
+              취소
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {exitOpen ? (
+        <div className="upload-dialog" role="dialog" aria-modal="true" data-testid="upload-exit-dialog">
+          <div className="upload-dialog-card">
+            <p>게시물을 임시 저장할까요?</p>
+            <button
+              className="auth-btn"
+              type="button"
+              onClick={() => void saveDraftAndExit()}
+              data-testid="upload-save-draft"
+            >
+              임시 저장
+            </button>
+            <button
+              className="auth-btn outline"
+              type="button"
+              style={{ marginTop: 8 }}
+              data-testid="upload-discard-draft"
+              onClick={() => {
+                clearDraft();
+                setExitOpen(false);
+                resetComposer();
+                if (status.post) setComposerOpen(false);
+              }}
+            >
+              삭제하고 나가기
+            </button>
+            <button
+              className="auth-btn outline"
+              type="button"
+              style={{ marginTop: 8 }}
+              onClick={() => setExitOpen(false)}
+            >
+              계속 편집
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}

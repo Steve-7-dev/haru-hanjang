@@ -67,6 +67,8 @@ export async function POST(request: Request) {
 
   const file = form.get('image');
   const caption = clampText(String(form.get('caption') ?? ''), MAX_CAPTION_LEN);
+  const hideLikeCount = String(form.get('hideLikeCount') ?? '') === '1';
+  const commentsDisabled = String(form.get('commentsDisabled') ?? '') === '1';
   const hasFile = file instanceof File;
 
   const existing = await getTodayPost(me.id, dayKey);
@@ -81,9 +83,10 @@ export async function POST(request: Request) {
 
   if (existing && !hasFile) {
     await sql(
-      `UPDATE posts SET caption = $1, updated_at = $2
-       WHERE id = $3 AND author_id = $4 AND confirmed_at IS NULL`,
-      [caption, now, existing.id, me.id],
+      `UPDATE posts SET caption = $1, updated_at = $2,
+              hide_like_count = $3, comments_disabled = $4
+       WHERE id = $5 AND author_id = $6 AND confirmed_at IS NULL`,
+      [caption, now, hideLikeCount, commentsDisabled, existing.id, me.id],
     );
     const still = await getTodayPost(me.id, dayKey);
     if (!still) {
@@ -116,9 +119,10 @@ export async function POST(request: Request) {
       [mediaId, me.id, file.type, bytes],
     );
     await sql(
-      `UPDATE posts SET media_id = $1, caption = $2, updated_at = $3
-       WHERE id = $4 AND author_id = $5 AND confirmed_at IS NULL`,
-      [mediaId, caption, now, postId, me.id],
+      `UPDATE posts SET media_id = $1, caption = $2, updated_at = $3,
+              hide_like_count = $4, comments_disabled = $5
+       WHERE id = $6 AND author_id = $7 AND confirmed_at IS NULL`,
+      [mediaId, caption, now, hideLikeCount, commentsDisabled, postId, me.id],
     );
     const still = await getTodayPost(me.id, dayKey);
     if (!still || still.media_id !== mediaId) {
@@ -138,9 +142,10 @@ export async function POST(request: Request) {
     [mediaId, me.id, file.type, bytes],
   );
   await sql(
-    `INSERT INTO posts (id, author_id, day_key, media_id, caption, created_at, updated_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-    [postId, me.id, dayKey, mediaId, caption, now, now],
+    `INSERT INTO posts (id, author_id, day_key, media_id, caption, created_at, updated_at,
+                        hide_like_count, comments_disabled)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+    [postId, me.id, dayKey, mediaId, caption, now, now, hideLikeCount, commentsDisabled],
   );
 
   const created = await getTodayPost(me.id, dayKey);

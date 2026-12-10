@@ -25,6 +25,8 @@ export type ApiPost = {
   likeCount?: number;
   commentCount?: number;
   likedByMe?: boolean;
+  hideLikeCount?: boolean;
+  commentsDisabled?: boolean;
 };
 
 export type TodayStatus = {
