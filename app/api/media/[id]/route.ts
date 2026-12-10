@@ -18,8 +18,13 @@ export async function GET(_request: Request, ctx: Ctx) {
     bytes: Buffer | Uint8Array;
     owner_id: string;
     is_private: boolean;
+    is_published: boolean;
   }>(
-    `SELECT m.content_type, m.bytes, m.owner_id, u.is_private
+    `SELECT m.content_type, m.bytes, m.owner_id, u.is_private,
+            EXISTS(
+              SELECT 1 FROM posts p
+              WHERE p.media_id = m.id AND p.confirmed_at IS NOT NULL
+            ) AS is_published
      FROM media m
      JOIN users u ON u.id = m.owner_id
      WHERE m.id = $1 LIMIT 1`,
@@ -29,7 +34,12 @@ export async function GET(_request: Request, ctx: Ctx) {
   if (!row) {
     return Response.json({ error: '미디어를 찾을 수 없어요.' }, { status: 404 });
   }
-  if (row.is_private && row.owner_id !== me.id) {
+
+  const isOwner = row.owner_id === me.id;
+  const isPublished = Boolean(row.is_published);
+  const isPrivate = Boolean(row.is_private);
+  // Draft/unconfirmed (and orphan) media is author-only; published media follows account privacy.
+  if (!isOwner && (!isPublished || isPrivate)) {
     return Response.json({ error: '권한이 없어요.' }, { status: 403 });
   }
 

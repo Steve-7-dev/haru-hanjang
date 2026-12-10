@@ -52,6 +52,7 @@ console.log('1) security headers');
   assert(home.res.ok, `home ${home.res.status}`);
   const csp = home.headers.get('content-security-policy') || '';
   assert(csp.includes("frame-ancestors 'none'"), 'CSP frame-ancestors');
+  assert(!csp.includes('unsafe-eval'), 'CSP must not include unsafe-eval');
   assert(csp.includes('accounts.google.com'), 'CSP allows Google OAuth');
   assert(csp.includes('appleid.apple.com'), 'CSP allows Apple OAuth');
   assert(home.headers.get('x-content-type-options') === 'nosniff', 'nosniff');
