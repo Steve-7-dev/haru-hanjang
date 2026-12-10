@@ -123,6 +123,34 @@ assert(
   'viewer must not see unconfirmed post',
 );
 
+const viewerLikeDraft = await req(`/api/posts/${postId}/like`, {
+  method: 'POST',
+  body: {},
+  cookie: viewerCookie,
+});
+assert(
+  viewerLikeDraft.res.status === 404,
+  `viewer like draft expected 404 got ${viewerLikeDraft.res.status}`,
+);
+
+const viewerCommentDraft = await req(`/api/posts/${postId}/comments`, {
+  method: 'POST',
+  body: { text: 'too early' },
+  cookie: viewerCookie,
+});
+assert(
+  viewerCommentDraft.res.status === 404,
+  `viewer comment draft expected 404 got ${viewerCommentDraft.res.status}`,
+);
+
+const viewerCommentsGetDraft = await req(`/api/posts/${postId}/comments`, {
+  cookie: viewerCookie,
+});
+assert(
+  viewerCommentsGetDraft.res.status === 404,
+  `viewer get comments draft expected 404 got ${viewerCommentsGetDraft.res.status}`,
+);
+
 const confirm = await req('/api/posts/today/confirm', {
   method: 'POST',
   body: {},

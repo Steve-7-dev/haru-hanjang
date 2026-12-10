@@ -63,11 +63,17 @@ export async function consumeVerificationToken(
   return { ok: true, userId: row.user_id };
 }
 
-/** When Resend is configured, unverified email/password users cannot post. */
-export async function assertCanPost(userId: string): Promise<Response | null> {
+/**
+ * When Resend is configured, unverified users cannot take the gated action.
+ * When Resend is off, always allows (existing publish behavior).
+ */
+async function assertEmailVerified(
+  userId: string,
+  unverifiedMessage: string,
+): Promise<Response | null> {
   if (!verificationRequired()) return null;
-  const rows = await sql<{ email_verified: boolean; auth_provider: string | null }>(
-    `SELECT email_verified, COALESCE(auth_provider, 'email') AS auth_provider
+  const rows = await sql<{ email_verified: boolean }>(
+    `SELECT COALESCE(email_verified, FALSE) AS email_verified
      FROM users WHERE id = $1 LIMIT 1`,
     [userId],
   );
@@ -78,9 +84,25 @@ export async function assertCanPost(userId: string): Promise<Response | null> {
   if (row.email_verified) return null;
   return Response.json(
     {
-      error: '이메일 인증 후에 사진을 올릴 수 있어요. 받은편지함을 확인해 주세요.',
+      error: unverifiedMessage,
       code: 'email_unverified',
     },
     { status: 403 },
+  );
+}
+
+/** When Resend is configured, unverified users cannot post. */
+export async function assertCanPost(userId: string): Promise<Response | null> {
+  return assertEmailVerified(
+    userId,
+    '이메일 인증 후에 사진을 올릴 수 있어요. 받은편지함을 확인해 주세요.',
+  );
+}
+
+/** When Resend is configured, unverified users cannot like or comment. */
+export async function assertCanEngage(userId: string): Promise<Response | null> {
+  return assertEmailVerified(
+    userId,
+    '이메일 인증 후에 좋아요와 댓글을 사용할 수 있어요. 받은편지함을 확인해 주세요.',
   );
 }

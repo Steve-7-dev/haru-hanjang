@@ -1,5 +1,6 @@
 import { newId } from '@/lib/server/crypto';
 import { sql } from '@/lib/server/db';
+import { assertCanEngage } from '@/lib/server/email/verification';
 import { getAccessiblePost } from '@/lib/server/postAccess';
 import { clientIp, hitRateLimit } from '@/lib/server/rateLimit';
 import { requireUser } from '@/lib/server/session';
@@ -63,6 +64,8 @@ export async function GET(_request: Request, ctx: Ctx) {
 export async function POST(request: Request, ctx: Ctx) {
   const me = await requireUser();
   if (me instanceof Response) return me;
+  const blocked = await assertCanEngage(me.id);
+  if (blocked) return blocked;
   const { id: postId } = await ctx.params;
 
   const userHit = await hitRateLimit({
@@ -133,6 +136,8 @@ export async function POST(request: Request, ctx: Ctx) {
 export async function PATCH(request: Request, ctx: Ctx) {
   const me = await requireUser();
   if (me instanceof Response) return me;
+  const blocked = await assertCanEngage(me.id);
+  if (blocked) return blocked;
   const { id: postId } = await ctx.params;
 
   const post = await getAccessiblePost(postId, me.id);
@@ -186,6 +191,8 @@ export async function PATCH(request: Request, ctx: Ctx) {
 export async function DELETE(request: Request, ctx: Ctx) {
   const me = await requireUser();
   if (me instanceof Response) return me;
+  const blocked = await assertCanEngage(me.id);
+  if (blocked) return blocked;
   const { id: postId } = await ctx.params;
 
   const post = await getAccessiblePost(postId, me.id);
