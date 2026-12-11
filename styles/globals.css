@@ -1176,7 +1176,7 @@ textarea {
   animation: uploadFade 220ms ease-out;
 }
 
-.upload-dialog-card p {
+.upload-dialog-card > p:not(.upload-dialog-copy):not(.upload-dialog-title) {
   margin: 0 0 18px;
   font-size: 16px;
   font-weight: 600;
@@ -1195,17 +1195,19 @@ textarea {
 
 .upload-dialog-title {
   margin: 0 0 8px;
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 700;
+  letter-spacing: -0.02em;
   line-height: 1.35;
-  color: #1a1a1a;
+  color: var(--ink);
 }
 
 .upload-dialog-copy {
-  margin: 0 0 16px;
+  margin: 0 0 18px;
   font-size: 14px;
-  line-height: 1.45;
-  color: #5c5560;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--muted);
 }
 
 .upload-step-dots {

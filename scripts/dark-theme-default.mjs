@@ -14,7 +14,16 @@ assert.match(css, /html\[data-theme='light'\]/);
 assert.match(css, /\.theme-toggle/);
 assert.match(css, /\.upload-numeric-step/);
 assert.match(css, /\.upload-dialog-card/);
+assert.match(css, /\.upload-dialog-title/);
+assert.match(css, /\.upload-dialog-copy/);
 assert.match(css, /\.caption-chip\.active/);
+assert.doesNotMatch(css, /\.upload-dialog-title\s*\{[^}]*color:\s*#1a1a1a/i);
+assert.doesNotMatch(css, /\.upload-dialog-copy\s*\{[^}]*color:\s*#5c5560/i);
+
+const composer = readFileSync(join(root, 'components/web/create/UploadComposer.tsx'), 'utf8');
+assert.match(composer, /data-testid="upload-share-confirm-dialog"/);
+assert.match(composer, /upload-dialog-title/);
+assert.match(composer, /upload-dialog-copy/);
 
 const layout = readFileSync(join(root, 'app/layout.tsx'), 'utf8');
 assert.match(layout, /data-theme=\{DEFAULT_THEME\}/);

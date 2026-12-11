@@ -840,7 +840,8 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
       {confirmOpen ? (
         <div className="upload-dialog" role="dialog" aria-modal="true" data-testid="upload-day-confirm-dialog">
           <div className="upload-dialog-card">
-            <p>확정하면 수정·재업로드 불가</p>
+            <p className="upload-dialog-title">오늘의 사진 확정</p>
+            <p className="upload-dialog-copy">확정하면 수정·재업로드가 불가해요.</p>
             <button className="auth-btn" type="button" disabled={busy} onClick={() => void onConfirm()}>
               확정하기
             </button>
