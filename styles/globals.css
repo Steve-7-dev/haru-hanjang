@@ -904,22 +904,27 @@ html[data-theme='light'] .topbar .topbar-brand {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 72px;
-  margin: 0 0 12px;
-  padding: 18px 16px;
+  min-height: 36px;
+  margin: 0 0 8px;
+  padding: 8px 12px;
   border: 1px solid var(--hairline);
-  border-radius: 16px;
+  border-radius: 10px;
   background: var(--panel);
   cursor: pointer;
   color: var(--ink);
+  box-sizing: border-box;
 }
 
 .memories-card:active {
   transform: scale(0.99);
 }
 
+.memories-card .brand-wordmark,
 .memories-wordmark {
-  font-size: 34px;
+  margin: 0;
+  font-size: 20px;
+  line-height: 1;
+  text-shadow: none;
 }
 
 .profile-actions {
@@ -943,6 +948,7 @@ html[data-theme='light'] .topbar .topbar-brand {
   font-weight: 600;
   cursor: pointer;
   text-align: center;
+  box-sizing: border-box;
 }
 
 .profile-action-btn:hover {
@@ -970,6 +976,24 @@ html[data-theme='light'] .topbar .topbar-brand {
   width: 100%;
   aspect-ratio: 1;
   object-fit: cover;
+}
+
+.profile-grid-lock {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.38);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+  font-size: 11px;
+  line-height: 1;
+  pointer-events: none;
 }
 
 .profile-grid-tile .video-mute-toggle {

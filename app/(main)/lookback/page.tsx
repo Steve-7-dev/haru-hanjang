@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { LookbackPlayer, type LookbackSlide } from '@/components/web/LookbackPlayer';
 import { useAuth } from '@/components/web/AuthProvider';
+import { BrandWordmark } from '@/components/web/BrandWordmark';
 import { AppNav } from '@/components/web/IgShell';
 import { apiGet } from '@/lib/client/api';
 
@@ -32,7 +33,7 @@ export default function LookbackPage() {
       const data = await apiGet<{ posts: LookbackSlide[] }>(`/api/lookback?period=${p}`);
       setSlides(data.posts);
     } catch (err) {
-      setError(err instanceof Error ? err.message : '되돌아보기를 불러오지 못했어요.');
+      setError(err instanceof Error ? err.message : 'Memories를 불러오지 못했어요.');
       setSlides([]);
     } finally {
       setBusy(false);
@@ -62,7 +63,9 @@ export default function LookbackPage() {
         <Link href="/profile" className="lookback-back" aria-label="뒤로">
           ←
         </Link>
-        <h1>되돌아보기</h1>
+        <BrandWordmark as="h1" className="topbar-brand memories-wordmark" data-testid="lookback-title">
+          Memories
+        </BrandWordmark>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="lookback-mark" src="/brand-mark.png" alt="" width={28} height={28} />
       </header>

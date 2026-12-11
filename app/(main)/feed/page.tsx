@@ -92,8 +92,13 @@ export default function FeedPage() {
     <>
       <header className="topbar">
         <BrandWordmark className="topbar-brand" />
-        <Link href="/settings" style={{ fontSize: 13, color: 'var(--muted)' }}>
-          설정
+        <Link
+          href="/settings"
+          className="profile-topbar-icon"
+          aria-label="메뉴"
+          data-testid="feed-menu"
+        >
+          ≡
         </Link>
       </header>
       {showUploadBar ? (
@@ -153,9 +158,6 @@ export default function FeedPage() {
                   <strong data-testid="feed-caption-handle">{displayHandle(p.author)}</strong>{' '}
                   {p.caption}
                 </div>
-                {p.confirmed ? (
-                  <div style={{ marginTop: 4, color: 'var(--muted)', fontSize: 12 }}>확정됨</div>
-                ) : null}
               </div>
             </article>
           ))

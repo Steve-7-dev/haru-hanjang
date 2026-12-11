@@ -40,9 +40,16 @@ assert(feed.includes('/api/stories'), 'feed loads stories API');
 assert(feed.includes('BrandWordmark'), 'feed uses BrandWordmark');
 
 assert(css.includes('.memories-card'), 'memories card css');
+assert(/\.memories-card\s*\{[^}]*min-height:\s*36px/s.test(css), 'memories card matches action height');
 assert(css.includes('.stories-tray'), 'stories tray css');
 assert(css.includes('.brand-wordmark'), 'brand-wordmark css');
 assert(css.includes('--font-brand'), 'font-brand variable');
+
+const lookback = fs.readFileSync(path.join(root, 'app/(main)/lookback/page.tsx'), 'utf8');
+assert(lookback.includes('Memories'), 'lookback title Memories');
+assert(!lookback.includes('되돌아보기'), 'lookback has no 되돌아보기 title');
+assert(!feed.includes('확정됨'), 'feed has no 확정됨 under captions');
+assert(feed.includes('≡'), 'feed hamburger menu');
 
 const fontsTs = fs.readFileSync(path.join(root, 'lib/fonts.ts'), 'utf8');
 const constantsFonts = fs.readFileSync(path.join(root, 'constants/fonts.ts'), 'utf8');
