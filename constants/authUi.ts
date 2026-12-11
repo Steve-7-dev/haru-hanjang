@@ -17,15 +17,13 @@ export const AuthUi = {
 } as const;
 
 /**
- * System / SF Pro first, Pretendard fallback (self-hosted).
- * Do not bundle SF Pro. On native, System ≈ SF on iOS.
+ * System / SF Pro first, NanumSquareRound fallback (self-hosted).
+ * Do not bundle SF Pro. On native, use NanumSquareRound after expo-font load.
  */
 export const authFontFamily =
   Platform.OS === 'web'
-    ? '-apple-system, "SF Pro Text", system-ui, Pretendard, sans-serif'
-    : Platform.OS === 'ios'
-      ? 'System'
-      : 'sans-serif';
+    ? '-apple-system, "SF Pro Text", system-ui, NanumSquareRound, sans-serif'
+    : 'NanumSquareRound';
 
 export const authTextBase: TextStyle = {
   fontFamily: authFontFamily,

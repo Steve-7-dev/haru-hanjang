@@ -6,10 +6,10 @@ import { PopArt } from '@/constants/popArt';
 
 type Props = { size?: 'md' | 'lg' };
 
-/** Clean wordmark — no silkscreen / offset shadow underprint. */
+/** Elegant script wordmark — Grand Hotel. */
 export function PopArtLogo({ size = 'lg' }: Props) {
   const fontSize = size === 'lg' ? 34 : 26;
-  const lineHeight = fontSize * 1.05;
+  const lineHeight = fontSize * 1.15;
 
   return (
     <View style={styles.wrap} accessibilityRole="header">
@@ -24,10 +24,10 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   ink: {
-    fontFamily: FontFamily.sans,
-    fontWeight: '700',
+    fontFamily: FontFamily.script,
+    fontWeight: '400',
     color: PopArt.ink,
-    letterSpacing: -1.2,
+    letterSpacing: 0.6,
     textAlign: 'center',
   },
 });

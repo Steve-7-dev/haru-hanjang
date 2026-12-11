@@ -10,6 +10,7 @@ import {
 import { AppText } from '@/components/AppText';
 import { BrandMark } from '@/components/BrandMark';
 import { AuthUi, authFontFamily, authTextBase } from '@/constants/authUi';
+import { FontFamily } from '@/constants/fonts';
 import { Spacing } from '@/constants/theme';
 
 type Props = {
@@ -171,11 +172,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   wordmark: {
-    fontFamily: authFontFamily,
-    fontSize: 28,
-    fontWeight: '700',
+    fontFamily: FontFamily.script,
+    fontSize: 30,
+    fontWeight: '400',
     color: AuthUi.ink,
-    letterSpacing: -0.6,
+    letterSpacing: 0.6,
     marginTop: 14,
     marginBottom: 8,
     textAlign: 'center',
