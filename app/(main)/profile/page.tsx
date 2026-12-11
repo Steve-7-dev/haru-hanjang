@@ -107,7 +107,7 @@ export default function ProfilePage() {
 
   async function onShare() {
     setShareNote('');
-    const handle = displayNickname(profile) || profile?.username || '';
+    const handle = displayHandle(profile) || profile?.username || '';
     const url = typeof window !== 'undefined' ? `${window.location.origin}/profile` : '/profile';
     const text = handle ? `@${handle}` : 'One Day One Shot';
     try {
