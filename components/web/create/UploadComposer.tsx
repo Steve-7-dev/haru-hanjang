@@ -85,7 +85,10 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [shareConfirmOpen, setShareConfirmOpen] = useState(false);
   const [exitOpen, setExitOpen] = useState(false);
+  const shareConfirmRef = useRef<HTMLDivElement | null>(null);
+  const shareInFlightRef = useRef(false);
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [hideLikeCount, setHideLikeCount] = useState(false);
   const [commentsDisabled, setCommentsDisabled] = useState(false);
@@ -270,11 +273,19 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
     }
   }
 
+  function closeShareConfirm() {
+    if (busy) return;
+    setShareConfirmOpen(false);
+  }
+
   async function onShare() {
+    if (busy || shareInFlightRef.current) return;
     if (!editedFile && !status.post) {
       setError('사진을 선택해 주세요.');
       return;
     }
+    shareInFlightRef.current = true;
+    setShareConfirmOpen(false);
     setBusy(true);
     setError('');
     setStep('sharing');
@@ -310,6 +321,7 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
       setStep('caption');
     } finally {
       window.clearInterval(tick);
+      shareInFlightRef.current = false;
       setBusy(false);
     }
   }
@@ -403,8 +415,46 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
     if (busy) return;
     if (step === 'crop') setStep('edit');
     else if (step === 'edit') void goCaption();
-    else if (step === 'caption') void onShare();
+    else if (step === 'caption') setShareConfirmOpen(true);
   }
+
+  useEffect(() => {
+    if (!shareConfirmOpen) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const card = shareConfirmRef.current;
+    const focusTarget =
+      card?.querySelector<HTMLElement>('[data-testid="upload-share-confirm"]') ||
+      card?.querySelector<HTMLElement>('button');
+    focusTarget?.focus();
+
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (!busy) setShareConfirmOpen(false);
+        return;
+      }
+      if (e.key !== 'Tab' || !card) return;
+      const focusable = Array.from(
+        card.querySelectorAll<HTMLElement>('button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'),
+      ).filter((el) => !el.hasAttribute('disabled'));
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      previouslyFocused?.focus?.();
+    };
+  }, [shareConfirmOpen, busy]);
 
   function onHeaderBack() {
     if (busy) return;
@@ -742,8 +792,53 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
         {error ? <p className="auth-error">{error}</p> : null}
       </div>
 
+      {shareConfirmOpen ? (
+        <div
+          className="upload-dialog"
+          role="presentation"
+          data-testid="upload-share-confirm-dialog"
+          onClick={() => closeShareConfirm()}
+        >
+          <div
+            ref={shareConfirmRef}
+            className="upload-dialog-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="upload-share-confirm-title"
+            aria-describedby="upload-share-confirm-desc"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <p id="upload-share-confirm-title" className="upload-dialog-title">
+              확정하시겠습니까?
+            </p>
+            <p id="upload-share-confirm-desc" className="upload-dialog-copy">
+              하루에 한 장만 올릴 수 있어요. 업로드하면 오늘의 사진으로 등록됩니다.
+            </p>
+            <button
+              className="auth-btn"
+              type="button"
+              disabled={busy}
+              onClick={() => void onShare()}
+              data-testid="upload-share-confirm"
+            >
+              {busy ? '올리는 중…' : '확정하기'}
+            </button>
+            <button
+              className="auth-btn outline"
+              type="button"
+              style={{ marginTop: 8 }}
+              disabled={busy}
+              onClick={() => closeShareConfirm()}
+              data-testid="upload-share-cancel"
+            >
+              취소
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       {confirmOpen ? (
-        <div className="upload-dialog" role="dialog" aria-modal="true">
+        <div className="upload-dialog" role="dialog" aria-modal="true" data-testid="upload-day-confirm-dialog">
           <div className="upload-dialog-card">
             <p>확정하면 수정·재업로드 불가</p>
             <button className="auth-btn" type="button" disabled={busy} onClick={() => void onConfirm()}>

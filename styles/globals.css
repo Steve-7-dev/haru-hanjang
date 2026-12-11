@@ -1111,6 +1111,21 @@ textarea {
   line-height: 1.45;
 }
 
+.upload-dialog-title {
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #1a1a1a;
+}
+
+.upload-dialog-copy {
+  margin: 0 0 16px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #5c5560;
+}
+
 .upload-step-dots {
   display: flex;
   justify-content: center;
