@@ -92,9 +92,9 @@ try {
   await page.getByTestId('upload-next').click();
   await page.getByTestId('upload-edit-stage').waitFor({ timeout: 10000 });
   await page.getByRole('listitem').filter({ hasText: '선명' }).click();
-  await page.getByLabel('필터 강도').waitFor({ timeout: 5000 });
+  await page.getByTestId('upload-filter-strength').waitFor({ timeout: 5000 });
   await page.getByRole('tab', { name: '조정' }).click();
-  await page.getByLabel('대비').waitFor();
+  await page.getByTestId('upload-adjust-contrast').waitFor();
   await page.waitForTimeout(250);
   await shot(page, 'audit-v2/v2-03-edit-adjust.png');
   await page.getByRole('tab', { name: '필터' }).click();
