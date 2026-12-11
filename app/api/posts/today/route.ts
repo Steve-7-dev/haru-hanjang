@@ -7,16 +7,12 @@ import { assertCanStoreImage } from '@/lib/server/limits';
 import { clientIp, hitRateLimit } from '@/lib/server/rateLimit';
 import { requireUser } from '@/lib/server/session';
 import { getTodayLock, getTodayPost, mapTodayPost } from '@/lib/server/today';
-import {
-  clampText,
-  MAX_CAPTION_LEN,
-  MAX_IMAGE_BYTES,
-} from '@/lib/server/validation';
+import { clampText, MAX_CAPTION_LEN } from '@/lib/server/validation';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-/** Cap replace-before-confirm uploads so one account cannot churn 4MB blobs. */
+/** Cap replace-before-confirm uploads so one account cannot churn image blobs. */
 const UPLOAD_USER_LIMIT = 8;
 const UPLOAD_IP_LIMIT = 20;
 const UPLOAD_WINDOW_MS = 15 * 60 * 1000;
@@ -77,23 +73,6 @@ export async function POST(request: Request) {
     );
   }
 
-  // Require Content-Length and reject oversized bodies before buffering multipart.
-  const lengthHeader = request.headers.get('content-length');
-  const contentLength = lengthHeader == null ? NaN : Number(lengthHeader);
-  const maxBody = MAX_IMAGE_BYTES + 256 * 1024; // image + multipart overhead
-  if (!Number.isFinite(contentLength) || contentLength < 0) {
-    return Response.json(
-      { error: '업로드 크기 정보가 없어요. 다시 시도해 주세요.' },
-      { status: 411 },
-    );
-  }
-  if (contentLength > maxBody) {
-    return Response.json(
-      { error: '이미지 크기는 4MB 이하여야 해요.' },
-      { status: 413 },
-    );
-  }
-
   let form: FormData;
   try {
     form = await request.formData();
@@ -137,14 +116,10 @@ export async function POST(request: Request) {
   if (!(file instanceof File)) {
     return Response.json({ error: '사진을 선택해 주세요.' }, { status: 400 });
   }
-  if (file.size <= 0 || file.size > MAX_IMAGE_BYTES) {
-    return Response.json({ error: '이미지 크기는 4MB 이하여야 해요.' }, { status: 400 });
-  }
-
   const bytes = Buffer.from(await file.arrayBuffer());
-  // Enforce byte length after buffering (client File.size / Content-Type are untrusted).
-  if (bytes.length <= 0 || bytes.length > MAX_IMAGE_BYTES) {
-    return Response.json({ error: '이미지 크기는 4MB 이하여야 해요.' }, { status: 400 });
+  // Client File.size / Content-Type are untrusted; check the buffered bytes.
+  if (bytes.length <= 0) {
+    return Response.json({ error: '사진을 선택해 주세요.' }, { status: 400 });
   }
   const contentType = detectImageMime(bytes);
   if (!contentType || !ALLOWED_IMAGE_TYPES.has(contentType)) {

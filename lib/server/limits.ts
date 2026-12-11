@@ -2,7 +2,7 @@ import { sql } from '@/lib/server/db';
 
 /** Soft product caps — overridable in env for tests / ops. */
 export const MAX_ACCOUNTS = Math.max(1, Number(process.env.MAX_ACCOUNTS || 5000) || 5000);
-/** ~100 × 4MB daily shots per user. */
+/** Per-user total image storage budget (not a per-file limit). */
 export const MAX_USER_IMAGE_BYTES = Math.max(
   4 * 1024 * 1024,
   Number(process.env.MAX_USER_IMAGE_BYTES || 400 * 1024 * 1024) || 400 * 1024 * 1024,

@@ -11,7 +11,6 @@ export const MAX_DISPLAY_NAME_LEN = MAX_NICKNAME_LEN;
 export const MAX_BIO_LEN = 150;
 export const MAX_CAPTION_LEN = 2200;
 export const MAX_COMMENT_LEN = 500;
-export const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** Hangul syllables + Latin + digits + . _ */

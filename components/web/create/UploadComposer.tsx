@@ -25,7 +25,6 @@ import {
 } from '@/lib/client/imageEdit';
 import { formatKstDateTime } from '@/lib/client/time';
 
-const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 const MAX_CAPTION = 2200;
 const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
 const DRAFT_KEY = 'haru.upload.draft.v1';
@@ -43,8 +42,8 @@ function validateImageFile(next: File | null): string | null {
   if (!ALLOWED_TYPES.has(next.type)) {
     return 'JPEG, PNG, WebP, GIF만 올릴 수 있어요.';
   }
-  if (next.size <= 0 || next.size > MAX_IMAGE_BYTES) {
-    return '이미지 크기는 4MB 이하여야 해요.';
+  if (next.size <= 0) {
+    return '사진을 선택해 주세요.';
   }
   return null;
 }
@@ -256,7 +255,6 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
         aspect,
         crop,
         edit,
-        maxBytes: MAX_IMAGE_BYTES,
         mimeType: sourceFile.type,
         fileName: sourceFile.name,
       });

@@ -153,14 +153,13 @@ function drawVignette(ctx: CanvasRenderingContext2D, w: number, h: number, amoun
 }
 
 /**
- * Rasterize the cropped+filtered image into a JPEG File under maxBytes.
+ * Rasterize the cropped+filtered image into a JPEG (or PNG) File.
  */
 export async function exportEditedImage(opts: {
   image: HTMLImageElement;
   aspect: AspectMode;
   crop: CropState;
   edit: EditState;
-  maxBytes: number;
   mimeType?: string;
   fileName?: string;
 }): Promise<File> {
@@ -208,20 +207,10 @@ export async function exportEditedImage(opts: {
   drawVignette(ctx, outW, outH, opts.edit.vignette);
 
   const type = opts.mimeType && opts.mimeType !== 'image/gif' ? opts.mimeType : 'image/jpeg';
-  let quality = 0.92;
-  let blob: Blob | null = null;
-  for (let i = 0; i < 8; i += 1) {
-    blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob((b) => resolve(b), type === 'image/png' ? 'image/png' : 'image/jpeg', quality),
-    );
-    if (!blob) break;
-    if (blob.size <= opts.maxBytes) break;
-    quality -= 0.1;
-  }
+  const blob = await new Promise<Blob | null>((resolve) =>
+    canvas.toBlob((b) => resolve(b), type === 'image/png' ? 'image/png' : 'image/jpeg', 0.92),
+  );
   if (!blob) throw new Error('이미지 저장에 실패했어요.');
-  if (blob.size > opts.maxBytes) {
-    throw new Error('이미지 크기는 4MB 이하여야 해요.');
-  }
   const name = opts.fileName?.replace(/\.\w+$/, '') || 'haru';
   const ext = type === 'image/png' ? 'png' : 'jpg';
   return new File([blob], `${name}.${ext}`, { type: type === 'image/png' ? 'image/png' : 'image/jpeg' });
