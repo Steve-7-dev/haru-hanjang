@@ -489,7 +489,12 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
                   maxLength={2200}
                   aria-label="캡션"
                 />
-                <CaptionSuggestions file={null} caption={caption} onApply={setCaption} />
+                <CaptionSuggestions
+                  file={null}
+                  caption={caption}
+                  onApply={setCaption}
+                  maxLength={MAX_CAPTION}
+                />
                 <button
                   className="auth-btn"
                   type="button"
@@ -650,6 +655,7 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
                   file={editedFile}
                   caption={caption}
                   onApply={setCaption}
+                  maxLength={MAX_CAPTION}
                 />
 
                 <div className="upload-meta-card" data-testid="upload-bgm">

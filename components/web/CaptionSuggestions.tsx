@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 
 import { apiPostJson } from '@/lib/client/api';
 import { photoMetaFromFile } from '@/lib/client/photoMeta';
-import type { CaptionSource, PhotoMeta } from '@/lib/captionSuggest';
+import { appendCaptionSuggestion, type CaptionSource, type PhotoMeta } from '@/lib/captionSuggest';
+import { MAX_CAPTION_LEN } from '@/lib/validation';
 
 type ResponseBody = {
   suggestions: string[];
@@ -17,9 +18,15 @@ type Props = {
   file: File | null;
   caption: string;
   onApply: (caption: string) => void;
+  maxLength?: number;
 };
 
-export function CaptionSuggestions({ file, caption, onApply }: Props) {
+export function CaptionSuggestions({
+  file,
+  caption,
+  onApply,
+  maxLength = MAX_CAPTION_LEN,
+}: Props) {
   const [variant, setVariant] = useState(0);
   const [items, setItems] = useState<string[]>([]);
   const [source, setSource] = useState<CaptionSource | null>(null);
@@ -72,20 +79,28 @@ export function CaptionSuggestions({ file, caption, onApply }: Props) {
       </div>
       {busy && items.length === 0 ? <p className="caption-suggest-note">고르는 중…</p> : null}
       <div className="caption-chips">
-        {items.map((line) => (
-          <button
-            key={line}
-            type="button"
-            className={`caption-chip${caption === line ? ' active' : ''}`}
-            onClick={() => onApply(line)}
-          >
-            {line}
-          </button>
-        ))}
+        {items.map((line) => {
+          const next = appendCaptionSuggestion(caption, line, maxLength);
+          const active =
+            caption === line ||
+            caption.endsWith(` ${line}`) ||
+            caption.endsWith(`\n${line}`) ||
+            caption.endsWith(`\r\n${line}`);
+          return (
+            <button
+              key={line}
+              type="button"
+              className={`caption-chip${active ? ' active' : ''}`}
+              onClick={() => onApply(next)}
+            >
+              {line}
+            </button>
+          );
+        })}
       </div>
       {source ? (
         <p className="caption-suggest-note">
-          날짜·요일·계절·사진 정보로 골랐어요. 탭하면 입력칸에 들어가고, 이어서 고칠 수 있어요.
+          날짜·요일·계절·사진 정보로 골랐어요. 탭하면 이어서 붙고, 고칠 수 있어요.
         </p>
       ) : null}
       {error ? <p className="auth-error">{error}</p> : null}

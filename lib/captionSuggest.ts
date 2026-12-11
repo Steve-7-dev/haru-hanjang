@@ -68,6 +68,36 @@ export function localCaptionSuggestions(input: CaptionSuggestInput = {}): string
   return picked;
 }
 
+/**
+ * Append a caption suggestion chip to the current caption text.
+ * Empty / whitespace-only captions are replaced; otherwise a single space
+ * separates (or appends after a trailing newline without an extra space).
+ */
+export function appendCaptionSuggestion(
+  existing: string,
+  suggestion: string,
+  maxLength: number,
+): string {
+  const limit = Number.isFinite(maxLength) && maxLength > 0 ? Math.trunc(maxLength) : 0;
+  if (limit <= 0) return '';
+
+  const suggestionText = String(suggestion ?? '');
+  if (!suggestionText) return String(existing ?? '').slice(0, limit);
+
+  const current = String(existing ?? '');
+  if (current.trim().length === 0) return suggestionText.slice(0, limit);
+
+  let next: string;
+  if (/(?:\r\n|\n|\r)$/.test(current)) {
+    next = current + suggestionText;
+  } else if (/[ \t]$/.test(current)) {
+    next = current.replace(/[ \t]+$/, '') + ' ' + suggestionText;
+  } else {
+    next = current + ' ' + suggestionText;
+  }
+  return next.slice(0, limit);
+}
+
 type LlmEnv = {
   apiKey?: string;
   baseUrl?: string;

@@ -17,7 +17,11 @@ import { AppTextInput } from '@/components/AppTextInput';
 import { FontFamily } from '@/constants/fonts';
 import { PopArt } from '@/constants/popArt';
 import { Spacing } from '@/constants/theme';
-import { localCaptionSuggestions, type PhotoMeta } from '@/lib/captionSuggest';
+import {
+  appendCaptionSuggestion,
+  localCaptionSuggestions,
+  type PhotoMeta,
+} from '@/lib/captionSuggest';
 import { formatKstDayLabel, kstDayKey } from '@/lib/kst';
 import { useHaruStore } from '@/lib/store';
 import { MAX_CAPTION_LEN } from '@/lib/validation';
@@ -167,19 +171,26 @@ export default function CreateScreen() {
           <AppText style={styles.suggestRefresh}>다시 추천</AppText>
         </Pressable>
       </View>
-      {suggestions.map((line) => (
-        <Pressable
-          key={line}
-          style={[styles.chip, caption === line ? styles.chipActive : null]}
-          onPress={() => setCaption(line)}
-          accessibilityRole="button"
-          accessibilityLabel={`캡션 적용 ${line}`}
-        >
-          <AppText style={styles.chipText}>{line}</AppText>
-        </Pressable>
-      ))}
+      {suggestions.map((line) => {
+        const active =
+          caption === line ||
+          caption.endsWith(` ${line}`) ||
+          caption.endsWith(`\n${line}`) ||
+          caption.endsWith(`\r\n${line}`);
+        return (
+          <Pressable
+            key={line}
+            style={[styles.chip, active ? styles.chipActive : null]}
+            onPress={() => setCaption(appendCaptionSuggestion(caption, line, MAX_CAPTION_LEN))}
+            accessibilityRole="button"
+            accessibilityLabel={`캡션 적용 ${line}`}
+          >
+            <AppText style={styles.chipText}>{line}</AppText>
+          </Pressable>
+        );
+      })}
       <AppText style={styles.suggestNote}>
-        날짜·요일·계절·사진 정보로 골랐어요. 탭하면 입력되고, 이어서 고칠 수 있어요.
+        날짜·요일·계절·사진 정보로 골랐어요. 탭하면 이어서 붙고, 고칠 수 있어요.
       </AppText>
 
       <Pressable
