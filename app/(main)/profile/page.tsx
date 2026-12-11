@@ -1,43 +1,61 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useAuth } from '@/components/web/AuthProvider';
 import { EmptyState } from '@/components/web/EmptyState';
+import { BrandWordmark } from '@/components/web/BrandWordmark';
 import { AppNav } from '@/components/web/IgShell';
 import { PostMedia } from '@/components/web/PostMedia';
+import { ProfileAvatar } from '@/components/web/ProfileAvatar';
 import { apiGet, type ApiPost, type ApiUser } from '@/lib/client/api';
 import { displayHandle } from '@/lib/client/nickname';
-import { formatKstDateTime, formatKstDayHeader } from '@/lib/client/time';
 
 type ProfilePost = ApiPost & { dayLabel?: string };
 
+function formatCount(n: number): string {
+  if (!Number.isFinite(n) || n < 0) return '0';
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
+  if (n >= 10_000) return `${Math.floor(n / 1000)}K`;
+  return String(n);
+}
+
 export default function ProfilePage() {
-  const { user, loading } = useAuth();
+  const { user, loading, logout } = useAuth();
   const router = useRouter();
   const [profile, setProfile] = useState<ApiUser | null>(null);
   const [posts, setPosts] = useState<ProfilePost[]>([]);
   const [hasToday, setHasToday] = useState(false);
   const [totalCount, setTotalCount] = useState(0);
+  const [followerCount, setFollowerCount] = useState(0);
+  const [followingCount, setFollowingCount] = useState(0);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState('');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [shareNote, setShareNote] = useState('');
   const sentinelRef = useRef<HTMLDivElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
 
   const loadPage = useCallback(async (cursor: string | null, replace: boolean) => {
-    const qs = new URLSearchParams({ limit: '10' });
+    const qs = new URLSearchParams({ limit: '18' });
     if (cursor) qs.set('cursor', cursor);
     const data = await apiGet<{
       user: ApiUser;
       posts: ProfilePost[];
       hasTodayPost: boolean;
       totalCount: number;
+      followerCount?: number;
+      followingCount?: number;
       nextCursor: string | null;
     }>(`/api/profile?${qs.toString()}`);
     setProfile(data.user);
     setHasToday(data.hasTodayPost);
     setTotalCount(data.totalCount);
+    setFollowerCount(Number(data.followerCount ?? 0));
+    setFollowingCount(Number(data.followingCount ?? 0));
     setNextCursor(data.nextCursor);
     setPosts((prev) => (replace ? data.posts : [...prev, ...data.posts]));
   }, []);
@@ -70,6 +88,44 @@ export default function ProfilePage() {
     return () => obs.disconnect();
   }, [nextCursor, loadingMore, loadPage]);
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    function onDoc(e: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', onDoc);
+    return () => document.removeEventListener('mousedown', onDoc);
+  }, [menuOpen]);
+
+  async function onLogout() {
+    setMenuOpen(false);
+    await logout();
+    router.replace('/login');
+  }
+
+  async function onShare() {
+    setShareNote('');
+    const handle = displayHandle(profile) || profile?.username || '';
+    const url = typeof window !== 'undefined' ? `${window.location.origin}/profile` : '/profile';
+    const text = handle ? `@${handle}` : 'One Day One Shot';
+    try {
+      if (typeof navigator !== 'undefined' && navigator.share) {
+        await navigator.share({ title: text, text, url });
+        return;
+      }
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+        setShareNote('프로필 링크를 복사했어요.');
+        return;
+      }
+      setShareNote(url);
+    } catch {
+      /* user cancelled share */
+    }
+  }
+
   if (loading || !user || !profile) {
     return (
       <div className="auth-root">
@@ -78,26 +134,101 @@ export default function ProfilePage() {
     );
   }
 
+  const handle = displayHandle(profile) || profile.username;
+
   return (
     <>
-      <header className="topbar">
-        <h1 data-testid="profile-handle">{displayHandle(profile)}</h1>
+      <header className="topbar profile-topbar" data-testid="profile-topbar">
+        <Link href="/create" className="profile-topbar-icon" aria-label="업로드" data-testid="profile-upload">
+          +
+        </Link>
+        <h1 className="profile-topbar-username" data-testid="profile-username">
+          {handle}
+        </h1>
+        <div className="profile-menu-wrap" ref={menuRef}>
+          <button
+            type="button"
+            className="profile-topbar-icon"
+            aria-label="메뉴"
+            aria-expanded={menuOpen}
+            data-testid="profile-menu"
+            onClick={() => setMenuOpen((v) => !v)}
+          >
+            ≡
+          </button>
+          {menuOpen ? (
+            <div className="profile-menu-panel" role="menu" data-testid="profile-menu-panel">
+              <Link href="/settings" role="menuitem" onClick={() => setMenuOpen(false)}>
+                설정
+              </Link>
+              <button type="button" role="menuitem" onClick={() => void onLogout()}>
+                로그아웃
+              </button>
+            </div>
+          ) : null}
+        </div>
       </header>
-      <div className="page">
-        <p className="tagline" style={{ textAlign: 'left', marginBottom: 8 }}>
-          {profile.bio || '소개가 없어요.'}
-        </p>
-        <p className="tagline" style={{ textAlign: 'left' }}>
-          오늘 게시 {hasToday ? '완료' : '아직 없음'} · 총 {totalCount}장
-        </p>
+
+      <div className="page profile-page">
+        <div className="profile-header-row" data-testid="profile-header">
+          <div className={`profile-avatar-wrap${hasToday ? ' has-today' : ''}`}>
+            <ProfileAvatar name={handle} uri={profile.avatarUri} size={86} />
+          </div>
+          <div className="profile-stats" data-testid="profile-stats">
+            <div className="profile-stat">
+              <strong data-testid="stat-posts">{formatCount(totalCount)}</strong>
+              <span>게시물</span>
+            </div>
+            <div className="profile-stat">
+              <strong data-testid="stat-followers">{formatCount(followerCount)}</strong>
+              <span>팔로워</span>
+            </div>
+            <div className="profile-stat">
+              <strong data-testid="stat-following">{formatCount(followingCount)}</strong>
+              <span>팔로잉</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="profile-bio-block">
+          <p className="profile-handle" data-testid="profile-handle">
+            @{handle}
+          </p>
+          <p className="profile-bio" data-testid="profile-bio">
+            {profile.bio || '소개가 없어요.'}
+          </p>
+        </div>
+
         <button
           type="button"
-          className="auth-btn lookback-entry"
+          className="memories-card"
           data-testid="lookback-entry"
           onClick={() => router.push('/lookback')}
         >
-          되돌아보기
+          <BrandWordmark as="span" className="memories-wordmark">
+            Memories
+          </BrandWordmark>
         </button>
+
+        <div className="profile-actions">
+          <Link href="/settings" className="profile-action-btn" data-testid="profile-edit">
+            프로필 편집
+          </Link>
+          <button
+            type="button"
+            className="profile-action-btn"
+            data-testid="profile-share"
+            onClick={() => void onShare()}
+          >
+            프로필 공유
+          </button>
+        </div>
+        {shareNote ? (
+          <p className="tagline" style={{ textAlign: 'left', marginTop: 8 }} data-testid="share-note">
+            {shareNote}
+          </p>
+        ) : null}
+
         {error ? <p className="auth-error">{error}</p> : null}
 
         {posts.length === 0 && !error ? (
@@ -110,23 +241,20 @@ export default function ProfilePage() {
           />
         ) : (
           <>
-            <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 20 }}>
+            <div className="grid profile-grid" data-testid="profile-grid">
               {posts.map((p) => (
-                <article key={p.id} style={{ background: 'var(--panel)' }}>
-                  <h3 style={{ margin: '0 0 8px', fontSize: 15 }}>
-                    {p.dayLabel || formatKstDayHeader(p.dayKey)}
-                  </h3>
-                  <div style={{ borderRadius: 8, overflow: 'hidden' }}>
-                    <PostMedia src={p.imageUri} contentType={p.contentType} />
-                  </div>
-                  <p className="tagline" style={{ textAlign: 'left', marginTop: 8 }}>
-                    {p.createdAtLabel || formatKstDateTime(p.createdAt)}
-                    {p.confirmed ? ' · 확정됨' : ' · 미확정'}
-                  </p>
-                  {p.caption ? (
-                    <p style={{ margin: '4px 0 0', fontSize: 14 }}>{p.caption}</p>
-                  ) : null}
-                </article>
+                <Link
+                  key={p.id}
+                  href={`/comments/${p.id}`}
+                  className="profile-grid-tile"
+                  aria-label={p.dayLabel || p.dayKey}
+                >
+                  <PostMedia
+                    src={p.imageUri}
+                    contentType={p.contentType}
+                    className="profile-grid-media"
+                  />
+                </Link>
               ))}
             </div>
 

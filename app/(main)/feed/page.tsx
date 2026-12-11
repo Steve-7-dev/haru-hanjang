@@ -9,6 +9,7 @@ import { BrandWordmark } from '@/components/web/BrandWordmark';
 import { EmptyState } from '@/components/web/EmptyState';
 import { AppNav } from '@/components/web/IgShell';
 import { PostMedia } from '@/components/web/PostMedia';
+import { StoriesTray, type StoryItem } from '@/components/web/StoriesTray';
 import { apiGet, apiPostJson, type ApiPost } from '@/lib/client/api';
 import { displayHandle } from '@/lib/client/nickname';
 import { formatKstDateTime } from '@/lib/client/time';
@@ -17,14 +18,19 @@ export default function FeedPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
   const [posts, setPosts] = useState<ApiPost[]>([]);
+  const [stories, setStories] = useState<StoryItem[]>([]);
   const [error, setError] = useState('');
   const [showUploadBar, setShowUploadBar] = useState(false);
   const [ready, setReady] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      const data = await apiGet<{ posts: ApiPost[] }>('/api/feed');
-      setPosts(data.posts);
+      const [feedData, storiesData] = await Promise.all([
+        apiGet<{ posts: ApiPost[] }>('/api/feed'),
+        apiGet<{ stories: StoryItem[] }>('/api/stories'),
+      ]);
+      setPosts(feedData.posts);
+      setStories(storiesData.stories || []);
     } catch (err) {
       setError(err instanceof Error ? err.message : '피드를 불러오지 못했어요.');
     } finally {
@@ -101,6 +107,7 @@ export default function FeedPage() {
         </p>
       ) : null}
       <div className="feed">
+        {ready ? <StoriesTray stories={stories} /> : null}
         {!ready ? (
           <p className="tagline" style={{ padding: 24 }}>
             불러오는 중…
