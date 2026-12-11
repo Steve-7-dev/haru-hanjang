@@ -1,6 +1,8 @@
 import { useColorScheme as useColorSchemeCore } from 'react-native';
 
+/** Native defaults to dark studio; still honors an explicit light system preference. */
 export const useColorScheme = () => {
   const coreScheme = useColorSchemeCore();
-  return coreScheme === 'dark' ? 'dark' : 'light';
+  if (coreScheme === 'light') return 'light';
+  return 'dark';
 };

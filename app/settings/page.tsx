@@ -5,10 +5,12 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 import { useAuth } from '@/components/web/AuthProvider';
+import { useTheme } from '@/components/web/ThemeProvider';
 import { apiPostJson } from '@/lib/client/api';
 
 export default function SettingsPage() {
   const { user, loading, logout, refresh, verificationRequired } = useAuth();
+  const { theme, setTheme } = useTheme();
   const router = useRouter();
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
@@ -49,6 +51,34 @@ export default function SettingsPage() {
         <p className="tagline" style={{ textAlign: 'left' }}>
           {user?.email}
         </p>
+
+        <div className="theme-row" data-testid="theme-row">
+          <div className="theme-row-copy">
+            <strong>화면 테마</strong>
+            <span>기본은 다크 스튜디오. 라이트도 선택할 수 있어요.</span>
+          </div>
+          <div className="theme-toggle" role="group" aria-label="테마 선택">
+            <button
+              type="button"
+              className={theme === 'dark' ? 'active' : ''}
+              data-testid="theme-dark"
+              aria-pressed={theme === 'dark'}
+              onClick={() => setTheme('dark')}
+            >
+              다크
+            </button>
+            <button
+              type="button"
+              className={theme === 'light' ? 'active' : ''}
+              data-testid="theme-light"
+              aria-pressed={theme === 'light'}
+              onClick={() => setTheme('light')}
+            >
+              라이트
+            </button>
+          </div>
+        </div>
+
         {needsVerify ? (
           <div style={{ marginBottom: 16 }} data-testid="verify-email-banner">
             <p className="auth-error" style={{ marginBottom: 8 }}>
