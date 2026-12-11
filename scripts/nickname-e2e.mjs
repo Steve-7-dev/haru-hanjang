@@ -85,14 +85,11 @@ await page.getByTestId('register-nickname').fill(uiNick);
 await page.getByTestId('register-next').click();
 await page.waitForURL(/\/feed/, { timeout: 15000 });
 
-console.log('4) feed shows nickname');
+console.log('4) profile shows username/handle (not display-name-first)');
 await page.waitForTimeout(500);
-const feedText = await page.locator('.feed').innerText().catch(() => '');
-// May have no posts yet — open profile
 await page.goto(`${BASE}/profile`, { waitUntil: 'networkidle' });
-const profileTitle = await page.locator('.topbar h1').innerText();
-assert(profileTitle.includes(uiNick), `profile shows nickname got: ${profileTitle}`);
-void feedText;
+const profileTitle = await page.getByTestId('profile-handle').innerText();
+assert(profileTitle.includes(uiNick), `profile shows handle got: ${profileTitle}`);
 await browser.close();
 
 console.log('NICKNAME E2E OK');

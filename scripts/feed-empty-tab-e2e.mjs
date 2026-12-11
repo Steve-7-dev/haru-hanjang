@@ -47,14 +47,13 @@ async function register(page) {
   return { email, password, nickname };
 }
 
-function nearBottom(box, viewportHeight, tolerance = 4) {
-  assert(box, 'missing tab bar box');
-  const bottom = box.y + box.height;
-  assert(
-    Math.abs(bottom - viewportHeight) <= tolerance,
-    `tab bar bottom ${bottom} vs viewport ${viewportHeight}`,
-  );
+function nearBottom(box, viewportHeight) {
+  assert(box, 'missing floating dock box');
+  const gap = viewportHeight - (box.y + box.height);
+  assert(gap >= 8 && gap <= 28, `dock bottom gap ${gap} (expected floating inset)`);
   assert(box.y > viewportHeight * 0.7, `tab bar too high (y=${box.y})`);
+  assert(box.height >= 44 && box.height <= 64, `dock height ${box.height}`);
+  assert(box.width < 390 - 16, `dock should float inset, width=${box.width}`);
 }
 
 async function assertEmptyCentered(page, testId) {

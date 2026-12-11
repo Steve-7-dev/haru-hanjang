@@ -6,7 +6,7 @@ import { FormEvent, useCallback, useEffect, useState } from 'react';
 
 import { useAuth } from '@/components/web/AuthProvider';
 import { apiGet, apiPostJson } from '@/lib/client/api';
-import { displayNickname } from '@/lib/client/nickname';
+import { displayHandle } from '@/lib/client/nickname';
 
 type CommentRow = {
   id: string;
@@ -64,7 +64,8 @@ export default function CommentsPage() {
       <div className="page">
         {comments.map((c) => (
           <p key={c.id} style={{ margin: '0 0 10px', fontSize: 14 }}>
-            <strong>{displayNickname(c.author)}</strong> {c.text}
+            <strong data-testid="comment-author-handle">{displayHandle(c.author)}</strong>{' '}
+            {c.text}
           </p>
         ))}
         <form onSubmit={onSubmit} style={{ marginTop: 16 }}>
