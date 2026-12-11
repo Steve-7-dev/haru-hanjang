@@ -14,14 +14,17 @@ async function register(page, suffix) {
   const email = `upload.e2e.${suffix}@example.com`;
   const password = 'TestPass123!';
   const nickname = `ue${suffix}`.slice(0, 20);
-  await page.goto(`${BASE}/register`, { waitUntil: 'networkidle' });
+  await page.goto(`${BASE}/register`, { waitUntil: 'domcontentloaded' });
+  await page.getByTestId('register-form').waitFor({ timeout: 15000 });
   await page.locator('input[placeholder="이메일"]').fill(email);
-  await page.getByRole('button', { name: '다음' }).click();
-  await page.locator('input[placeholder="비밀번호"]').fill(password);
-  await page.locator('input[placeholder="비밀번호 확인"]').fill(password);
-  await page.getByRole('button', { name: '다음' }).click();
-  await page.locator('input[placeholder="닉네임"]').fill(nickname);
-  await page.getByRole('button', { name: '가입하기' }).click();
+  await page.getByTestId('register-next').click();
+  await page.getByTestId('register-password').waitFor({ timeout: 10000 });
+  await page.getByTestId('register-password').fill(password);
+  await page.getByTestId('register-password-confirm').fill(password);
+  await page.getByTestId('register-next').click();
+  await page.getByTestId('register-nickname').waitFor({ timeout: 10000 });
+  await page.getByTestId('register-nickname').fill(nickname);
+  await page.getByTestId('register-next').click();
   await page.waitForURL(/\/feed/, { timeout: 20000 });
   return { email, nickname };
 }
@@ -115,6 +118,8 @@ try {
   results.push(['caption-stage', 'ok']);
 
   await page.getByTestId('upload-next').click();
+  await page.getByTestId('upload-share-confirm-dialog').waitFor({ timeout: 5000 });
+  await page.getByTestId('upload-share-confirm').click();
   await page.getByTestId('upload-progress').waitFor({ timeout: 5000 }).catch(() => null);
   await page.getByTestId('upload-manage').waitFor({ timeout: 20000 });
   await page.waitForTimeout(400);
