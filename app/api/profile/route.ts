@@ -64,6 +64,14 @@ export async function GET(request: Request) {
     `SELECT COUNT(*)::text AS c FROM posts WHERE author_id = $1 AND day_key = $2`,
     [me.id, dayKey],
   );
+  const followerRows = await sql<{ c: string }>(
+    `SELECT COUNT(*)::text AS c FROM follows WHERE following_id = $1`,
+    [me.id],
+  );
+  const followingRows = await sql<{ c: string }>(
+    `SELECT COUNT(*)::text AS c FROM follows WHERE follower_id = $1`,
+    [me.id],
+  );
 
   return Response.json(
     {
@@ -71,6 +79,8 @@ export async function GET(request: Request) {
       todayDayKey: dayKey,
       hasTodayPost: Number(todayRows[0]?.c ?? 0) > 0,
       totalCount: Number(countRows[0]?.c ?? 0),
+      followerCount: Number(followerRows[0]?.c ?? 0),
+      followingCount: Number(followingRows[0]?.c ?? 0),
       nextCursor,
       posts: page.map((p) => ({
         id: p.id,
