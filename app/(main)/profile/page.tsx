@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/components/web/AuthProvider';
 import { EmptyState } from '@/components/web/EmptyState';
 import { AppNav } from '@/components/web/IgShell';
+import { PostMedia } from '@/components/web/PostMedia';
 import { apiGet, type ApiPost, type ApiUser } from '@/lib/client/api';
 import { displayNickname } from '@/lib/client/nickname';
 import { formatKstDateTime, formatKstDayHeader } from '@/lib/client/time';
@@ -115,12 +116,9 @@ export default function ProfilePage() {
                   <h3 style={{ margin: '0 0 8px', fontSize: 15 }}>
                     {p.dayLabel || formatKstDayHeader(p.dayKey)}
                   </h3>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={p.imageUri}
-                    alt=""
-                    style={{ width: '100%', aspectRatio: '1', objectFit: 'cover', borderRadius: 8 }}
-                  />
+                  <div style={{ borderRadius: 8, overflow: 'hidden' }}>
+                    <PostMedia src={p.imageUri} contentType={p.contentType} />
+                  </div>
                   <p className="tagline" style={{ textAlign: 'left', marginTop: 8 }}>
                     {p.createdAtLabel || formatKstDateTime(p.createdAt)}
                     {p.confirmed ? ' · 확정됨' : ' · 미확정'}

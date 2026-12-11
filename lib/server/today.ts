@@ -6,6 +6,7 @@ export type TodayPostRow = {
   author_id: string;
   day_key: string;
   media_id: string;
+  content_type: string;
   caption: string;
   created_at: string;
   updated_at: string;
@@ -24,11 +25,14 @@ export async function getTodayLock(userId: string, dayKey = kstDayKey()) {
 
 export async function getTodayPost(userId: string, dayKey = kstDayKey()) {
   const rows = await sql<TodayPostRow>(
-    `SELECT id, author_id, day_key, media_id, caption,
-            created_at::text, updated_at::text, confirmed_at::text AS confirmed_at,
-            COALESCE(hide_like_count, FALSE) AS hide_like_count,
-            COALESCE(comments_disabled, FALSE) AS comments_disabled
-     FROM posts WHERE author_id = $1 AND day_key = $2 LIMIT 1`,
+    `SELECT p.id, p.author_id, p.day_key, p.media_id, m.content_type,
+            p.caption,
+            p.created_at::text, p.updated_at::text, p.confirmed_at::text AS confirmed_at,
+            COALESCE(p.hide_like_count, FALSE) AS hide_like_count,
+            COALESCE(p.comments_disabled, FALSE) AS comments_disabled
+     FROM posts p
+     JOIN media m ON m.id = p.media_id
+     WHERE p.author_id = $1 AND p.day_key = $2 LIMIT 1`,
     [userId, dayKey],
   );
   return rows[0] ?? null;
@@ -40,6 +44,7 @@ export function mapTodayPost(row: TodayPostRow) {
     authorId: row.author_id,
     dayKey: row.day_key,
     imageUri: `/api/media/${row.media_id}`,
+    contentType: row.content_type,
     caption: row.caption,
     createdAt: row.created_at,
     updatedAt: row.updated_at,

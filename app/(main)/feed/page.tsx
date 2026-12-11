@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/components/web/AuthProvider';
 import { EmptyState } from '@/components/web/EmptyState';
 import { AppNav } from '@/components/web/IgShell';
+import { PostMedia } from '@/components/web/PostMedia';
 import { apiGet, apiPostJson, type ApiPost } from '@/lib/client/api';
 import { displayNickname } from '@/lib/client/nickname';
 import { formatKstDateTime } from '@/lib/client/time';
@@ -123,8 +124,7 @@ export default function FeedPage() {
                   {p.createdAtLabel || formatKstDateTime(p.createdAt)}
                 </time>
               </div>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img className="post-img" src={p.imageUri} alt="" />
+              <PostMedia src={p.imageUri} contentType={p.contentType} />
               <div className="post-actions">
                 <button type="button" onClick={() => void toggleLike(p.id)}>
                   {p.likedByMe ? '♥ 좋아요 취소' : '♡ 좋아요'}

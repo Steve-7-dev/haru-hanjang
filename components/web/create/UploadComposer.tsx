@@ -6,6 +6,7 @@ import { useAuth } from '@/components/web/AuthProvider';
 import { CaptionSuggestions } from '@/components/web/CaptionSuggestions';
 import { CropStage } from '@/components/web/create/CropStage';
 import { EditStage } from '@/components/web/create/EditStage';
+import { PostMedia } from '@/components/web/PostMedia';
 import {
   apiGet,
   apiPatchJson,
@@ -23,10 +24,13 @@ import {
   type CropState,
   type EditState,
 } from '@/lib/client/imageEdit';
+import { isVideoContentType, isVideoFile } from '@/lib/client/mediaKind';
 import { formatKstDateTime } from '@/lib/client/time';
 
 const MAX_CAPTION = 2200;
-const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+const ALLOWED_VIDEO_TYPES = new Set(['video/mp4', 'video/webm']);
+const ALLOWED_TYPES = new Set([...ALLOWED_IMAGE_TYPES, ...ALLOWED_VIDEO_TYPES]);
 const DRAFT_KEY = 'haru.upload.draft.v1';
 
 type Step = 'pick' | 'crop' | 'edit' | 'caption' | 'sharing';
@@ -37,10 +41,10 @@ type Props = {
   onFlowActiveChange?: (active: boolean) => void;
 };
 
-function validateImageFile(next: File | null): string | null {
+function validateMediaFile(next: File | null): string | null {
   if (!next) return null;
   if (!ALLOWED_TYPES.has(next.type)) {
-    return 'JPEG, PNG, WebP, GIF만 올릴 수 있어요.';
+    return 'JPEG, PNG, WebP, GIF, MP4, WebM만 올릴 수 있어요.';
   }
   if (next.size <= 0) {
     return '사진을 선택해 주세요.';
@@ -223,7 +227,7 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
   }
 
   async function onPickFile(file: File | null) {
-    const err = validateImageFile(file);
+    const err = validateMediaFile(file);
     if (err || !file) {
       setError(err || '사진을 선택해 주세요.');
       return;
@@ -232,10 +236,29 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
     setBusy(true);
     try {
       if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
+      if (editedPreview) URL.revokeObjectURL(editedPreview);
+
+      if (isVideoFile(file)) {
+        const url = URL.createObjectURL(file);
+        objectUrlRef.current = url;
+        setSourceFile(file);
+        setImage(null);
+        setEditedFile(file);
+        setEditedPreview(url);
+        setCrop(DEFAULT_CROP);
+        setEdit(DEFAULT_EDIT);
+        setAspect('1:1');
+        setStep('caption');
+        setComposerOpen(true);
+        return;
+      }
+
       const loaded = await loadImageFromFile(file);
       objectUrlRef.current = loaded.objectUrl;
       setSourceFile(file);
       setImage(loaded.image);
+      setEditedFile(null);
+      setEditedPreview(null);
       setCrop(DEFAULT_CROP);
       setEdit(DEFAULT_EDIT);
       setAspect('1:1');
@@ -467,6 +490,11 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
       return;
     }
     if (step === 'caption') {
+      // Videos skip crop/edit; back returns to pick.
+      if (isVideoFile(sourceFile) || isVideoFile(editedFile)) {
+        setExitOpen(true);
+        return;
+      }
       setStep('edit');
     }
   }
@@ -520,7 +548,13 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
         {manageMode ? (
           <div className="upload-manage" data-testid="upload-manage">
             {imageSrc ? (
-              <img src={imageSrc} alt="" className="upload-manage-img" />
+              <PostMedia
+                src={imageSrc}
+                contentType={status.post?.contentType}
+                forceVideo={isVideoContentType(status.post?.contentType)}
+                className="upload-manage-img post-img"
+                data-testid="upload-manage-media"
+              />
             ) : null}
             {uploadedLabel ? (
               <p className="tagline" style={{ textAlign: 'left', marginTop: 8 }}>
@@ -633,7 +667,7 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
                 <input
                   ref={galleryRef}
                   type="file"
-                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"
                   hidden
                   onChange={(e) => {
                     const next = e.target.files?.[0] ?? null;
@@ -644,7 +678,7 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
                 <input
                   ref={cameraRef}
                   type="file"
-                  accept="image/*"
+                  accept="image/*,video/*"
                   capture="environment"
                   hidden
                   onChange={(e) => {
@@ -686,7 +720,12 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
                     </div>
                   </div>
                   <div className="upload-caption-thumb">
-                    <img src={editedPreview} alt="" />
+                    <PostMedia
+                      src={editedPreview}
+                      contentType={editedFile?.type || sourceFile?.type}
+                      forceVideo={isVideoFile(editedFile) || isVideoFile(sourceFile)}
+                      data-testid="upload-caption-media"
+                    />
                   </div>
                 </div>
                 <textarea

@@ -10,6 +10,7 @@ type FeedRow = {
   author_id: string;
   day_key: string;
   media_id: string;
+  content_type: string;
   caption: string;
   created_at: string;
   updated_at: string;
@@ -28,7 +29,7 @@ export async function GET() {
   if (me instanceof Response) return me;
 
   const rows = await sql<FeedRow>(
-    `SELECT p.id, p.author_id, p.day_key, p.media_id, p.caption,
+    `SELECT p.id, p.author_id, p.day_key, p.media_id, m.content_type, p.caption,
             p.created_at::text, p.updated_at::text, p.confirmed_at::text AS confirmed_at,
             COALESCE(p.hide_like_count, FALSE) AS hide_like_count,
             COALESCE(p.comments_disabled, FALSE) AS comments_disabled,
@@ -37,6 +38,7 @@ export async function GET() {
             (SELECT COUNT(*)::text FROM comments c WHERE c.post_id = p.id) AS comment_count,
             EXISTS(SELECT 1 FROM likes l WHERE l.post_id = p.id AND l.user_id = $1) AS liked_by_me
      FROM posts p
+     JOIN media m ON m.id = p.media_id
      JOIN users u ON u.id = p.author_id
      WHERE (u.is_private = FALSE OR p.author_id = $1)
        AND (p.confirmed_at IS NOT NULL OR p.author_id = $1)
@@ -54,6 +56,7 @@ export async function GET() {
       authorId: r.author_id,
       dayKey: r.day_key,
       imageUri: `/api/media/${r.media_id}`,
+      contentType: r.content_type,
       caption: r.caption,
       createdAt: r.created_at,
       updatedAt: r.updated_at,

@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/components/web/AuthProvider';
 import { EmptyState } from '@/components/web/EmptyState';
 import { AppNav } from '@/components/web/IgShell';
+import { PostMedia } from '@/components/web/PostMedia';
 import { apiGet, type ApiPost } from '@/lib/client/api';
 
 /** Explore shows the public feed as a grid for MVP. */
@@ -72,8 +73,7 @@ export default function ExplorePage() {
           <div className="grid" data-testid="explore-grid">
             {posts.map((p) => (
               <Link key={p.id} href="/feed" aria-label={`${p.author?.username ?? '게시물'} 보기`}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.imageUri} alt="" />
+                <PostMedia src={p.imageUri} contentType={p.contentType} className="post-img" />
               </Link>
             ))}
           </div>

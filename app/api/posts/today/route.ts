@@ -1,7 +1,7 @@
 import { newId } from '@/lib/server/crypto';
 import { sql } from '@/lib/server/db';
 import { assertCanPost } from '@/lib/server/email/verification';
-import { ALLOWED_IMAGE_TYPES, detectImageMime } from '@/lib/server/imageBytes';
+import { ALLOWED_MEDIA_TYPES, detectMediaMime } from '@/lib/server/imageBytes';
 import { kstDayKey } from '@/lib/server/kst';
 import { assertCanStoreImage } from '@/lib/server/limits';
 import { clientIp, hitRateLimit } from '@/lib/server/rateLimit';
@@ -121,9 +121,9 @@ export async function POST(request: Request) {
   if (bytes.length <= 0) {
     return Response.json({ error: '사진을 선택해 주세요.' }, { status: 400 });
   }
-  const contentType = detectImageMime(bytes);
-  if (!contentType || !ALLOWED_IMAGE_TYPES.has(contentType)) {
-    return Response.json({ error: '지원하지 않는 이미지예요.' }, { status: 400 });
+  const contentType = detectMediaMime(bytes);
+  if (!contentType || !ALLOWED_MEDIA_TYPES.has(contentType)) {
+    return Response.json({ error: '지원하지 않는 미디어예요.' }, { status: 400 });
   }
 
   let additionalBytes = bytes.length;

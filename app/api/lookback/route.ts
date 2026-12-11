@@ -30,13 +30,15 @@ export async function GET(request: Request) {
     period === 'week' ? kstWeekStartDayKey() : period === 'month' ? kstMonthStartDayKey() : null;
 
   const params: unknown[] = [me.id];
-  let where = `author_id = $1`;
+  let where = `p.author_id = $1`;
   if (fromDay) {
     params.push(fromDay);
-    where += ` AND day_key >= $${params.length}`;
+    where += ` AND p.day_key >= $${params.length}`;
   }
   params.push(today);
-  where += ` AND day_key <= $${params.length}`;
+  where += ` AND p.day_key <= $${params.length}`;
+  // Ken Burns lookback is image-only; skip video posts.
+  where += ` AND m.content_type LIKE 'image/%'`;
 
   const rows = await sql<{
     id: string;
@@ -48,11 +50,12 @@ export async function GET(request: Request) {
     updated_at: string;
     confirmed_at: string | null;
   }>(
-    `SELECT id, author_id, day_key, media_id, caption,
-            created_at::text, updated_at::text, confirmed_at::text AS confirmed_at
-     FROM posts
+    `SELECT p.id, p.author_id, p.day_key, p.media_id, p.caption,
+            p.created_at::text, p.updated_at::text, p.confirmed_at::text AS confirmed_at
+     FROM posts p
+     JOIN media m ON m.id = p.media_id
      WHERE ${where}
-     ORDER BY day_key ASC`,
+     ORDER BY p.day_key ASC`,
     params,
   );
 

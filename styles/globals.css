@@ -500,6 +500,69 @@ textarea {
   display: block;
 }
 
+.post-media-frame {
+  position: relative;
+  width: 100%;
+  background: var(--media-fallback);
+}
+
+.post-media-frame .post-img,
+.post-media-frame .post-video {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  display: block;
+  background: transparent;
+}
+
+.video-mute-toggle {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 2;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  border: none;
+  border-radius: 999px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(8px);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.video-mute-toggle:hover {
+  background: rgba(0, 0, 0, 0.68);
+}
+
+.video-mute-toggle:active {
+  transform: scale(0.96);
+}
+
+.upload-manage .post-media-frame,
+.upload-caption-thumb .post-media-frame {
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.upload-caption-thumb .post-media-frame .post-img,
+.upload-caption-thumb .post-media-frame .post-video {
+  aspect-ratio: 1;
+  width: 72px;
+  height: 72px;
+}
+
+.upload-manage .post-media-frame .post-img,
+.upload-manage .post-media-frame .post-video {
+  border-radius: 0;
+}
+
 .post-actions {
   display: flex;
   gap: 8px;
@@ -544,11 +607,27 @@ textarea {
   gap: 2px;
 }
 
-.grid img {
+.grid img,
+.grid .post-media-frame,
+.grid .post-video {
   width: 100%;
   aspect-ratio: 1;
   object-fit: cover;
   background: var(--media-fallback);
+}
+
+.grid .post-media-frame {
+  position: relative;
+  display: block;
+}
+
+.grid .video-mute-toggle {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  right: 8px;
+  bottom: 8px;
 }
 
 /* —— Lookback (Ken Burns slideshow) —— */
