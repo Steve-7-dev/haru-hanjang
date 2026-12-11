@@ -10,7 +10,7 @@ import { EmptyState } from '@/components/web/EmptyState';
 import { AppNav } from '@/components/web/IgShell';
 import { PostMedia } from '@/components/web/PostMedia';
 import { apiGet, apiPostJson, type ApiPost } from '@/lib/client/api';
-import { displayNickname } from '@/lib/client/nickname';
+import { displayHandle } from '@/lib/client/nickname';
 import { formatKstDateTime } from '@/lib/client/time';
 
 export default function FeedPage() {
@@ -117,7 +117,9 @@ export default function FeedPage() {
           posts.map((p) => (
             <article key={p.id} className="post-card">
               <div className="post-head" style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                <span>{displayNickname(p.author) || p.authorId}</span>
+                <span data-testid="feed-author-handle">
+                  {displayHandle(p.author) || p.authorId}
+                </span>
                 <time
                   dateTime={p.createdAt}
                   style={{ fontWeight: 400, color: 'var(--muted)', fontSize: 12 }}
@@ -126,20 +128,23 @@ export default function FeedPage() {
                 </time>
               </div>
               <PostMedia src={p.imageUri} contentType={p.contentType} />
-              <div className="post-actions">
+              <div className="post-actions" data-testid="feed-post-actions">
                 <button type="button" onClick={() => void toggleLike(p.id)}>
                   {p.likedByMe ? '♥ 좋아요 취소' : '♡ 좋아요'}
                   {typeof p.likeCount === 'number' ? ` · ${p.likeCount}` : ''}
                 </button>
                 {p.commentsDisabled ? (
-                  <span style={{ color: 'var(--muted)' }}>댓글 꺼짐</span>
+                  <span className="post-actions-muted">댓글 꺼짐</span>
                 ) : (
-                  <Link href={`/comments/${p.id}`}>댓글 {p.commentCount ?? 0}</Link>
+                  <Link href={`/comments/${p.id}`} className="post-actions-link">
+                    댓글 {p.commentCount ?? 0}
+                  </Link>
                 )}
               </div>
               <div className="post-meta">
                 <div className="caption">
-                  <strong>{displayNickname(p.author)}</strong> {p.caption}
+                  <strong data-testid="feed-caption-handle">{displayHandle(p.author)}</strong>{' '}
+                  {p.caption}
                 </div>
                 {p.confirmed ? (
                   <div style={{ marginTop: 4, color: 'var(--muted)', fontSize: 12 }}>확정됨</div>

@@ -8,7 +8,7 @@ import { EmptyState } from '@/components/web/EmptyState';
 import { AppNav } from '@/components/web/IgShell';
 import { PostMedia } from '@/components/web/PostMedia';
 import { apiGet, type ApiPost, type ApiUser } from '@/lib/client/api';
-import { displayNickname } from '@/lib/client/nickname';
+import { displayHandle } from '@/lib/client/nickname';
 import { formatKstDateTime, formatKstDayHeader } from '@/lib/client/time';
 
 type ProfilePost = ApiPost & { dayLabel?: string };
@@ -81,7 +81,7 @@ export default function ProfilePage() {
   return (
     <>
       <header className="topbar">
-        <h1>{displayNickname(profile)}</h1>
+        <h1 data-testid="profile-handle">{displayHandle(profile)}</h1>
       </header>
       <div className="page">
         <p className="tagline" style={{ textAlign: 'left', marginBottom: 8 }}>
