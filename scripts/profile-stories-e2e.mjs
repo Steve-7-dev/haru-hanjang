@@ -134,11 +134,19 @@ console.log('api: profile counters + no 되돌아보기 in Memories path');
   const up = await req('/api/posts/today', { method: 'POST', form, cookie: self.cookie });
   assert(up.res.ok, `self upload ${up.res.status}`);
 
+  const confirm = await req('/api/posts/today/confirm', {
+    method: 'POST',
+    body: {},
+    cookie: self.cookie,
+  });
+  assert(confirm.res.ok, `self confirm ${confirm.res.status} ${JSON.stringify(confirm.json)}`);
+
   const { res, json } = await req('/api/profile', { cookie: self.cookie });
   assert(res.ok, `profile ${res.status}`);
   assert(json.totalCount >= 1, 'posts count');
   assert(json.followingCount === 1, `followingCount ${json.followingCount}`);
   assert(typeof json.followerCount === 'number', 'followerCount');
+  assert(json.posts?.some((p) => p.confirmed), 'profile has confirmed post for lock badge');
   results.push('profile counts PASS');
 }
 
@@ -182,11 +190,29 @@ assert(!(await page.locator('text=Find people').count()), 'no find-people EN');
 await shot(page, 'profile-ig');
 results.push('profile UI PASS');
 
+const memoriesBox = await memories.boundingBox();
+const editBox = await page.getByTestId('profile-edit').boundingBox();
+assert(memoriesBox && editBox, 'memories + edit boxes');
+assert(Math.abs(memoriesBox.height - editBox.height) <= 4, `memories height ${memoriesBox.height} vs edit ${editBox.height}`);
+assert(Math.abs(memoriesBox.width - (editBox.width * 2 + 8)) <= 12, `memories width vs action row`);
+
+const lockCount = await page.getByTestId('profile-grid-lock').count();
+assert(lockCount >= 1, `confirmed lock badges ${lockCount}`);
+
 await memories.click();
 await page.waitForURL(/\/lookback/, { timeout: 15000 });
+const lookbackTitle = (await page.getByTestId('lookback-title').innerText()).trim();
+assert(lookbackTitle === 'Memories', `lookback title "${lookbackTitle}"`);
+assert(!(await page.locator('text=되돌아보기').count()), 'lookback has no 되돌아보기');
 results.push('Memories → lookback PASS');
 
 await page.goto(`${BASE}/feed`, { waitUntil: 'networkidle' });
+const feedMenu = page.getByTestId('feed-menu');
+await feedMenu.waitFor({ state: 'visible' });
+assert((await feedMenu.innerText()).trim() === '≡', 'feed hamburger');
+assert(!(await page.locator('header.topbar >> text=설정').count()), 'feed topbar no 설정 text');
+assert(!(await page.locator('text=확정됨').count()), 'feed no 확정됨 under captions');
+
 const tray = page.getByTestId('stories-tray');
 await tray.waitFor({ state: 'visible' });
 const selfStory = page.getByTestId('story-self');

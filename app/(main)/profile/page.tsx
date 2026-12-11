@@ -248,12 +248,18 @@ export default function ProfilePage() {
                   href={`/comments/${p.id}`}
                   className="profile-grid-tile"
                   aria-label={p.dayLabel || p.dayKey}
+                  data-confirmed={p.confirmed ? '1' : '0'}
                 >
                   <PostMedia
                     src={p.imageUri}
                     contentType={p.contentType}
                     className="profile-grid-media"
                   />
+                  {p.confirmed ? (
+                    <span className="profile-grid-lock" aria-hidden data-testid="profile-grid-lock">
+                      🔒
+                    </span>
+                  ) : null}
                 </Link>
               ))}
             </div>

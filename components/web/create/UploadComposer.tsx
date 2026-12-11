@@ -537,12 +537,6 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
           <p className="tagline" style={{ textAlign: 'left' }}>
             오늘 사진을 확정한 뒤 삭제했어요. 오늘은 다시 올릴 수 없습니다.
           </p>
-        ) : manageMode ? (
-          <p className="tagline" style={{ textAlign: 'left' }}>
-            {status.post?.confirmed
-              ? '확정됨 — 수정·재업로드 불가. 삭제는 가능합니다.'
-              : '하루에 한 장만 올릴 수 있어요. 확정 전에는 수정할 수 있습니다.'}
-          </p>
         ) : null}
 
         {manageMode ? (
@@ -559,14 +553,13 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
             {uploadedLabel ? (
               <p className="tagline" style={{ textAlign: 'left', marginTop: 8 }}>
                 업로드 {uploadedLabel}
-                {status.post?.confirmed ? ' · 확정됨' : ''}
               </p>
             ) : null}
             {showEditor ? (
               <>
                 <textarea
                   className="auth-input upload-caption"
-                  placeholder="한 줄 설명 (되돌아보기 자막)"
+                  placeholder="캡션 작성…"
                   value={caption}
                   onChange={(e) => setCaption(e.target.value)}
                   disabled={busy}
@@ -730,7 +723,7 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
                 </div>
                 <textarea
                   className="auth-input upload-caption"
-                  placeholder="한 줄 설명 (되돌아보기 자막)"
+                  placeholder="캡션 작성…"
                   value={caption}
                   onChange={(e) => setCaption(e.target.value.slice(0, MAX_CAPTION))}
                   disabled={busy || step === 'sharing'}
@@ -749,8 +742,8 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
 
                 <div className="upload-meta-card" data-testid="upload-bgm">
                   <div>
-                    <p className="upload-meta-title">되돌아보기 BGM</p>
-                    <p className="upload-meta-note">캡션은 되돌아보기에서 BGM과 함께 재생돼요.</p>
+                    <p className="upload-meta-title">Memories BGM</p>
+                    <p className="upload-meta-note">슬라이드쇼 배경음악</p>
                   </div>
                   <button type="button" className="upload-meta-btn" onClick={toggleBgm}>
                     {bgmOn ? '정지' : '미리듣기'}
