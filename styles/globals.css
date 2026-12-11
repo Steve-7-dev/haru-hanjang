@@ -1162,18 +1162,175 @@ textarea {
   box-shadow: 0 1px 0 rgba(0, 0, 0, 0.04);
 }
 
-.upload-compare-hint {
+.upload-compare-bar {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.upload-edit-frame.comparing {
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.upload-compare-edited {
   position: absolute;
-  left: 10px;
-  bottom: 10px;
-  margin: 0;
-  padding: 4px 8px;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.upload-compare-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 28px;
+  margin-left: -14px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.upload-compare-divider::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+}
+
+.upload-compare-handle {
+  position: relative;
+  z-index: 1;
+  width: 22px;
+  height: 22px;
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.45);
+  background: #fff;
+  border: 2px solid rgba(0, 0, 0, 0.35);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  flex-shrink: 0;
+}
+
+.upload-compare-handle::before,
+.upload-compare-handle::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 0;
+  height: 0;
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  transform: translateY(-50%);
+}
+
+.upload-compare-handle::before {
+  left: 4px;
+  border-right: 5px solid #444;
+}
+
+.upload-compare-handle::after {
+  right: 4px;
+  border-left: 5px solid #444;
+}
+
+.upload-compare-label {
+  position: absolute;
+  top: 10px;
+  z-index: 2;
+  margin: 0;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.5);
   color: #fff;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   pointer-events: none;
+}
+
+.upload-compare-label.left {
+  left: 10px;
+}
+
+.upload-compare-label.right {
+  right: 10px;
+}
+
+.upload-numeric {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.upload-numeric-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.upload-numeric-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.upload-numeric-entry {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+
+.upload-numeric-step {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.upload-numeric-step:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.upload-numeric-input {
+  width: 52px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: #fff;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  padding: 0 4px;
+  min-width: 0;
+}
+
+.upload-numeric input[type='range'] {
+  width: 100%;
+  accent-color: var(--primary);
 }
 
 .upload-dot {
@@ -1197,6 +1354,7 @@ textarea {
 .upload-adjust-actions {
   display: flex;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
 .upload-caption-head {

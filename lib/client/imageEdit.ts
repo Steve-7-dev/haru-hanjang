@@ -128,6 +128,55 @@ function clamp(n: number, min: number, max: number) {
   return Math.min(max, Math.max(min, n));
 }
 
+/** Public clamp for edit sliders / numeric entry. */
+export function clampNumber(n: number, min: number, max: number): number {
+  if (!Number.isFinite(n)) return min;
+  return clamp(n, min, max);
+}
+
+/** Snap to step grid within [min, max]. */
+export function snapToStep(n: number, min: number, max: number, step: number): number {
+  const clamped = clampNumber(n, min, max);
+  if (!(step > 0)) return clamped;
+  const steps = Math.round((clamped - min) / step);
+  const snapped = min + steps * step;
+  // Avoid binary float residue (e.g. 1.2999999999999998 for 1.3).
+  const decimals = step < 1 ? Math.min(6, Math.max(0, Math.ceil(-Math.log10(step)))) : 0;
+  const rounded = Number(snapped.toFixed(decimals));
+  return clampNumber(rounded, min, max);
+}
+
+/** Format a slider value for the numeric field (trim trailing zeros). */
+export function formatEditNumber(n: number, step: number): string {
+  if (!Number.isFinite(n)) return '0';
+  const decimals = step > 0 && step < 1 ? Math.min(4, Math.max(0, Math.ceil(-Math.log10(step)))) : 0;
+  const fixed = n.toFixed(decimals);
+  if (decimals === 0) return fixed;
+  return fixed.replace(/\.?0+$/, '') || '0';
+}
+
+/**
+ * Parse user-typed text into a clamped, stepped number.
+ * Empty / incomplete input returns `null` so the field can stay editable mid-type.
+ */
+export function parseEditNumber(
+  raw: string,
+  min: number,
+  max: number,
+  step: number,
+): number | null {
+  const trimmed = raw.trim();
+  if (trimmed === '' || trimmed === '-' || trimmed === '.' || trimmed === '-.') return null;
+  const n = Number(trimmed);
+  if (!Number.isFinite(n)) return null;
+  return snapToStep(n, min, max, step);
+}
+
+/** Split-compare position 0..100 (left = original, right = edited). */
+export function clampSplitPercent(n: number): number {
+  return clampNumber(n, 0, 100);
+}
+
 export function clampCrop(
   imgW: number,
   imgH: number,
