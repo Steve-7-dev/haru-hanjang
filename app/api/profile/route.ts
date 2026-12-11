@@ -24,10 +24,10 @@ export async function GET(request: Request) {
 
   const dayKey = kstDayKey();
   const params: unknown[] = [me.id];
-  let where = `author_id = $1`;
+  let where = `p.author_id = $1`;
   if (cursor) {
     params.push(cursor);
-    where += ` AND day_key < $${params.length}`;
+    where += ` AND p.day_key < $${params.length}`;
   }
   params.push(limit + 1);
 
@@ -36,16 +36,18 @@ export async function GET(request: Request) {
     author_id: string;
     day_key: string;
     media_id: string;
+    content_type: string;
     caption: string;
     created_at: string;
     updated_at: string;
     confirmed_at: string | null;
   }>(
-    `SELECT id, author_id, day_key, media_id, caption,
-            created_at::text, updated_at::text, confirmed_at::text AS confirmed_at
-     FROM posts
+    `SELECT p.id, p.author_id, p.day_key, p.media_id, m.content_type, p.caption,
+            p.created_at::text, p.updated_at::text, p.confirmed_at::text AS confirmed_at
+     FROM posts p
+     JOIN media m ON m.id = p.media_id
      WHERE ${where}
-     ORDER BY day_key DESC
+     ORDER BY p.day_key DESC
      LIMIT $${params.length}`,
     params,
   );
@@ -76,6 +78,7 @@ export async function GET(request: Request) {
         dayKey: p.day_key,
         dayLabel: formatKstDayHeader(p.day_key),
         imageUri: `/api/media/${p.media_id}`,
+        contentType: p.content_type,
         caption: p.caption,
         createdAt: p.created_at,
         updatedAt: p.updated_at,

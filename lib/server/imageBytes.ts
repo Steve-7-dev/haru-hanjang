@@ -1,4 +1,4 @@
-/** Detect image MIME from magic bytes. Never trust client Content-Type alone. */
+/** Detect image/video MIME from magic bytes. Never trust client Content-Type alone. */
 
 export const ALLOWED_IMAGE_TYPES = new Set([
   'image/jpeg',
@@ -6,6 +6,10 @@ export const ALLOWED_IMAGE_TYPES = new Set([
   'image/webp',
   'image/gif',
 ]);
+
+export const ALLOWED_VIDEO_TYPES = new Set(['video/mp4', 'video/webm']);
+
+export const ALLOWED_MEDIA_TYPES = new Set([...ALLOWED_IMAGE_TYPES, ...ALLOWED_VIDEO_TYPES]);
 
 export function detectImageMime(bytes: Buffer): string | null {
   if (bytes.length < 12) return null;
@@ -50,4 +54,31 @@ export function detectImageMime(bytes: Buffer): string | null {
   }
 
   return null;
+}
+
+/** Detect video MIME (mp4 / webm) from magic bytes. */
+export function detectVideoMime(bytes: Buffer): string | null {
+  if (bytes.length < 12) return null;
+
+  // ISO BMFF / MP4: ....ftyp
+  if (bytes.toString('ascii', 4, 8) === 'ftyp') {
+    return 'video/mp4';
+  }
+
+  // WebM / Matroska EBML header
+  if (
+    bytes[0] === 0x1a &&
+    bytes[1] === 0x45 &&
+    bytes[2] === 0xdf &&
+    bytes[3] === 0xa3
+  ) {
+    return 'video/webm';
+  }
+
+  return null;
+}
+
+/** Image first, then video. */
+export function detectMediaMime(bytes: Buffer): string | null {
+  return detectImageMime(bytes) ?? detectVideoMime(bytes);
 }

@@ -18,6 +18,8 @@ export type ApiPost = {
   authorId: string;
   dayKey: string;
   imageUri: string;
+  /** MIME from media row (image/* or video/*). */
+  contentType?: string;
   caption: string;
   createdAt: string;
   updatedAt: string;
