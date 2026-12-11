@@ -7,7 +7,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import 'react-native-reanimated';
 
-import { FontFamily, pretendardFontFaces } from '@/constants/fonts';
+import { FontFamily, appFontFaces } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { applyDefaultFont } from '@/lib/applyDefaultFont';
 import { useHaruStore } from '@/lib/store';
@@ -19,10 +19,10 @@ SplashScreen.preventAutoHideAsync();
 applyDefaultFont();
 
 export default function RootLayout() {
-  const [pretendardLoaded, pretendardError] = useFonts([...pretendardFontFaces]);
+  const [appFontsLoaded, appFontsError] = useFonts([...appFontFaces]);
   const [iconsLoaded, iconsError] = useFonts(Ionicons.font);
-  const fontsLoaded = pretendardLoaded && iconsLoaded;
-  const fontError = pretendardError || iconsError;
+  const fontsLoaded = appFontsLoaded && iconsLoaded;
+  const fontError = appFontsError || iconsError;
   const hydrated = useHaruStore((s) => s.hydrated);
   const setHydrated = useHaruStore((s) => s.setHydrated);
   const currentUserId = useHaruStore((s) => s.currentUserId);

@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 
+import { BrandWordmark } from '@/components/web/BrandWordmark';
+
 export function IgAuthShell({
   children,
   secondary,
@@ -21,7 +23,7 @@ export function IgAuthShell({
             height={88}
             decoding="async"
           />
-          <h1 className="wordmark">One Day One Shot</h1>
+          <BrandWordmark className="wordmark" />
           {children}
         </div>
         {secondary ? <div className="auth-secondary">{secondary}</div> : null}

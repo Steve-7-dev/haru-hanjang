@@ -64,31 +64,41 @@ export const Spacing = {
 
 export const Typography = {
   logo: {
-    fontFamily: FontFamily.sans,
+    fontFamily: FontFamily.script,
     fontSize: 28,
-    fontWeight: '700' as const,
-    letterSpacing: -0.5,
+    fontWeight: '400' as const,
+    letterSpacing: 0.6,
   },
   username: {
     fontFamily: FontFamily.sans,
     fontSize: 14,
-    fontWeight: '600' as const,
+    fontWeight: '700' as const,
+    letterSpacing: -0.01,
   },
   body: {
     fontFamily: FontFamily.sans,
     fontSize: 14,
     fontWeight: '400' as const,
-    lineHeight: 18,
+    lineHeight: 20,
+    letterSpacing: -0.01,
   },
   caption: {
     fontFamily: FontFamily.sans,
     fontSize: 12,
     fontWeight: '400' as const,
+    letterSpacing: 0.01,
     color: Colors.textSecondary,
   },
   button: {
     fontFamily: FontFamily.sans,
     fontSize: 14,
-    fontWeight: '600' as const,
+    fontWeight: '700' as const,
+    letterSpacing: 0.02,
+  },
+  number: {
+    fontFamily: FontFamily.sans,
+    fontSize: 13,
+    fontWeight: '700' as const,
+    letterSpacing: 0.04,
   },
 } as const;

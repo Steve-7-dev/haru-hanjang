@@ -1,7 +1,7 @@
 import { Platform, Text, TextInput, type TextStyle } from 'react-native';
 
 import { FontFamily } from '@/constants/fonts';
-import { PRETENDARD_WEB_CSS } from '@/constants/pretendardWebCss';
+import { APP_FONT_WEB_CSS } from '@/constants/appFontWebCss';
 
 const base: TextStyle = { fontFamily: FontFamily.sans };
 
@@ -28,11 +28,11 @@ export function applyDefaultFont() {
   };
 
   if (Platform.OS === 'web' && typeof document !== 'undefined') {
-    const id = 'pretendard-global-css';
+    const id = 'app-font-global-css';
     if (!document.getElementById(id)) {
       const style = document.createElement('style');
       style.id = id;
-      style.textContent = PRETENDARD_WEB_CSS;
+      style.textContent = APP_FONT_WEB_CSS;
       document.head.appendChild(style);
     }
   }

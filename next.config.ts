@@ -22,8 +22,10 @@ const securityHeaders = [
       "frame-ancestors 'none'",
       // Next needs inline styles/scripts for hydration; drop unsafe-eval.
       "script-src 'self' 'unsafe-inline'",
+      // Inline styles for next/font CSS variables + theme boot; no Google CSS CDN.
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob:",
+      // next/font self-hosts under /_next/static; also /fonts/*.woff2 from public/.
       "font-src 'self' data:",
       "connect-src 'self'",
       "frame-src 'self' https://accounts.google.com https://appleid.apple.com",

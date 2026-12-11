@@ -1,7 +1,7 @@
 import { ScrollViewStyleReset, useServerDocumentContext } from 'expo-router/html';
 import type { PropsWithChildren } from 'react';
 
-import { PRETENDARD_WEB_CSS } from '@/constants/pretendardWebCss';
+import { APP_FONT_WEB_CSS } from '@/constants/appFontWebCss';
 
 // Web-only root HTML for static rendering (SDK 58+).
 // headNodes / bodyNodes inject styles and JS bundles — omitting them yields a blank page.
@@ -24,20 +24,27 @@ export default function Root({ children }: PropsWithChildren) {
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <link
           rel="preload"
-          href="/fonts/Pretendard-Regular.woff2"
+          href="/fonts/NanumSquareRoundR.woff2"
           as="font"
           type="font/woff2"
           crossOrigin="anonymous"
         />
         <link
           rel="preload"
-          href="/fonts/Pretendard-Bold.woff2"
+          href="/fonts/NanumSquareRoundB.woff2"
+          as="font"
+          type="font/woff2"
+          crossOrigin="anonymous"
+        />
+        <link
+          rel="preload"
+          href="/fonts/GrandHotel-Regular.woff2"
           as="font"
           type="font/woff2"
           crossOrigin="anonymous"
         />
         <ScrollViewStyleReset />
-        <style dangerouslySetInnerHTML={{ __html: `${PRETENDARD_WEB_CSS}\n${responsiveBackground}` }} />
+        <style dangerouslySetInnerHTML={{ __html: `${APP_FONT_WEB_CSS}\n${responsiveBackground}` }} />
         {headNodes}
       </head>
       <body {...bodyAttributes}>

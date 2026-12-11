@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { AuthProvider } from '@/components/web/AuthProvider';
 import { ThemeProvider } from '@/components/web/ThemeProvider';
 import { DEFAULT_THEME, THEME_STORAGE_KEY } from '@/lib/client/theme';
+import { appFontVariables, fontSans } from '@/lib/fonts';
 import '@/styles/globals.css';
 
 export const metadata: Metadata = {
@@ -50,7 +51,12 @@ const themeBootScript = `(() => {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="ko" data-theme={DEFAULT_THEME} suppressHydrationWarning>
+    <html
+      lang="ko"
+      data-theme={DEFAULT_THEME}
+      className={`${appFontVariables} ${fontSans.className}`}
+      suppressHydrationWarning
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
       </head>

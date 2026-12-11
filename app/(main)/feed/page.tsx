@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 
 import { useAuth } from '@/components/web/AuthProvider';
+import { BrandWordmark } from '@/components/web/BrandWordmark';
 import { EmptyState } from '@/components/web/EmptyState';
 import { AppNav } from '@/components/web/IgShell';
 import { PostMedia } from '@/components/web/PostMedia';
@@ -84,7 +85,7 @@ export default function FeedPage() {
   return (
     <>
       <header className="topbar">
-        <h1>One Day One Shot</h1>
+        <BrandWordmark className="topbar-brand" />
         <Link href="/settings" style={{ fontSize: 13, color: 'var(--muted)' }}>
           설정
         </Link>

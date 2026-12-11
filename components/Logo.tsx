@@ -6,20 +6,20 @@ import { Colors } from '@/constants/theme';
 type Props = { size?: 'sm' | 'md' | 'lg' };
 
 export function Logo({ size = 'md' }: Props) {
-  const fontSize = size === 'lg' ? 36 : size === 'sm' ? 18 : 24;
+  const fontSize = size === 'lg' ? 34 : size === 'sm' ? 22 : 28;
   return (
     <View>
-      <Text style={[styles.logo, { fontSize }]}>One Day One Shot</Text>
+      <Text style={[styles.logo, { fontSize, lineHeight: fontSize * 1.15 }]}>One Day One Shot</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   logo: {
-    fontFamily: FontFamily.sans,
-    fontWeight: '700',
+    fontFamily: FontFamily.script,
+    fontWeight: '400',
     color: Colors.text,
-    letterSpacing: -0.5,
+    letterSpacing: 0.6,
     textAlign: 'center',
   },
 });

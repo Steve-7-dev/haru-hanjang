@@ -1,28 +1,47 @@
+/*
+ * Primary faces load via next/font (lib/fonts.ts) into --font-sans / --font-script.
+ * These @font-face rules are a self-hosted CSP-safe fallback for static paths
+ * (Expo web, public/fonts) and match font-src 'self'.
+ */
 @font-face {
-  font-family: Pretendard;
-  src: url('/fonts/Pretendard-Regular.woff2') format('woff2');
+  font-family: NanumSquareRound;
+  src: url('/fonts/NanumSquareRoundR.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
-  font-family: Pretendard;
-  src: url('/fonts/Pretendard-Medium.woff2') format('woff2');
+  font-family: NanumSquareRound;
+  src: url('/fonts/NanumSquareRoundR.woff2') format('woff2');
   font-weight: 500;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
-  font-family: Pretendard;
-  src: url('/fonts/Pretendard-SemiBold.woff2') format('woff2');
+  font-family: NanumSquareRound;
+  src: url('/fonts/NanumSquareRoundB.woff2') format('woff2');
   font-weight: 600;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
-  font-family: Pretendard;
-  src: url('/fonts/Pretendard-Bold.woff2') format('woff2');
+  font-family: NanumSquareRound;
+  src: url('/fonts/NanumSquareRoundB.woff2') format('woff2');
   font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: NanumSquareRound;
+  src: url('/fonts/NanumSquareRoundEB.woff2') format('woff2');
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: GrandHotel;
+  src: url('/fonts/GrandHotel-Regular.woff2') format('woff2');
+  font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
@@ -57,7 +76,14 @@ html[data-theme='dark'] {
   --pastel-a: #8eb4d8;
   --pastel-b: #c9d4e0;
   --pastel-c: #e07a86;
-  --font: -apple-system, 'SF Pro Text', system-ui, Pretendard, sans-serif;
+  /* next/font variables + named fallbacks for dark readability */
+  --font: var(--font-sans), NanumSquareRound, -apple-system, 'SF Pro Text', system-ui, sans-serif;
+  --font-brand: var(--font-script), GrandHotel, cursive;
+  --tracking-body: -0.01em;
+  --tracking-caption: 0.01em;
+  --tracking-button: 0.02em;
+  --tracking-number: 0.04em;
+  --tracking-brand: 0.04em;
   --nav-height: 56px;
   --nav-safe-bottom: env(safe-area-inset-bottom, 0px);
   --shell-pad-bottom: calc(var(--nav-height) + var(--nav-safe-bottom));
@@ -107,6 +133,11 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font);
+  letter-spacing: var(--tracking-body);
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 a {
@@ -118,6 +149,26 @@ button,
 input,
 textarea {
   font-family: inherit;
+  letter-spacing: var(--tracking-button);
+}
+
+button {
+  font-weight: 700;
+}
+
+.caption,
+.tagline,
+.field-label,
+.post-meta .time,
+.empty-subtext {
+  letter-spacing: var(--tracking-caption);
+}
+
+.tabular-nums,
+.upload-char-count,
+.auth-footer {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-number);
 }
 
 .app-shell {
@@ -166,11 +217,21 @@ textarea {
   object-fit: cover;
 }
 
-.wordmark {
+.wordmark,
+.brand-wordmark {
   margin: 12px 0 4px;
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: -0.3px;
+  font-family: var(--font-brand);
+  font-size: 28px;
+  font-weight: 400;
+  letter-spacing: var(--tracking-brand);
+  line-height: 1.2;
+  color: var(--ink);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+}
+
+html[data-theme='light'] .wordmark,
+html[data-theme='light'] .brand-wordmark {
+  text-shadow: none;
 }
 
 .tagline {
@@ -342,6 +403,25 @@ textarea {
   font-size: 18px;
   font-weight: 700;
   letter-spacing: -0.02em;
+}
+
+.topbar h1.brand-wordmark,
+.topbar .brand-wordmark,
+.topbar .topbar-brand {
+  margin: 0;
+  font-family: var(--font-brand);
+  font-size: 26px;
+  font-weight: 400;
+  letter-spacing: var(--tracking-brand);
+  line-height: 1.15;
+  color: var(--ink);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
+}
+
+html[data-theme='light'] .topbar h1.brand-wordmark,
+html[data-theme='light'] .topbar .brand-wordmark,
+html[data-theme='light'] .topbar .topbar-brand {
+  text-shadow: none;
 }
 
 .nav {
@@ -724,10 +804,11 @@ textarea {
 .lookback-caption p {
   margin: 0;
   color: #fff;
-  font-family: Pretendard, var(--font);
+  font-family: var(--font);
   font-size: 15px;
   font-weight: 500;
   line-height: 1.45;
+  letter-spacing: var(--tracking-caption);
 }
 
 .lookback-controls {

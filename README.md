@@ -29,7 +29,7 @@ npm run start
 
 ### Design
 
-Keeps the PR #9 look: sunglasses brand mark, IG-like auth screens, Pretendard + system font stack.
+Dark-studio mobile UI with sunglasses brand mark, IG-like auth, Grand Hotel script wordmark + Nanum Square Round Hangul UI.
 
 ## Native (Expo)
 
@@ -41,4 +41,7 @@ npm run expo:start
 
 ## Typography
 
-**Pretendard** (SIL OFL 1.1), self-hosted. License: `licenses/OFL-Pretendard.txt`.
+- **Grand Hotel** (SIL OFL 1.1) — English brand wordmark (“One Day One Shot”). Via `next/font/google` (self-hosted) + `assets/fonts/GrandHotel-Regular.ttf`. License: `licenses/OFL-GrandHotel.txt`.
+- **Nanum Square Round** (SIL OFL 1.1) — app UI / Hangul. Via `next/font/local` + `web-public/fonts/*.woff2`. License: `licenses/OFL-NanumSquareRound.txt`.
+
+CSP keeps `font-src 'self' data:` and `style-src 'self' 'unsafe-inline'` — no fonts.googleapis.com / gstatic CDN at runtime.
