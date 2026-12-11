@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 
 import { AuthProvider } from '@/components/web/AuthProvider';
+import { ThemeProvider } from '@/components/web/ThemeProvider';
+import { DEFAULT_THEME, THEME_STORAGE_KEY } from '@/lib/client/theme';
 import '@/styles/globals.css';
 
 export const metadata: Metadata = {
@@ -11,7 +13,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     title: '하루한장',
-    statusBarStyle: 'default',
+    statusBarStyle: 'black-translucent',
   },
   icons: {
     icon: [
@@ -27,16 +29,37 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#ffffff',
+  themeColor: [
+    { media: '(prefers-color-scheme: dark)', color: '#0B0B0D' },
+    { media: '(prefers-color-scheme: light)', color: '#F4F4F6' },
+    { color: '#0B0B0D' },
+  ],
 };
+
+const themeBootScript = `(() => {
+  try {
+    const raw = localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)});
+    const theme = raw === 'light' || raw === 'dark' ? raw : ${JSON.stringify(DEFAULT_THEME)};
+    document.documentElement.setAttribute('data-theme', theme);
+    document.documentElement.style.colorScheme = theme;
+  } catch (_) {
+    document.documentElement.setAttribute('data-theme', ${JSON.stringify(DEFAULT_THEME)});
+    document.documentElement.style.colorScheme = ${JSON.stringify(DEFAULT_THEME)};
+  }
+})();`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="ko">
+    <html lang="ko" data-theme={DEFAULT_THEME} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
+      </head>
       <body>
-        <AuthProvider>
-          <div className="app-shell">{children}</div>
-        </AuthProvider>
+        <ThemeProvider>
+          <AuthProvider>
+            <div className="app-shell">{children}</div>
+          </AuthProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

@@ -1,8 +1,36 @@
-// NOTE: The default React Native styling doesn't support server rendering.
-// Server rendered styles should not change between the first render of the HTML
-// and the first render on the client. Typically, web developers will use CSS media queries
-// to render different styles on the client and server, these aren't directly supported in React Native
-// but can be achieved using a styling library like Nativewind.
+import { useSyncExternalStore } from 'react';
+
+import { DEFAULT_THEME, THEME_STORAGE_KEY, type AppTheme } from '@/lib/client/theme';
+
+function readTheme(): AppTheme {
+  if (typeof document === 'undefined') return DEFAULT_THEME;
+  const attr = document.documentElement.getAttribute('data-theme');
+  if (attr === 'light' || attr === 'dark') return attr;
+  try {
+    const raw = window.localStorage.getItem(THEME_STORAGE_KEY);
+    return raw === 'light' || raw === 'dark' ? raw : DEFAULT_THEME;
+  } catch {
+    return DEFAULT_THEME;
+  }
+}
+
+function subscribe(onStoreChange: () => void) {
+  if (typeof window === 'undefined') return () => undefined;
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === THEME_STORAGE_KEY) onStoreChange();
+  };
+  window.addEventListener('storage', onStorage);
+  const observer = new MutationObserver(onStoreChange);
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['data-theme'],
+  });
+  return () => {
+    window.removeEventListener('storage', onStorage);
+    observer.disconnect();
+  };
+}
+
 export function useColorScheme() {
-  return 'light';
+  return useSyncExternalStore(subscribe, readTheme, () => DEFAULT_THEME);
 }
