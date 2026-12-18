@@ -127,19 +127,19 @@ export function LookbackPlayer({ slides }: Props) {
       </div>
 
       <div className="lookback-controls">
-        <button type="button" className="lookback-ctl" onClick={() => go(-1)} aria-label="이전">
+        <button type="button" className="lookback-ctl lg-chip" onClick={() => go(-1)} aria-label="이전">
           이전
         </button>
         <button
           type="button"
-          className="lookback-ctl primary"
+          className="lookback-ctl primary lg-chip"
           onClick={() => setPlaying((p) => !p)}
           aria-label={playing ? '일시정지' : '재생'}
           data-testid="lookback-play-toggle"
         >
           {playing ? '일시정지' : '재생'}
         </button>
-        <button type="button" className="lookback-ctl" onClick={() => go(1)} aria-label="다음">
+        <button type="button" className="lookback-ctl lg-chip" onClick={() => go(1)} aria-label="다음">
           다음
         </button>
       </div>
@@ -147,7 +147,7 @@ export function LookbackPlayer({ slides }: Props) {
       <div className="lookback-audio" data-testid="lookback-bgm">
         <button
           type="button"
-          className={`lookback-ctl${musicOn ? ' primary' : ''}`}
+          className={`lookback-ctl lg-chip${musicOn ? ' primary' : ''}`}
           onClick={() => void toggleMusic()}
           aria-pressed={musicOn}
           data-testid="lookback-bgm-toggle"
@@ -156,7 +156,7 @@ export function LookbackPlayer({ slides }: Props) {
         </button>
         <button
           type="button"
-          className={`lookback-ctl${muted ? ' primary' : ''}`}
+          className={`lookback-ctl lg-chip${muted ? ' primary' : ''}`}
           onClick={toggleMute}
           aria-pressed={muted}
           data-testid="lookback-bgm-mute"

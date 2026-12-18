@@ -127,7 +127,7 @@ export function CropStage({ image, aspect, crop, onAspectChange, onCropChange }:
         <div className="upload-crop-grid" aria-hidden />
       </div>
 
-      <div className="upload-tools">
+      <div className="upload-tools lg">
         <div className="upload-aspect-row" role="group" aria-label="비율">
           {(
             [
@@ -139,7 +139,7 @@ export function CropStage({ image, aspect, crop, onAspectChange, onCropChange }:
             <button
               key={id}
               type="button"
-              className={`upload-chip${aspect === id ? ' active' : ''}`}
+              className={`upload-chip lg-chip${aspect === id ? ' active' : ''}`}
               onClick={() => onAspectChange(id)}
             >
               {label}

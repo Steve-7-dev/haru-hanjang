@@ -90,11 +90,11 @@ export default function FeedPage() {
 
   return (
     <>
-      <header className="topbar">
+      <header className="topbar lg-bar">
         <BrandWordmark className="topbar-brand" />
         <Link
           href="/settings"
-          className="profile-topbar-icon"
+          className="profile-topbar-icon lg-control"
           aria-label="메뉴"
           data-testid="feed-menu"
         >

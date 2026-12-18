@@ -501,7 +501,7 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
 
   return (
     <div className="upload-root" data-testid="upload-composer">
-      <header className="upload-topbar">
+      <header className="upload-topbar lg-bar">
         {composerOpen && step !== 'pick' && step !== 'sharing' ? (
           <button type="button" className="upload-top-btn" onClick={onHeaderBack} aria-label="뒤로">
             <span aria-hidden>‹</span>
@@ -740,7 +740,7 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
                   maxLength={MAX_CAPTION}
                 />
 
-                <div className="upload-meta-card" data-testid="upload-bgm">
+                <div className="upload-meta-card lg-card" data-testid="upload-bgm">
                   <div>
                     <p className="upload-meta-title">Memories BGM</p>
                     <p className="upload-meta-note">슬라이드쇼 배경음악</p>
@@ -751,7 +751,7 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
                   <audio ref={audioRef} src="/audio/lookback-bgm" loop preload="none" />
                 </div>
 
-                <div className="upload-meta-card" data-testid="upload-visibility">
+                <div className="upload-meta-card lg-card" data-testid="upload-visibility">
                   <div>
                     <p className="upload-meta-title">공개 범위</p>
                     <p className="upload-meta-note">
@@ -769,7 +769,7 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
                   </button>
                 </div>
 
-                <div className="upload-advanced" data-testid="upload-advanced">
+                <div className="upload-advanced lg-card" data-testid="upload-advanced">
                   <button
                     type="button"
                     className="upload-advanced-toggle"
@@ -833,7 +833,7 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
         >
           <div
             ref={shareConfirmRef}
-            className="upload-dialog-card"
+            className="upload-dialog-card lg lg-sheet"
             role="dialog"
             aria-modal="true"
             aria-labelledby="upload-share-confirm-title"
@@ -871,7 +871,7 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
 
       {confirmOpen ? (
         <div className="upload-dialog" role="dialog" aria-modal="true" data-testid="upload-day-confirm-dialog">
-          <div className="upload-dialog-card">
+          <div className="upload-dialog-card lg lg-sheet">
             <p className="upload-dialog-title">오늘의 사진 확정</p>
             <p className="upload-dialog-copy">확정하면 수정·재업로드가 불가해요.</p>
             <button className="auth-btn" type="button" disabled={busy} onClick={() => void onConfirm()}>
@@ -891,7 +891,7 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
 
       {exitOpen ? (
         <div className="upload-dialog" role="dialog" aria-modal="true" data-testid="upload-exit-dialog">
-          <div className="upload-dialog-card">
+          <div className="upload-dialog-card lg lg-sheet">
             <p>게시물을 임시 저장할까요?</p>
             <button
               className="auth-btn"

@@ -56,7 +56,7 @@ export default function CommentsPage() {
 
   return (
     <>
-      <header className="topbar">
+      <header className="topbar lg-bar">
         <Link href="/feed">← 뒤로</Link>
         <h1>댓글</h1>
         <span />

@@ -138,8 +138,8 @@ export default function ProfilePage() {
 
   return (
     <>
-      <header className="topbar profile-topbar" data-testid="profile-topbar">
-        <Link href="/create" className="profile-topbar-icon" aria-label="업로드" data-testid="profile-upload">
+      <header className="topbar profile-topbar lg-bar" data-testid="profile-topbar">
+        <Link href="/create" className="profile-topbar-icon lg-control" aria-label="업로드" data-testid="profile-upload">
           +
         </Link>
         <h1 className="profile-topbar-username" data-testid="profile-username">
@@ -148,7 +148,7 @@ export default function ProfilePage() {
         <div className="profile-menu-wrap" ref={menuRef}>
           <button
             type="button"
-            className="profile-topbar-icon"
+            className="profile-topbar-icon lg-control"
             aria-label="메뉴"
             aria-expanded={menuOpen}
             data-testid="profile-menu"
@@ -157,7 +157,7 @@ export default function ProfilePage() {
             ≡
           </button>
           {menuOpen ? (
-            <div className="profile-menu-panel" role="menu" data-testid="profile-menu-panel">
+            <div className="profile-menu-panel lg lg-menu" role="menu" data-testid="profile-menu-panel">
               <Link href="/settings" role="menuitem" onClick={() => setMenuOpen(false)}>
                 설정
               </Link>
@@ -201,7 +201,7 @@ export default function ProfilePage() {
 
         <button
           type="button"
-          className="memories-card"
+          className="memories-card lg lg-card"
           data-testid="lookback-entry"
           onClick={() => router.push('/lookback')}
         >
@@ -211,12 +211,12 @@ export default function ProfilePage() {
         </button>
 
         <div className="profile-actions">
-          <Link href="/settings" className="profile-action-btn" data-testid="profile-edit">
+          <Link href="/settings" className="profile-action-btn lg-card" data-testid="profile-edit">
             프로필 편집
           </Link>
           <button
             type="button"
-            className="profile-action-btn"
+            className="profile-action-btn lg-card"
             data-testid="profile-share"
             onClick={() => void onShare()}
           >
@@ -224,7 +224,7 @@ export default function ProfilePage() {
           </button>
         </div>
         {shareNote ? (
-          <p className="tagline" style={{ textAlign: 'left', marginTop: 8 }} data-testid="share-note">
+          <p className="tagline lg-toast" data-testid="share-note">
             {shareNote}
           </p>
         ) : null}
@@ -256,7 +256,7 @@ export default function ProfilePage() {
                     className="profile-grid-media"
                   />
                   {p.confirmed ? (
-                    <span className="profile-grid-lock" aria-hidden data-testid="profile-grid-lock">
+                    <span className="profile-grid-lock lg-scrim" aria-hidden data-testid="profile-grid-lock">
                       🔒
                     </span>
                   ) : null}

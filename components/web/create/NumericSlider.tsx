@@ -63,7 +63,7 @@ export function NumericSlider({
         <div className="upload-numeric-entry">
           <button
             type="button"
-            className="upload-numeric-step"
+            className="upload-numeric-step lg-control"
             aria-label={`${label} 감소`}
             onClick={() => nudge(-1)}
             disabled={value <= min + 1e-9}
@@ -109,7 +109,7 @@ export function NumericSlider({
           />
           <button
             type="button"
-            className="upload-numeric-step"
+            className="upload-numeric-step lg-control"
             aria-label={`${label} 증가`}
             onClick={() => nudge(1)}
             disabled={value >= max - 1e-9}
