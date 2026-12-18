@@ -88,8 +88,15 @@ export function SettingsIcon({ name }: { name: IconName }) {
 
 export function SettingsBackIcon() {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>
-      <path d="M14.5 6 8.5 12l6 6" {...stroke} />
+    <svg className="settings-back-icon" viewBox="0 0 24 24" aria-hidden focusable="false">
+      <path
+        d="M15 6.25 9.25 12 15 17.75"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.85"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }

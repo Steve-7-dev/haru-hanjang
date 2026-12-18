@@ -399,11 +399,16 @@ export function SettingsScreen() {
   return (
     <>
       <header className="topbar settings-topbar lg-bar">
-        <button type="button" className="lookback-back" aria-label="뒤로" onClick={onBack}>
+        <button
+          type="button"
+          className="settings-back"
+          aria-label="뒤로"
+          data-testid="settings-back"
+          onClick={onBack}
+        >
           <SettingsBackIcon />
         </button>
-        <h1>{panel ? PANEL_TITLE[panel] : '설정'}</h1>
-        <span className="settings-topbar-end" aria-hidden />
+        <h1 data-testid="settings-title">{panel ? PANEL_TITLE[panel] : '설정'}</h1>
       </header>
 
       <div className="page settings-page">
