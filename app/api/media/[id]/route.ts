@@ -1,3 +1,4 @@
+import { isBlockedEither } from '@/lib/server/accountSettings';
 import { sql } from '@/lib/server/db';
 import { getSessionUser } from '@/lib/server/session';
 
@@ -38,6 +39,9 @@ export async function GET(_request: Request, ctx: Ctx) {
   const isOwner = row.owner_id === me.id;
   const isPublished = Boolean(row.is_published);
   const isPrivate = Boolean(row.is_private);
+  if (!isOwner && (await isBlockedEither(me.id, row.owner_id))) {
+    return Response.json({ error: '권한이 없어요.' }, { status: 403 });
+  }
   // Draft/unconfirmed (and orphan) media is author-only; published media follows account privacy.
   if (!isOwner && (!isPublished || isPrivate)) {
     return Response.json({ error: '권한이 없어요.' }, { status: 403 });

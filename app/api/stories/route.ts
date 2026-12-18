@@ -1,3 +1,4 @@
+import { notBlockedSql } from '@/lib/server/accountSettings';
 import { sql } from '@/lib/server/db';
 import { kstDayKey } from '@/lib/server/kst';
 import { requireUser } from '@/lib/server/session';
@@ -36,6 +37,7 @@ export async function GET() {
      FROM follows f
      JOIN users u ON u.id = f.following_id
      WHERE f.follower_id = $1
+       AND ${notBlockedSql('$1', 'u.id')}
      ORDER BY has_today DESC, u.username ASC`,
     [me.id, dayKey],
   );

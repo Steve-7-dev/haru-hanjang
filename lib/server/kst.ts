@@ -1,5 +1,18 @@
 const KST = 'Asia/Seoul';
 
+/** Hour 0–23 in Asia/Seoul. */
+export function kstHour(date: Date = new Date()): number {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: KST,
+    hour: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(date);
+  const raw = parts.find((p) => p.type === 'hour')?.value ?? '0';
+  const hour = Number(raw);
+  if (!Number.isFinite(hour)) return 0;
+  return hour === 24 ? 0 : hour;
+}
+
 export function kstDayKey(date: Date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: KST,

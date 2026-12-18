@@ -24,6 +24,7 @@ import {
   type CropState,
   type EditState,
 } from '@/lib/client/imageEdit';
+import { readMediaPrefs } from '@/lib/client/mediaPrefs';
 import { isVideoContentType, isVideoFile } from '@/lib/client/mediaKind';
 import { formatKstDateTime } from '@/lib/client/time';
 
@@ -96,8 +97,14 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [hideLikeCount, setHideLikeCount] = useState(false);
   const [commentsDisabled, setCommentsDisabled] = useState(false);
+  const [seededUserId, setSeededUserId] = useState<string | null>(null);
   const [draftBanner, setDraftBanner] = useState(false);
   const [composerOpen, setComposerOpen] = useState(!status.post);
+  if (user && seededUserId !== user.id) {
+    setSeededUserId(user.id);
+    setHideLikeCount(Boolean(user.hideLikeCounts));
+    setCommentsDisabled(user.commentsPolicy === 'off');
+  }
 
   useEffect(() => {
     const active = composerOpen && step !== 'pick';
@@ -438,7 +445,10 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
     if (busy) return;
     if (step === 'crop') setStep('edit');
     else if (step === 'edit') void goCaption();
-    else if (step === 'caption') setShareConfirmOpen(true);
+    else if (step === 'caption') {
+      if (readMediaPrefs().confirmUpload) setShareConfirmOpen(true);
+      else void onShare();
+    }
   }
 
   useEffect(() => {

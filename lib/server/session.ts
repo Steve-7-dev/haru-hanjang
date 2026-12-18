@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 
 import { hashToken, newId, newSessionToken } from './crypto';
 import { sql } from './db';
+import { prefsFromRow, type UserPrefs } from './userPrefs';
 
 export const SESSION_COOKIE = 'odos_session';
 const SESSION_DAYS = 30;
@@ -16,7 +17,7 @@ type SessionUser = {
   createdAt: string;
   authProvider?: 'email' | 'google' | 'apple';
   emailVerified?: boolean;
-};
+} & Partial<UserPrefs>;
 
 export async function createSession(userId: string): Promise<string> {
   const token = newSessionToken();
@@ -61,10 +62,24 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     created_at: string;
     auth_provider: string | null;
     email_verified: boolean;
+    comments_policy: string | null;
+    hide_like_counts: boolean | null;
+    notify_likes: boolean | null;
+    notify_comments: boolean | null;
+    notify_follows: boolean | null;
+    notify_reminder: boolean | null;
+    reminder_hour: number | null;
   }>(
     `SELECT u.id, u.email, u.username, u.display_name, u.bio, u.is_private, u.created_at::text,
             COALESCE(u.auth_provider, 'email') AS auth_provider,
-            COALESCE(u.email_verified, FALSE) AS email_verified
+            COALESCE(u.email_verified, FALSE) AS email_verified,
+            COALESCE(u.comments_policy, 'everyone') AS comments_policy,
+            COALESCE(u.hide_like_counts, FALSE) AS hide_like_counts,
+            COALESCE(u.notify_likes, TRUE) AS notify_likes,
+            COALESCE(u.notify_comments, TRUE) AS notify_comments,
+            COALESCE(u.notify_follows, TRUE) AS notify_follows,
+            COALESCE(u.notify_reminder, TRUE) AS notify_reminder,
+            COALESCE(u.reminder_hour, 21) AS reminder_hour
      FROM sessions s
      JOIN users u ON u.id = s.user_id
      WHERE s.token_hash = $1 AND s.expires_at > NOW()`,
@@ -84,6 +99,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     createdAt: row.created_at,
     authProvider,
     emailVerified: Boolean(row.email_verified),
+    ...prefsFromRow(row),
   };
 }
 
@@ -99,6 +115,15 @@ export function publicUser(u: SessionUser) {
   const authProvider =
     u.authProvider === 'google' || u.authProvider === 'apple' ? u.authProvider : 'email';
   const nickname = (u.displayName || u.username || '').trim() || u.username;
+  const prefs = prefsFromRow({
+    comments_policy: u.commentsPolicy,
+    hide_like_counts: u.hideLikeCounts,
+    notify_likes: u.notifyLikes,
+    notify_comments: u.notifyComments,
+    notify_follows: u.notifyFollows,
+    notify_reminder: u.notifyReminder,
+    reminder_hour: u.reminderHour,
+  });
   return {
     id: u.id,
     email: u.email,
@@ -111,5 +136,6 @@ export function publicUser(u: SessionUser) {
     avatarUri: null as string | null,
     authProvider: authProvider as 'email' | 'google' | 'apple',
     emailVerified: Boolean(u.emailVerified),
+    ...prefs,
   };
 }

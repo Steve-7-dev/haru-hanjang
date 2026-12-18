@@ -10,7 +10,7 @@ import { EmptyState } from '@/components/web/EmptyState';
 import { AppNav } from '@/components/web/IgShell';
 import { PostMedia } from '@/components/web/PostMedia';
 import { StoriesTray, type StoryItem } from '@/components/web/StoriesTray';
-import { apiGet, apiPostJson, type ApiPost } from '@/lib/client/api';
+import { apiDelete, apiGet, apiPostJson, type ApiPost } from '@/lib/client/api';
 import { displayHandle } from '@/lib/client/nickname';
 import { formatKstDateTime } from '@/lib/client/time';
 
@@ -59,6 +59,31 @@ export default function FeedPage() {
       /* ignore */
     }
   }, []);
+
+  async function toggleSave(post: ApiPost) {
+    try {
+      if (post.savedByMe) {
+        await apiDelete(`/api/saved?postId=${encodeURIComponent(post.id)}`);
+      } else {
+        await apiPostJson('/api/saved', { postId: post.id });
+      }
+      setPosts((prev) =>
+        prev.map((item) => (item.id === post.id ? { ...item, savedByMe: !post.savedByMe } : item)),
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '저장에 실패했어요.');
+    }
+  }
+
+  async function blockAuthor(authorId: string) {
+    if (!window.confirm('이 사람을 차단할까요? 서로의 하루한장이 보이지 않아요.')) return;
+    try {
+      await apiPostJson('/api/blocks', { userId: authorId });
+      setPosts((prev) => prev.filter((item) => item.authorId !== authorId));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '차단에 실패했어요.');
+    }
+  }
 
   async function toggleLike(postId: string) {
     try {
@@ -145,13 +170,23 @@ export default function FeedPage() {
                   {p.likedByMe ? '♥ 좋아요 취소' : '♡ 좋아요'}
                   {typeof p.likeCount === 'number' ? ` · ${p.likeCount}` : ''}
                 </button>
-                {p.commentsDisabled ? (
-                  <span className="post-actions-muted">댓글 꺼짐</span>
+                {p.canComment === false ? (
+                  <span className="post-actions-muted">{p.commentGateLabel || '댓글 꺼짐'}</span>
                 ) : (
                   <Link href={`/comments/${p.id}`} className="post-actions-link">
                     댓글 {p.commentCount ?? 0}
                   </Link>
                 )}
+                {p.confirmed ? (
+                  <button type="button" data-testid="feed-save" onClick={() => void toggleSave(p)}>
+                    {p.savedByMe ? '저장됨' : '저장'}
+                  </button>
+                ) : null}
+                {p.authorId !== user.id ? (
+                  <button type="button" data-testid="feed-block" onClick={() => void blockAuthor(p.authorId)}>
+                    차단
+                  </button>
+                ) : null}
               </div>
               <div className="post-meta">
                 <div className="caption">

@@ -12,7 +12,8 @@ type CommentRow = {
   id: string;
   text: string;
   createdAt: string;
-  author: { username: string; displayName: string; nickname?: string };
+  authorId: string;
+  author: { id?: string; username: string; displayName: string; nickname?: string };
 };
 
 export default function CommentsPage() {
@@ -21,13 +22,21 @@ export default function CommentsPage() {
   const params = useParams<{ id: string }>();
   const postId = params.id;
   const [comments, setComments] = useState<CommentRow[]>([]);
+  const [canComment, setCanComment] = useState(true);
+  const [gateLabel, setGateLabel] = useState<string | null>(null);
   const [text, setText] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    const data = await apiGet<{ comments: CommentRow[] }>(`/api/posts/${postId}/comments`);
+    const data = await apiGet<{
+      comments: CommentRow[];
+      canComment?: boolean;
+      commentGateLabel?: string | null;
+    }>(`/api/posts/${postId}/comments`);
     setComments(data.comments);
+    setCanComment(data.canComment !== false);
+    setGateLabel(data.commentGateLabel ?? null);
   }, [postId]);
 
   useEffect(() => {
@@ -54,6 +63,16 @@ export default function CommentsPage() {
     }
   }
 
+  async function blockAuthor(authorId: string) {
+    if (!window.confirm('이 사람을 차단할까요? 서로의 하루한장이 보이지 않아요.')) return;
+    try {
+      await apiPostJson('/api/blocks', { userId: authorId });
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '차단에 실패했어요.');
+    }
+  }
+
   return (
     <>
       <header className="topbar lg-bar">
@@ -63,23 +82,34 @@ export default function CommentsPage() {
       </header>
       <div className="page">
         {comments.map((c) => (
-          <p key={c.id} style={{ margin: '0 0 10px', fontSize: 14 }}>
+          <p key={c.id} className="settings-comment" style={{ margin: '0 0 10px', fontSize: 14 }}>
             <strong data-testid="comment-author-handle">{displayHandle(c.author)}</strong>{' '}
             {c.text}
+            {user && c.authorId !== user.id ? (
+              <button type="button" className="settings-inline-btn" onClick={() => void blockAuthor(c.authorId)}>
+                차단
+              </button>
+            ) : null}
           </p>
         ))}
-        <form onSubmit={onSubmit} style={{ marginTop: 16 }}>
-          <input
-            className="auth-input"
-            placeholder="댓글 달기…"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-          />
-          {error ? <p className="auth-error">{error}</p> : null}
-          <button className="auth-btn" type="submit" disabled={busy || !text.trim()}>
-            게시
-          </button>
-        </form>
+        {error ? <p className="auth-error">{error}</p> : null}
+        {canComment ? (
+          <form onSubmit={onSubmit} style={{ marginTop: 16 }}>
+            <input
+              className="auth-input"
+              placeholder="댓글 달기…"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+            />
+            <button className="auth-btn" type="submit" disabled={busy || !text.trim()}>
+              게시
+            </button>
+          </form>
+        ) : (
+          <p className="tagline" data-testid="comments-closed">
+            {gateLabel === '팔로워만' ? '팔로워만 댓글을 달 수 있어요.' : '이 하루한장은 댓글이 꺼져 있어요.'}
+          </p>
+        )}
       </div>
     </>
   );

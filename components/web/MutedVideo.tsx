@@ -11,6 +11,8 @@ type Props = {
   autoPlay?: boolean;
   loop?: boolean;
   playsInline?: boolean;
+  /** Initial mute. Feed passes the saved media preference. */
+  defaultMuted?: boolean;
   'data-testid'?: string;
 };
 
@@ -63,19 +65,21 @@ export function MutedVideo({
   autoPlay = true,
   loop = true,
   playsInline = true,
+  defaultMuted = true,
   'data-testid': testId = 'muted-video',
 }: Props) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [muted, setMuted] = useState(true);
+  const [muted, setMuted] = useState(defaultMuted);
 
   useEffect(() => {
-    setMuted(true);
     const el = videoRef.current;
-    if (el) {
-      el.muted = true;
-      el.defaultMuted = true;
+    if (!el) return;
+    el.muted = defaultMuted;
+    el.defaultMuted = defaultMuted;
+    if (!defaultMuted) {
+      void el.play().catch(() => setMuted(true));
     }
-  }, [src]);
+  }, [src, defaultMuted]);
 
   useEffect(() => {
     const el = videoRef.current;
@@ -95,7 +99,7 @@ export function MutedVideo({
         className={className ?? 'post-img post-video'}
         src={src}
         poster={poster}
-        muted
+        muted={muted}
         autoPlay={autoPlay}
         loop={loop}
         playsInline={playsInline}

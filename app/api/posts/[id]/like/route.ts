@@ -1,7 +1,9 @@
+import { notifyUser } from '@/lib/server/accountSettings';
 import { assertCanEngage } from '@/lib/server/email/verification';
 import { sql } from '@/lib/server/db';
 import { getAccessiblePost } from '@/lib/server/postAccess';
 import { requireUser } from '@/lib/server/session';
+import { canSeeLikeCount } from '@/lib/server/userPrefs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -28,6 +30,14 @@ export async function POST(_request: Request, ctx: Ctx) {
     await sql(`DELETE FROM likes WHERE post_id = $1 AND user_id = $2`, [postId, me.id]);
   } else {
     await sql(`INSERT INTO likes (post_id, user_id) VALUES ($1, $2)`, [postId, me.id]);
+    const name = (me.displayName || me.username || '').trim() || '누군가';
+    await notifyUser({
+      userId: post.author_id,
+      type: 'like',
+      actorId: me.id,
+      postId: post.id,
+      text: `${name}님이 회원님의 하루한장을 좋아해요.`,
+    });
   }
 
   const liked = await sql(
@@ -35,7 +45,12 @@ export async function POST(_request: Request, ctx: Ctx) {
     [postId, me.id],
   );
   const likedByMe = liked.length > 0;
-  const canSeeLikes = !post.hide_like_count || post.author_id === me.id;
+  const canSeeLikes = canSeeLikeCount({
+    viewerId: me.id,
+    authorId: post.author_id,
+    postHides: Boolean(post.hide_like_count),
+    authorHides: Boolean(post.author_hide_like_counts),
+  });
 
   if (!canSeeLikes) {
     return Response.json(

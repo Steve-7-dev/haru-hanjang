@@ -1,3 +1,4 @@
+import { isBlockedEither, notifyUser } from '@/lib/server/accountSettings';
 import { sql } from '@/lib/server/db';
 import { requireUser } from '@/lib/server/session';
 
@@ -27,12 +28,25 @@ export async function POST(request: Request) {
   if (!target.length) {
     return Response.json({ error: '사용자를 찾을 수 없어요.' }, { status: 404 });
   }
+  if (await isBlockedEither(me.id, targetId)) {
+    return Response.json({ error: '차단된 사용자예요.' }, { status: 403 });
+  }
 
-  await sql(
+  const inserted = await sql<{ follower_id: string }>(
     `INSERT INTO follows (follower_id, following_id) VALUES ($1, $2)
-     ON CONFLICT DO NOTHING`,
+     ON CONFLICT DO NOTHING
+     RETURNING follower_id`,
     [me.id, targetId],
   );
+  if (inserted.length) {
+    const name = (me.displayName || me.username || '').trim() || '누군가';
+    await notifyUser({
+      userId: targetId,
+      type: 'follow',
+      actorId: me.id,
+      text: `${name}님이 회원님을 팔로우하기 시작했어요.`,
+    });
+  }
 
   return Response.json({ ok: true, following: true }, { headers: { 'cache-control': 'private, no-store' } });
 }

@@ -211,7 +211,7 @@ export default function ProfilePage() {
         </button>
 
         <div className="profile-actions">
-          <Link href="/settings" className="profile-action-btn lg-card" data-testid="profile-edit">
+          <Link href="/settings?panel=account" className="profile-action-btn lg-card" data-testid="profile-edit">
             프로필 편집
           </Link>
           <button
