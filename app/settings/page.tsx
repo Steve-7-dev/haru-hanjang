@@ -42,10 +42,20 @@ export default function SettingsPage() {
 
   return (
     <>
-      <header className="topbar lg-bar">
-        <Link href="/profile">← 뒤로</Link>
-        <h1>설정</h1>
-        <span />
+      <header className="topbar settings-topbar lg-bar">
+        <Link href="/profile" className="settings-back" aria-label="뒤로" data-testid="settings-back">
+          <svg className="settings-back-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path
+              d="M15 6.25 9.25 12 15 17.75"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.85"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </Link>
+        <h1 data-testid="settings-title">설정</h1>
       </header>
       <div className="page">
         <p className="tagline" style={{ textAlign: 'left' }}>
