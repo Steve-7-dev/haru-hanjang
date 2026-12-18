@@ -69,6 +69,7 @@ export async function POST(request: Request) {
     notify_follows: boolean | null;
     notify_reminder: boolean | null;
     reminder_hour: number | null;
+    avatar_media_id: string | null;
   }>(
     `SELECT id, email, username, display_name, bio, is_private, created_at::text, password_hash,
             COALESCE(auth_provider, 'email') AS auth_provider,
@@ -79,7 +80,8 @@ export async function POST(request: Request) {
             COALESCE(notify_comments, TRUE) AS notify_comments,
             COALESCE(notify_follows, TRUE) AS notify_follows,
             COALESCE(notify_reminder, TRUE) AS notify_reminder,
-            COALESCE(reminder_hour, 21) AS reminder_hour
+            COALESCE(reminder_hour, 21) AS reminder_hour,
+            avatar_media_id
      FROM users WHERE email = $1 LIMIT 1`,
     [email],
   );
@@ -111,6 +113,7 @@ export async function POST(request: Request) {
     createdAt: row.created_at,
     authProvider,
     emailVerified: Boolean(row.email_verified),
+    avatarMediaId: row.avatar_media_id,
     ...prefsFromRow(row),
   };
 

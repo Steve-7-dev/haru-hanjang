@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 
 import { useAuth } from '@/components/web/AuthProvider';
+import { ProfileAvatar } from '@/components/web/ProfileAvatar';
 import { apiGet, apiPostJson } from '@/lib/client/api';
 import { displayHandle } from '@/lib/client/nickname';
 
@@ -13,7 +14,7 @@ type CommentRow = {
   text: string;
   createdAt: string;
   authorId: string;
-  author: { id?: string; username: string; displayName: string; nickname?: string };
+  author: { id?: string; username: string; displayName: string; nickname?: string; avatarUri?: string | null };
 };
 
 export default function CommentsPage() {
@@ -82,14 +83,20 @@ export default function CommentsPage() {
       </header>
       <div className="page">
         {comments.map((c) => (
-          <p key={c.id} className="settings-comment" style={{ margin: '0 0 10px', fontSize: 14 }}>
-            <strong data-testid="comment-author-handle">{displayHandle(c.author)}</strong>{' '}
-            {c.text}
+          <p key={c.id} className="comment-row">
+            <ProfileAvatar
+              name={displayHandle(c.author)}
+              uri={user && c.authorId === user.id ? user.avatarUri || c.author.avatarUri : c.author.avatarUri}
+              size={32}
+            />
+            <span>
+              <strong data-testid="comment-author-handle">{displayHandle(c.author)}</strong> {c.text}
             {user && c.authorId !== user.id ? (
               <button type="button" className="settings-inline-btn" onClick={() => void blockAuthor(c.authorId)}>
                 차단
               </button>
             ) : null}
+            </span>
           </p>
         ))}
         {error ? <p className="auth-error">{error}</p> : null}

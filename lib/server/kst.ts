@@ -55,7 +55,13 @@ export function formatKstMonthDay(dayKey: string): string {
 /** Caption subtitle for lookback: date only, or "11월 24일, caption". */
 export function formatLookbackSubtitle(dayKey: string, caption: string): string {
   const datePart = formatKstMonthDay(dayKey);
-  const line = caption.trim();
+  let line = caption.trim();
+  if (!line) return datePart;
+  const escaped = datePart.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const prefix = new RegExp(`^${escaped}\\s*[,，]?\\s*`);
+  for (let i = 0; i < 4 && prefix.test(line); i += 1) {
+    line = line.replace(prefix, '').trim();
+  }
   return line ? `${datePart}, ${line}` : datePart;
 }
 

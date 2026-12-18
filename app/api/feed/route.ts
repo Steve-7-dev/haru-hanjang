@@ -1,4 +1,5 @@
 import { ensureDailyReminder, notBlockedSql } from '@/lib/server/accountSettings';
+import { avatarUrl } from '@/lib/server/avatar';
 import { sql } from '@/lib/server/db';
 import { formatKstDateTime } from '@/lib/server/kst';
 import { requireUser } from '@/lib/server/session';
@@ -23,6 +24,7 @@ type FeedRow = {
   comments_policy: string;
   username: string;
   display_name: string;
+  avatar_media_id: string | null;
   like_count: string;
   comment_count: string;
   liked_by_me: boolean;
@@ -43,7 +45,7 @@ export async function GET() {
             COALESCE(p.comments_disabled, FALSE) AS comments_disabled,
             COALESCE(u.hide_like_counts, FALSE) AS author_hide_like_counts,
             COALESCE(u.comments_policy, 'everyone') AS comments_policy,
-            u.username, u.display_name,
+            u.username, u.display_name, u.avatar_media_id,
             (SELECT COUNT(*)::text FROM likes l WHERE l.post_id = p.id) AS like_count,
             (SELECT COUNT(*)::text FROM comments c WHERE c.post_id = p.id) AS comment_count,
             EXISTS(SELECT 1 FROM likes l WHERE l.post_id = p.id AND l.user_id = $1) AS liked_by_me,
@@ -94,6 +96,7 @@ export async function GET() {
         username: r.username,
         displayName: r.display_name || r.username,
         nickname: r.display_name || r.username,
+        avatarUri: avatarUrl(r.author_id, r.avatar_media_id),
       },
       ...(seeLikes ? { likeCount: Number(r.like_count) } : {}),
       commentCount: Number(r.comment_count),

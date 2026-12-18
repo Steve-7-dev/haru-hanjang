@@ -1066,6 +1066,72 @@ html[data-theme='light'] .profile-menu-panel button:hover {
   background: linear-gradient(135deg, #f9ce34, #ee2a7b 55%, #6228d7);
 }
 
+.post-author {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.comment-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 14px;
+}
+
+.settings-avatar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 16px;
+}
+
+.settings-avatar-hit {
+  border: none;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  color: inherit;
+}
+
+.settings-avatar-hit:active {
+  transform: scale(0.97);
+}
+
+.settings-avatar-actions {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.settings-avatar-actions button {
+  border: none;
+  background: none;
+  color: var(--primary);
+  font-size: 14px;
+  font-weight: 700;
+  min-height: 44px;
+  padding: 0 4px;
+  cursor: pointer;
+}
+
+.settings-avatar-actions button.danger {
+  color: var(--danger);
+}
+
+.settings-avatar-actions button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.settings-avatar-input {
+  display: none;
+}
+
 .profile-avatar-img,
 .profile-avatar-fallback {
   display: inline-flex;
@@ -1455,6 +1521,87 @@ html[data-theme='light'] .profile-menu-panel button:hover {
   margin-top: 14px;
 }
 
+.lookback-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 18px auto 0;
+  padding: 6px;
+  border-radius: 999px;
+}
+
+.lookback-bar button {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.lookback-bar button svg {
+  width: 22px;
+  height: 22px;
+  display: block;
+}
+
+.lookback-bar button.focal {
+  width: 52px;
+  height: 52px;
+  min-width: 52px;
+  min-height: 52px;
+  background:
+    var(--lg-sheen),
+    var(--lg-bg-pill);
+  box-shadow: var(--lg-shadow-control);
+}
+
+.lookback-bar button.focal svg {
+  width: 20px;
+  height: 20px;
+}
+
+.lookback-bar button.on {
+  box-shadow: inset 0 0 0 1.5px var(--primary);
+}
+
+.lookback-bar button:active {
+  transform: scale(0.94);
+}
+
+.lookback-bar-gap {
+  width: 8px;
+}
+
+.lookback-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.lookback-dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--muted);
+  opacity: 0.45;
+}
+
+.lookback-dots i.on {
+  opacity: 1;
+  background: var(--ink);
+}
+
 .lookback-ctl {
   border: 1px solid var(--lg-border);
   background:
@@ -1489,7 +1636,15 @@ html[data-theme='light'] .profile-menu-panel button:hover {
 }
 
 .lookback-progress {
-  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-number);
 }
 
 .lookback-audio {
@@ -1500,8 +1655,9 @@ html[data-theme='light'] .profile-menu-panel button:hover {
 }
 
 .lookback-audio-note {
-  margin-top: 8px;
-  margin-bottom: 0;
+  margin: 8px 0 0;
+  text-align: center;
+  color: var(--muted);
   font-size: 12px;
 }
 

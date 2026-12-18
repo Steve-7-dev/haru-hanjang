@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 
 import { hashToken, newId, newSessionToken } from './crypto';
 import { sql } from './db';
+import { avatarUrl } from './avatar';
 import { prefsFromRow, type UserPrefs } from './userPrefs';
 
 export const SESSION_COOKIE = 'odos_session';
@@ -17,6 +18,7 @@ type SessionUser = {
   createdAt: string;
   authProvider?: 'email' | 'google' | 'apple';
   emailVerified?: boolean;
+  avatarMediaId?: string | null;
 } & Partial<UserPrefs>;
 
 export async function createSession(userId: string): Promise<string> {
@@ -69,6 +71,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     notify_follows: boolean | null;
     notify_reminder: boolean | null;
     reminder_hour: number | null;
+    avatar_media_id: string | null;
   }>(
     `SELECT u.id, u.email, u.username, u.display_name, u.bio, u.is_private, u.created_at::text,
             COALESCE(u.auth_provider, 'email') AS auth_provider,
@@ -79,7 +82,8 @@ export async function getSessionUser(): Promise<SessionUser | null> {
             COALESCE(u.notify_comments, TRUE) AS notify_comments,
             COALESCE(u.notify_follows, TRUE) AS notify_follows,
             COALESCE(u.notify_reminder, TRUE) AS notify_reminder,
-            COALESCE(u.reminder_hour, 21) AS reminder_hour
+            COALESCE(u.reminder_hour, 21) AS reminder_hour,
+            u.avatar_media_id
      FROM sessions s
      JOIN users u ON u.id = s.user_id
      WHERE s.token_hash = $1 AND s.expires_at > NOW()`,
@@ -99,6 +103,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     createdAt: row.created_at,
     authProvider,
     emailVerified: Boolean(row.email_verified),
+    avatarMediaId: row.avatar_media_id,
     ...prefsFromRow(row),
   };
 }
@@ -133,7 +138,7 @@ export function publicUser(u: SessionUser) {
     bio: u.bio,
     isPrivate: u.isPrivate,
     createdAt: u.createdAt,
-    avatarUri: null as string | null,
+    avatarUri: avatarUrl(u.id, u.avatarMediaId),
     authProvider: authProvider as 'email' | 'google' | 'apple',
     emailVerified: Boolean(u.emailVerified),
     ...prefs,

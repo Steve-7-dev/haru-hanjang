@@ -9,6 +9,7 @@ import { BrandWordmark } from '@/components/web/BrandWordmark';
 import { EmptyState } from '@/components/web/EmptyState';
 import { AppNav } from '@/components/web/IgShell';
 import { PostMedia } from '@/components/web/PostMedia';
+import { ProfileAvatar } from '@/components/web/ProfileAvatar';
 import { StoriesTray, type StoryItem } from '@/components/web/StoriesTray';
 import { apiDelete, apiGet, apiPostJson, type ApiPost } from '@/lib/client/api';
 import { displayHandle } from '@/lib/client/nickname';
@@ -154,8 +155,15 @@ export default function FeedPage() {
           posts.map((p) => (
             <article key={p.id} className="post-card">
               <div className="post-head" style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                <span data-testid="feed-author-handle">
-                  {displayHandle(p.author) || p.authorId}
+                <span className="post-author">
+                  <ProfileAvatar
+                    name={displayHandle(p.author) || p.authorId}
+                    uri={p.authorId === user.id ? user.avatarUri || p.author?.avatarUri : p.author?.avatarUri}
+                    size={32}
+                  />
+                  <span data-testid="feed-author-handle">
+                    {displayHandle(p.author) || p.authorId}
+                  </span>
                 </span>
                 <time
                   dateTime={p.createdAt}

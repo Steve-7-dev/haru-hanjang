@@ -1,4 +1,5 @@
 import { notBlockedSql, notifyUser } from '@/lib/server/accountSettings';
+import { avatarUrl } from '@/lib/server/avatar';
 import { newId } from '@/lib/server/crypto';
 import { sql } from '@/lib/server/db';
 import { assertCanEngage } from '@/lib/server/email/verification';
@@ -42,8 +43,9 @@ export async function GET(_request: Request, ctx: Ctx) {
     created_at: string;
     username: string;
     display_name: string;
+    avatar_media_id: string | null;
   }>(
-    `SELECT c.id, c.author_id, c.body, c.created_at::text, u.username, u.display_name
+    `SELECT c.id, c.author_id, c.body, c.created_at::text, u.username, u.display_name, u.avatar_media_id
      FROM comments c
      JOIN users u ON u.id = c.author_id
      WHERE c.post_id = $1
@@ -67,6 +69,7 @@ export async function GET(_request: Request, ctx: Ctx) {
           username: r.username,
           displayName: r.display_name || r.username,
           nickname: r.display_name || r.username,
+          avatarUri: avatarUrl(r.author_id, r.avatar_media_id),
         },
       })),
     },
@@ -158,6 +161,7 @@ export async function POST(request: Request, ctx: Ctx) {
           username: me.username,
           displayName: me.displayName || me.username,
           nickname: me.displayName || me.username,
+          avatarUri: avatarUrl(me.id, me.avatarMediaId),
         },
       },
     },
@@ -213,6 +217,7 @@ export async function PATCH(request: Request, ctx: Ctx) {
           username: me.username,
           displayName: me.displayName || me.username,
           nickname: me.displayName || me.username,
+          avatarUri: avatarUrl(me.id, me.avatarMediaId),
         },
       },
     },

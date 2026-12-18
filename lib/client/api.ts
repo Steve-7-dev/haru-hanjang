@@ -35,7 +35,13 @@ export type ApiPost = {
   confirmedAt?: string | null;
   confirmed?: boolean;
   createdAtLabel?: string;
-  author?: { id: string; username: string; displayName: string; nickname?: string };
+  author?: {
+    id: string;
+    username: string;
+    displayName: string;
+    nickname?: string;
+    avatarUri?: string | null;
+  };
   likeCount?: number;
   commentCount?: number;
   likedByMe?: boolean;

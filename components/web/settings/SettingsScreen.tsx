@@ -5,11 +5,13 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useAuth } from '@/components/web/AuthProvider';
+import { ProfileAvatar } from '@/components/web/ProfileAvatar';
 import { useTheme } from '@/components/web/ThemeProvider';
 import {
   apiDelete,
   apiGet,
   apiPatchJson,
+  apiPostForm,
   apiPostJson,
   type ApiUser,
   type CommentsPolicy,
@@ -89,6 +91,43 @@ function commentsLabel(policy?: CommentsPolicy) {
   return '모두';
 }
 
+const AVATAR_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+
+async function prepareAvatarFile(file: File): Promise<File> {
+  if (!AVATAR_TYPES.has(file.type)) {
+    throw new Error('JPEG, PNG, WebP, GIF 사진만 올릴 수 있어요.');
+  }
+  if (file.size > 12 * 1024 * 1024) {
+    throw new Error('사진이 너무 커요. 12MB 이하로 골라 주세요.');
+  }
+  if (file.type === 'image/gif') {
+    if (file.size > 4 * 1024 * 1024) throw new Error('GIF는 4MB 이하만 올릴 수 있어요.');
+    return file;
+  }
+  try {
+    const bitmap = await createImageBitmap(file);
+    const maxEdge = 1024;
+    const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      bitmap.close();
+      return file;
+    }
+    ctx.drawImage(bitmap, 0, 0, width, height);
+    bitmap.close();
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.86));
+    if (!blob) return file;
+    return new File([blob], 'avatar.jpg', { type: 'image/jpeg' });
+  } catch {
+    return file;
+  }
+}
+
 function hourLabel(hour: number) {
   if (hour === 0 || hour === 24) return '오전 12시';
   if (hour < 12) return `오전 ${hour}시`;
@@ -131,6 +170,7 @@ export function SettingsScreen() {
   const [blocked, setBlocked] = useState<Person[]>([]);
   const [blockQuery, setBlockQuery] = useState('');
   const [found, setFound] = useState<Person[]>([]);
+  const avatarInputRef = useRef<HTMLInputElement | null>(null);
   const booted = useRef(false);
   if (user && user.id !== profileUserId) {
     setProfileUserId(user.id);
@@ -241,6 +281,39 @@ export function SettingsScreen() {
       setUser(data.user);
     } catch (err) {
       setNote(err instanceof Error ? err.message : '공개 범위를 바꾸지 못했어요.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onAvatarFile(file: File | null) {
+    if (!file) return;
+    setNote('');
+    setBusy(true);
+    try {
+      const prepared = await prepareAvatarFile(file);
+      const form = new FormData();
+      form.append('image', prepared);
+      const data = await apiPostForm<{ user: ApiUser }>('/api/profile/avatar', form);
+      setUser(data.user);
+      setNote('프로필 사진을 바꿨어요.');
+    } catch (err) {
+      setNote(err instanceof Error ? err.message : '사진을 올리지 못했어요.');
+    } finally {
+      setBusy(false);
+      if (avatarInputRef.current) avatarInputRef.current.value = '';
+    }
+  }
+
+  async function removeAvatar() {
+    setNote('');
+    setBusy(true);
+    try {
+      const data = await apiDelete<{ user: ApiUser }>('/api/profile/avatar');
+      setUser(data.user);
+      setNote('프로필 사진을 기본으로 되돌렸어요.');
+    } catch (err) {
+      setNote(err instanceof Error ? err.message : '사진을 지우지 못했어요.');
     } finally {
       setBusy(false);
     }
@@ -434,6 +507,36 @@ export function SettingsScreen() {
 
         {panel === 'account' ? (
           <section className="settings-panel" data-testid="settings-panel-account">
+            <div className="settings-avatar">
+              <button
+                type="button"
+                className="settings-avatar-hit"
+                aria-label="프로필 사진 바꾸기"
+                data-testid="settings-avatar"
+                disabled={busy}
+                onClick={() => avatarInputRef.current?.click()}
+              >
+                <ProfileAvatar name={nickname || user.displayName} uri={user.avatarUri} size={96} />
+              </button>
+              <div className="settings-avatar-actions">
+                <button type="button" disabled={busy} onClick={() => avatarInputRef.current?.click()}>
+                  사진 변경
+                </button>
+                {user.avatarUri ? (
+                  <button type="button" className="danger" disabled={busy} data-testid="settings-avatar-remove" onClick={() => void removeAvatar()}>
+                    기본 이미지
+                  </button>
+                ) : null}
+              </div>
+              <input
+                ref={avatarInputRef}
+                className="settings-avatar-input"
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                data-testid="settings-avatar-input"
+                onChange={(event) => void onAvatarFile(event.target.files?.[0] ?? null)}
+              />
+            </div>
             <p className="settings-lead">이메일과 로그인 방식, 프로필을 여기서 고쳐요.</p>
             <label className="field-label" htmlFor="settings-email">이메일</label>
             <input id="settings-email" className="auth-input" value={user.email} readOnly />
