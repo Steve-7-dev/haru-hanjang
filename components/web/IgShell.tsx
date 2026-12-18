@@ -13,7 +13,7 @@ export function IgAuthShell({
   return (
     <div className="auth-root">
       <div style={{ width: '100%', maxWidth: 350 }}>
-        <div className="auth-card">
+        <div className="auth-card lg lg-card">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             className="brand-mark"
@@ -26,7 +26,7 @@ export function IgAuthShell({
           <BrandWordmark className="wordmark" />
           {children}
         </div>
-        {secondary ? <div className="auth-secondary">{secondary}</div> : null}
+        {secondary ? <div className="auth-secondary lg-card">{secondary}</div> : null}
         <p className="auth-footer" style={{ textAlign: 'center' }}>
           One Day One Shot
         </p>
@@ -95,7 +95,7 @@ function IconProfile() {
 
 export function AppNav({ active }: { active: 'feed' | 'create' | 'explore' | 'profile' }) {
   return (
-    <nav className="nav" data-testid="app-tab-bar" aria-label="하단 탭">
+    <nav className="nav lg lg-dock" data-testid="app-tab-bar" aria-label="하단 탭">
       <Link
         href="/feed"
         className={active === 'feed' ? 'active' : ''}

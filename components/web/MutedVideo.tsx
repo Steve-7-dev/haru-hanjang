@@ -104,7 +104,7 @@ export function MutedVideo({
       />
       <button
         type="button"
-        className="video-mute-toggle"
+        className="video-mute-toggle lg-control lg-scrim"
         aria-label={muted ? '소리 켜기' : '소리 끄기'}
         aria-pressed={muted}
         data-testid={`${testId}-mute-toggle`}

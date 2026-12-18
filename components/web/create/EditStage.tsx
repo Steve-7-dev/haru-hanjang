@@ -186,10 +186,10 @@ export function EditStage({ image, aspect, crop, edit, onEditChange }: Props) {
             >
               <span className="upload-compare-handle" aria-hidden />
             </div>
-            <span className="upload-compare-label left" aria-hidden>
+            <span className="upload-compare-label lg-scrim left" aria-hidden>
               원본
             </span>
-            <span className="upload-compare-label right" aria-hidden>
+            <span className="upload-compare-label lg-scrim right" aria-hidden>
               수정본
             </span>
           </>
@@ -211,7 +211,7 @@ export function EditStage({ image, aspect, crop, edit, onEditChange }: Props) {
       <div className="upload-compare-bar">
         <button
           type="button"
-          className={`upload-chip${compareOn ? ' active' : ''}`}
+          className={`upload-chip lg-chip${compareOn ? ' active' : ''}`}
           aria-pressed={compareOn}
           onClick={toggleCompare}
           data-testid="upload-compare-toggle"
@@ -220,12 +220,12 @@ export function EditStage({ image, aspect, crop, edit, onEditChange }: Props) {
         </button>
       </div>
 
-      <div className="upload-edit-tabs" role="tablist" aria-label="편집">
+      <div className="upload-edit-tabs lg" role="tablist" aria-label="편집">
         <button
           type="button"
           role="tab"
           aria-selected={tab === 'filters'}
-          className={`upload-edit-tab${tab === 'filters' ? ' active' : ''}`}
+          className={`upload-edit-tab lg-chip${tab === 'filters' ? ' active' : ''}`}
           onClick={() => setTab('filters')}
         >
           필터
@@ -234,14 +234,14 @@ export function EditStage({ image, aspect, crop, edit, onEditChange }: Props) {
           type="button"
           role="tab"
           aria-selected={tab === 'adjust'}
-          className={`upload-edit-tab${tab === 'adjust' ? ' active' : ''}`}
+          className={`upload-edit-tab lg-chip${tab === 'adjust' ? ' active' : ''}`}
           onClick={() => setTab('adjust')}
         >
           조정
         </button>
       </div>
 
-      <div className="upload-tools">
+      <div className="upload-tools lg">
         {tab === 'filters' ? (
           <>
             <div className="upload-filter-row" role="list" aria-label="필터">
@@ -295,7 +295,7 @@ export function EditStage({ image, aspect, crop, edit, onEditChange }: Props) {
             <div className="upload-adjust-actions">
               <button
                 type="button"
-                className="upload-chip"
+                className="upload-chip lg-chip"
                 onClick={() => onEditChange({ ...edit, rotate: (edit.rotate + 90) % 360 })}
               >
                 회전 {edit.rotate}°

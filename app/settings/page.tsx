@@ -42,7 +42,7 @@ export default function SettingsPage() {
 
   return (
     <>
-      <header className="topbar settings-topbar">
+      <header className="topbar settings-topbar lg-bar">
         <Link href="/profile" className="settings-back" aria-label="뒤로" data-testid="settings-back">
           <svg className="settings-back-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <path
@@ -67,7 +67,7 @@ export default function SettingsPage() {
             <strong>화면 테마</strong>
             <span>기본은 다크 스튜디오. 라이트도 선택할 수 있어요.</span>
           </div>
-          <div className="theme-toggle" role="group" aria-label="테마 선택">
+          <div className="theme-toggle lg" role="group" aria-label="테마 선택">
             <button
               type="button"
               className={theme === 'dark' ? 'active' : ''}
@@ -105,7 +105,7 @@ export default function SettingsPage() {
             </button>
           </div>
         ) : null}
-        {note ? <p className="tagline" style={{ textAlign: 'left' }}>{note}</p> : null}
+        {note ? <p className="tagline lg-toast">{note}</p> : null}
         <button className="auth-btn outline" type="button" onClick={() => void onLogout()}>
           로그아웃
         </button>
