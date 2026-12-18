@@ -8,6 +8,7 @@ import {
   publicUser,
   sessionCookieOptions,
 } from '@/lib/server/session';
+import { prefsFromRow } from '@/lib/server/userPrefs';
 import { isValidEmail, normalizeEmail } from '@/lib/server/validation';
 
 export const runtime = 'nodejs';
@@ -61,10 +62,26 @@ export async function POST(request: Request) {
     password_hash: string | null;
     auth_provider: string | null;
     email_verified: boolean;
+    comments_policy: string | null;
+    hide_like_counts: boolean | null;
+    notify_likes: boolean | null;
+    notify_comments: boolean | null;
+    notify_follows: boolean | null;
+    notify_reminder: boolean | null;
+    reminder_hour: number | null;
+    avatar_media_id: string | null;
   }>(
     `SELECT id, email, username, display_name, bio, is_private, created_at::text, password_hash,
             COALESCE(auth_provider, 'email') AS auth_provider,
-            COALESCE(email_verified, FALSE) AS email_verified
+            COALESCE(email_verified, FALSE) AS email_verified,
+            COALESCE(comments_policy, 'everyone') AS comments_policy,
+            COALESCE(hide_like_counts, FALSE) AS hide_like_counts,
+            COALESCE(notify_likes, TRUE) AS notify_likes,
+            COALESCE(notify_comments, TRUE) AS notify_comments,
+            COALESCE(notify_follows, TRUE) AS notify_follows,
+            COALESCE(notify_reminder, TRUE) AS notify_reminder,
+            COALESCE(reminder_hour, 21) AS reminder_hour,
+            avatar_media_id
      FROM users WHERE email = $1 LIMIT 1`,
     [email],
   );
@@ -96,6 +113,8 @@ export async function POST(request: Request) {
     createdAt: row.created_at,
     authProvider,
     emailVerified: Boolean(row.email_verified),
+    avatarMediaId: row.avatar_media_id,
+    ...prefsFromRow(row),
   };
 
   return Response.json(

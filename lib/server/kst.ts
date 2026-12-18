@@ -1,5 +1,18 @@
 const KST = 'Asia/Seoul';
 
+/** Hour 0–23 in Asia/Seoul. */
+export function kstHour(date: Date = new Date()): number {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: KST,
+    hour: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(date);
+  const raw = parts.find((p) => p.type === 'hour')?.value ?? '0';
+  const hour = Number(raw);
+  if (!Number.isFinite(hour)) return 0;
+  return hour === 24 ? 0 : hour;
+}
+
 export function kstDayKey(date: Date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: KST,
@@ -42,7 +55,13 @@ export function formatKstMonthDay(dayKey: string): string {
 /** Caption subtitle for lookback: date only, or "11월 24일, caption". */
 export function formatLookbackSubtitle(dayKey: string, caption: string): string {
   const datePart = formatKstMonthDay(dayKey);
-  const line = caption.trim();
+  let line = caption.trim();
+  if (!line) return datePart;
+  const escaped = datePart.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const prefix = new RegExp(`^${escaped}\\s*[,，]?\\s*`);
+  for (let i = 0; i < 4 && prefix.test(line); i += 1) {
+    line = line.replace(prefix, '').trim();
+  }
   return line ? `${datePart}, ${line}` : datePart;
 }
 

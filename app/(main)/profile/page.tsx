@@ -172,7 +172,11 @@ export default function ProfilePage() {
       <div className="page profile-page">
         <div className="profile-header-row" data-testid="profile-header">
           <div className={`profile-avatar-wrap${hasToday ? ' has-today' : ''}`}>
-            <ProfileAvatar name={handle} uri={profile.avatarUri} size={86} />
+            <ProfileAvatar
+              name={handle}
+              uri={user.id === profile.id ? user.avatarUri : profile.avatarUri}
+              size={86}
+            />
           </div>
           <div className="profile-stats" data-testid="profile-stats">
             <div className="profile-stat">
@@ -211,7 +215,7 @@ export default function ProfilePage() {
         </button>
 
         <div className="profile-actions">
-          <Link href="/settings" className="profile-action-btn lg-card" data-testid="profile-edit">
+          <Link href="/settings?panel=account" className="profile-action-btn lg-card" data-testid="profile-edit">
             프로필 편집
           </Link>
           <button

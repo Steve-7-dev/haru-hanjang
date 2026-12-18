@@ -126,52 +126,109 @@ export function LookbackPlayer({ slides }: Props) {
         </div>
       </div>
 
-      <div className="lookback-controls">
-        <button type="button" className="lookback-ctl lg-chip" onClick={() => go(-1)} aria-label="이전">
-          이전
+      <div className="lookback-bar lg" data-testid="lookback-controls">
+        <button type="button" onClick={() => go(-1)} aria-label="이전" data-testid="lookback-prev">
+          <SkipIcon dir="prev" />
         </button>
         <button
           type="button"
-          className="lookback-ctl primary lg-chip"
+          className="focal"
           onClick={() => setPlaying((p) => !p)}
           aria-label={playing ? '일시정지' : '재생'}
           data-testid="lookback-play-toggle"
         >
-          {playing ? '일시정지' : '재생'}
+          {playing ? <PauseIcon /> : <PlayIcon />}
         </button>
-        <button type="button" className="lookback-ctl lg-chip" onClick={() => go(1)} aria-label="다음">
-          다음
+        <button type="button" onClick={() => go(1)} aria-label="다음" data-testid="lookback-next">
+          <SkipIcon dir="next" />
         </button>
-      </div>
-
-      <div className="lookback-audio" data-testid="lookback-bgm">
+        <span className="lookback-bar-gap" aria-hidden />
         <button
           type="button"
-          className={`lookback-ctl lg-chip${musicOn ? ' primary' : ''}`}
-          onClick={() => void toggleMusic()}
-          aria-pressed={musicOn}
+          className={musicOn && !muted ? 'on' : ''}
+          onClick={() => (musicOn ? toggleMute() : void toggleMusic())}
+          aria-pressed={musicOn && !muted}
+          aria-label={!musicOn ? '음악 재생' : muted ? '음소거 해제' : '음소거'}
           data-testid="lookback-bgm-toggle"
         >
-          {musicOn ? '음악 일시정지' : '음악 재생'}
-        </button>
-        <button
-          type="button"
-          className={`lookback-ctl lg-chip${muted ? ' primary' : ''}`}
-          onClick={toggleMute}
-          aria-pressed={muted}
-          data-testid="lookback-bgm-mute"
-        >
-          {muted ? '음소거 해제' : '음소거'}
+          {musicOn && !muted ? <NoteIcon /> : <NoteOffIcon />}
         </button>
         <audio ref={audioRef} src={BGM_SRC} loop preload="none" />
       </div>
-      <p className="tagline lookback-audio-note">
-        {musicHint || '음악은 버튼을 눌러야 재생됩니다. 기본 음량은 낮습니다.'}
-      </p>
-
-      <p className="tagline lookback-progress">
-        {index + 1} / {safeSlides.length}
-      </p>
+      {musicHint ? (
+        <p className="lookback-audio-note" data-testid="lookback-bgm-hint">
+          {musicHint}
+        </p>
+      ) : null}
+      <div className="lookback-progress" data-testid="lookback-progress">
+        {safeSlides.length > 1 && safeSlides.length <= 12 ? (
+          <span className="lookback-dots" aria-hidden>
+            {safeSlides.map((slide, dot) => (
+              <i key={slide.id} className={dot === index ? 'on' : ''} />
+            ))}
+          </span>
+        ) : null}
+        <span>
+          {index + 1} / {safeSlides.length}
+        </span>
+      </div>
     </div>
+  );
+}
+
+function SkipIcon({ dir }: { dir: 'prev' | 'next' }) {
+  const d = dir === 'prev' ? 'M14.5 6.5 9 12l5.5 5.5' : 'M9.5 6.5 15 12l-5.5 5.5';
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden>
+      <path d={d} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function PlayIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden>
+      <path d="M9 7.2v9.6L17 12 9 7.2Z" fill="currentColor" />
+    </svg>
+  );
+}
+
+function PauseIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden>
+      <path d="M8.5 7h2.2v10H8.5V7Zm4.8 0H15.5v10h-2.2V7Z" fill="currentColor" />
+    </svg>
+  );
+}
+
+function NoteIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden>
+      <path
+        d="M9.5 16.5a2.2 2.2 0 1 1-1.6-2.1V7.8l8-1.6v7.2"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="15.2" cy="14.6" r="2.1" fill="none" stroke="currentColor" strokeWidth="1.8" />
+    </svg>
+  );
+}
+
+function NoteOffIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden>
+      <path
+        d="M9.5 16.5a2.2 2.2 0 1 1-1.6-2.1V7.8l8-1.6v4.2"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path d="m5 5 14 14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
   );
 }

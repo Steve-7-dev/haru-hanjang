@@ -1,3 +1,5 @@
+export type CommentsPolicy = 'everyone' | 'followers' | 'off';
+
 export type ApiUser = {
   id: string;
   email: string;
@@ -11,6 +13,13 @@ export type ApiUser = {
   avatarUri: string | null;
   authProvider: 'email' | 'google' | 'apple';
   emailVerified?: boolean;
+  commentsPolicy?: CommentsPolicy;
+  hideLikeCounts?: boolean;
+  notifyLikes?: boolean;
+  notifyComments?: boolean;
+  notifyFollows?: boolean;
+  notifyReminder?: boolean;
+  reminderHour?: number;
 };
 
 export type ApiPost = {
@@ -26,12 +35,21 @@ export type ApiPost = {
   confirmedAt?: string | null;
   confirmed?: boolean;
   createdAtLabel?: string;
-  author?: { id: string; username: string; displayName: string; nickname?: string };
+  author?: {
+    id: string;
+    username: string;
+    displayName: string;
+    nickname?: string;
+    avatarUri?: string | null;
+  };
   likeCount?: number;
   commentCount?: number;
   likedByMe?: boolean;
+  savedByMe?: boolean;
   hideLikeCount?: boolean;
   commentsDisabled?: boolean;
+  canComment?: boolean;
+  commentGateLabel?: string | null;
 };
 
 export type TodayStatus = {
@@ -74,6 +92,16 @@ export async function apiPatchJson<T>(path: string, body: unknown): Promise<T> {
     credentials: 'include',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
+  });
+  return parse<T>(res);
+}
+
+export async function apiDelete<T>(path: string, body?: unknown): Promise<T> {
+  const res = await fetch(path, {
+    method: 'DELETE',
+    credentials: 'include',
+    headers: body ? { 'content-type': 'application/json' } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
   });
   return parse<T>(res);
 }

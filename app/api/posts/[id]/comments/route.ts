@@ -1,9 +1,12 @@
+import { notBlockedSql, notifyUser } from '@/lib/server/accountSettings';
+import { avatarUrl } from '@/lib/server/avatar';
 import { newId } from '@/lib/server/crypto';
 import { sql } from '@/lib/server/db';
 import { assertCanEngage } from '@/lib/server/email/verification';
 import { getAccessiblePost } from '@/lib/server/postAccess';
 import { clientIp, hitRateLimit } from '@/lib/server/rateLimit';
 import { requireUser } from '@/lib/server/session';
+import { commentGate } from '@/lib/server/userPrefs';
 import { clampText, MAX_COMMENT_LEN } from '@/lib/server/validation';
 
 export const runtime = 'nodejs';
@@ -25,6 +28,14 @@ export async function GET(_request: Request, ctx: Ctx) {
     return Response.json({ error: '게시물을 찾을 수 없어요.' }, { status: 404 });
   }
 
+  const gate = commentGate({
+    viewerId: me.id,
+    authorId: post.author_id,
+    commentsDisabled: Boolean(post.comments_disabled),
+    policy: post.comments_policy,
+    viewerFollows: Boolean(post.viewer_follows),
+  });
+
   const rows = await sql<{
     id: string;
     author_id: string;
@@ -32,17 +43,21 @@ export async function GET(_request: Request, ctx: Ctx) {
     created_at: string;
     username: string;
     display_name: string;
+    avatar_media_id: string | null;
   }>(
-    `SELECT c.id, c.author_id, c.body, c.created_at::text, u.username, u.display_name
+    `SELECT c.id, c.author_id, c.body, c.created_at::text, u.username, u.display_name, u.avatar_media_id
      FROM comments c
      JOIN users u ON u.id = c.author_id
      WHERE c.post_id = $1
+       AND ${notBlockedSql('$2', 'c.author_id')}
      ORDER BY c.created_at ASC`,
-    [postId],
+    [postId, me.id],
   );
 
   return Response.json(
     {
+      canComment: gate.canComment,
+      commentGateLabel: gate.label,
       comments: rows.map((r) => ({
         id: r.id,
         postId,
@@ -54,6 +69,7 @@ export async function GET(_request: Request, ctx: Ctx) {
           username: r.username,
           displayName: r.display_name || r.username,
           nickname: r.display_name || r.username,
+          avatarUri: avatarUrl(r.author_id, r.avatar_media_id),
         },
       })),
     },
@@ -90,8 +106,19 @@ export async function POST(request: Request, ctx: Ctx) {
   if (!post) {
     return Response.json({ error: '게시물을 찾을 수 없어요.' }, { status: 404 });
   }
-  if (post.comments_disabled) {
-    return Response.json({ error: '이 게시물은 댓글이 꺼져 있어요.' }, { status: 403 });
+  const gate = commentGate({
+    viewerId: me.id,
+    authorId: post.author_id,
+    commentsDisabled: Boolean(post.comments_disabled),
+    policy: post.comments_policy,
+    viewerFollows: Boolean(post.viewer_follows),
+  });
+  if (!gate.canComment) {
+    const message =
+      gate.label === '팔로워만'
+        ? '팔로워만 댓글을 달 수 있어요.'
+        : '이 하루한장은 댓글이 꺼져 있어요.';
+    return Response.json({ error: message }, { status: 403 });
   }
 
   let body: { text?: string };
@@ -111,6 +138,15 @@ export async function POST(request: Request, ctx: Ctx) {
     `INSERT INTO comments (id, post_id, author_id, body, created_at) VALUES ($1, $2, $3, $4, $5)`,
     [id, postId, me.id, text, createdAt],
   );
+  const name = (me.displayName || me.username || '').trim() || '누군가';
+  const snippet = text.length > 40 ? `${text.slice(0, 40)}…` : text;
+  await notifyUser({
+    userId: post.author_id,
+    type: 'comment',
+    actorId: me.id,
+    postId: post.id,
+    text: `${name}님이 댓글을 남겼어요. ${snippet}`,
+  });
 
   return Response.json(
     {
@@ -125,6 +161,7 @@ export async function POST(request: Request, ctx: Ctx) {
           username: me.username,
           displayName: me.displayName || me.username,
           nickname: me.displayName || me.username,
+          avatarUri: avatarUrl(me.id, me.avatarMediaId),
         },
       },
     },
@@ -180,6 +217,7 @@ export async function PATCH(request: Request, ctx: Ctx) {
           username: me.username,
           displayName: me.displayName || me.username,
           nickname: me.displayName || me.username,
+          avatarUri: avatarUrl(me.id, me.avatarMediaId),
         },
       },
     },

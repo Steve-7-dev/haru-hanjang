@@ -1,5 +1,6 @@
 'use client';
 
+import { useMediaPrefs } from '@/lib/client/mediaPrefs';
 import { isVideoContentType } from '@/lib/client/mediaKind';
 
 import { MutedVideo } from './MutedVideo';
@@ -25,13 +26,16 @@ export function PostMedia({
   forceVideo = false,
   'data-testid': testId,
 }: Props) {
+  const { feedMuted } = useMediaPrefs();
   const asVideo = forceVideo || isVideoContentType(contentType);
 
   if (asVideo) {
     return (
       <MutedVideo
+        key={feedMuted ? 'muted' : 'sound'}
         src={src}
         className={className ?? 'post-img post-video'}
+        defaultMuted={feedMuted}
         data-testid={testId ?? 'post-video'}
       />
     );

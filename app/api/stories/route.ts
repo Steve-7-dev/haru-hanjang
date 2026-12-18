@@ -1,3 +1,5 @@
+import { notBlockedSql } from '@/lib/server/accountSettings';
+import { avatarUrl } from '@/lib/server/avatar';
 import { sql } from '@/lib/server/db';
 import { kstDayKey } from '@/lib/server/kst';
 import { requireUser } from '@/lib/server/session';
@@ -9,6 +11,7 @@ type StoryRow = {
   id: string;
   username: string;
   display_name: string;
+  avatar_media_id: string | null;
   has_today: boolean;
 };
 
@@ -28,7 +31,7 @@ export async function GET() {
   );
 
   const following = await sql<StoryRow>(
-    `SELECT u.id, u.username, u.display_name,
+    `SELECT u.id, u.username, u.display_name, u.avatar_media_id,
             EXISTS(
               SELECT 1 FROM posts p
               WHERE p.author_id = u.id AND p.day_key = $2
@@ -36,6 +39,7 @@ export async function GET() {
      FROM follows f
      JOIN users u ON u.id = f.following_id
      WHERE f.follower_id = $1
+       AND ${notBlockedSql('$1', 'u.id')}
      ORDER BY has_today DESC, u.username ASC`,
     [me.id, dayKey],
   );
@@ -47,7 +51,7 @@ export async function GET() {
       username: me.username,
       displayName: nickname,
       nickname,
-      avatarUri: null as string | null,
+      avatarUri: avatarUrl(me.id, me.avatarMediaId),
       hasTodayPost: Number(selfToday[0]?.c ?? 0) > 0,
       isSelf: true,
     },
@@ -58,7 +62,7 @@ export async function GET() {
         username: row.username,
         displayName: name,
         nickname: name,
-        avatarUri: null as string | null,
+        avatarUri: avatarUrl(row.id, row.avatar_media_id),
         hasTodayPost: Boolean(row.has_today),
         isSelf: false,
       };
