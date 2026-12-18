@@ -48,7 +48,7 @@ export default function ExplorePage() {
 
   return (
     <>
-      <header className="topbar">
+      <header className="topbar lg-bar">
         <h1>탐색</h1>
       </header>
       {error ? (

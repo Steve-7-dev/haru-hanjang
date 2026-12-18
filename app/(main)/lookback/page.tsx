@@ -59,7 +59,7 @@ export default function LookbackPage() {
 
   return (
     <>
-      <header className="topbar">
+      <header className="topbar lg-bar">
         <Link href="/profile" className="lookback-back" aria-label="뒤로">
           ←
         </Link>
@@ -78,7 +78,7 @@ export default function LookbackPage() {
               type="button"
               role="tab"
               aria-selected={period === p.id}
-              className={`lookback-period${period === p.id ? ' active' : ''}`}
+              className={`lookback-period lg-chip${period === p.id ? ' active' : ''}`}
               onClick={() => setPeriod(p.id)}
             >
               {p.label}

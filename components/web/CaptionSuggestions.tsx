@@ -90,7 +90,7 @@ export function CaptionSuggestions({
             <button
               key={line}
               type="button"
-              className={`caption-chip${active ? ' active' : ''}`}
+              className={`caption-chip lg-card${active ? ' active' : ''}`}
               onClick={() => onApply(next)}
             >
               {line}
