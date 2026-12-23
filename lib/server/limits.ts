@@ -12,12 +12,25 @@ export const MAX_TOTAL_IMAGE_BYTES = Math.max(
   MAX_USER_IMAGE_BYTES,
   Number(process.env.MAX_TOTAL_IMAGE_BYTES || 5 * 1024 * 1024 * 1024) || 5 * 1024 * 1024 * 1024,
 );
+/**
+ * Today's-post multipart cap. Per-file product size is still unbounded up to the
+ * user's remaining storage budget; this only stops unbounded request buffering.
+ */
+export const TODAY_UPLOAD_MULTIPART_OVERHEAD = 1024 * 1024;
+const TODAY_UPLOAD_BODY_DEFAULT = MAX_USER_IMAGE_BYTES + TODAY_UPLOAD_MULTIPART_OVERHEAD;
+const todayUploadBodyEnv = Number(process.env.MAX_TODAY_UPLOAD_BODY_BYTES || '');
+export const MAX_TODAY_UPLOAD_BODY_BYTES =
+  Number.isFinite(todayUploadBodyEnv) && todayUploadBodyEnv > 0
+    ? todayUploadBodyEnv
+    : TODAY_UPLOAD_BODY_DEFAULT;
 
 export const ERR_ACCOUNT_CAP = '가입 가능 인원이 가득 찼어요. 잠시 후 다시 시도해 주세요.';
 export const ERR_USER_STORAGE =
   '내 사진 저장 공간이 부족해요. 오래된 사진을 삭제한 뒤 다시 올려 주세요.';
 export const ERR_TOTAL_STORAGE =
   '전체 사진 저장 공간이 가득 찼어요. 잠시 후 다시 시도해 주세요.';
+export const ERR_UPLOAD_TOO_LARGE =
+  '업로드 용량이 너무 커요. 저장 공간 한도 안에서 올려 주세요.';
 
 export async function assertCanRegister(): Promise<string | null> {
   const rows = await sql<{ c: string }>(`SELECT COUNT(*)::text AS c FROM users`);

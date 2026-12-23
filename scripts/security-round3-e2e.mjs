@@ -116,6 +116,23 @@ assert(viewerReg.res.ok, `viewer register ${viewerReg.res.status}`);
 const viewerCookie = viewerReg.cookie;
 
 // Unconfirmed today posts stay private to the author.
+const followAuthor = await req('/api/follows', {
+  method: 'POST',
+  body: { userId: authorReg.json.user?.id },
+  cookie: viewerCookie,
+});
+assert(followAuthor.res.ok, `follow author ${followAuthor.res.status} ${JSON.stringify(followAuthor.json)}`);
+const storiesBeforeConfirm = await req('/api/stories', { cookie: viewerCookie });
+assert(storiesBeforeConfirm.res.ok, `stories pre-confirm ${storiesBeforeConfirm.res.status}`);
+const authorStoryDraft = (storiesBeforeConfirm.json.stories || []).find(
+  (s) => s.userId === authorReg.json.user?.id,
+);
+assert(authorStoryDraft, 'followed author appears in stories');
+assert(
+  authorStoryDraft.hasTodayPost === false,
+  'stories must not reveal unconfirmed today post',
+);
+
 const feedBeforeConfirm = await req('/api/feed', { cookie: viewerCookie });
 assert(feedBeforeConfirm.res.ok, `feed pre-confirm ${feedBeforeConfirm.res.status}`);
 assert(
@@ -157,6 +174,13 @@ const confirm = await req('/api/posts/today/confirm', {
   cookie: authorCookie,
 });
 assert(confirm.res.ok, `confirm ${confirm.res.status} ${JSON.stringify(confirm.json)}`);
+
+const storiesAfterConfirm = await req('/api/stories', { cookie: viewerCookie });
+assert(storiesAfterConfirm.res.ok, `stories post-confirm ${storiesAfterConfirm.res.status}`);
+const authorStoryLive = (storiesAfterConfirm.json.stories || []).find(
+  (s) => s.userId === authorReg.json.user?.id,
+);
+assert(authorStoryLive?.hasTodayPost === true, 'stories show confirmed today post');
 
 const feed = await req('/api/feed', { cookie: viewerCookie });
 assert(feed.res.ok, `feed ${feed.res.status}`);
