@@ -59,6 +59,7 @@ assert(constantsFonts.includes('GrandHotel'), 'GrandHotel script family');
 
 assert(storiesApi.includes('follows'), 'stories joins follows');
 assert(storiesApi.includes('isSelf'), 'stories marks self');
+assert(storiesApi.includes('confirmed_at IS NOT NULL'), 'stories count confirmed posts only');
 assert(migration.includes('CREATE TABLE IF NOT EXISTS follows'), 'follows migration');
 
 console.log('profile-stories-static PASS');

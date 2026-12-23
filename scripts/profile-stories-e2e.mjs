@@ -112,13 +112,28 @@ console.log('api: follow friend → tray includes friend, not stranger');
   results.push('stories follow filter PASS');
 }
 
-console.log('api: friend posts today → ring flag');
+console.log('api: friend unconfirmed upload stays hidden on stories');
 {
   const form = new FormData();
   form.append('caption', 'friend today');
   form.append('image', new Blob([tinyPng()], { type: 'image/png' }), 'shot.png');
   const up = await req('/api/posts/today', { method: 'POST', form, cookie: friend.cookie });
   assert(up.res.ok, `friend upload ${up.res.status}`);
+
+  const stories = await req('/api/stories', { cookie: self.cookie });
+  const friendStory = stories.json.stories.find((s) => s.userId === friend.userId);
+  assert(friendStory?.hasTodayPost === false, 'unconfirmed friend must not light stories');
+  results.push('stories hide unconfirmed PASS');
+}
+
+console.log('api: friend confirms today → ring flag');
+{
+  const confirm = await req('/api/posts/today/confirm', {
+    method: 'POST',
+    body: {},
+    cookie: friend.cookie,
+  });
+  assert(confirm.res.ok, `friend confirm ${confirm.res.status} ${JSON.stringify(confirm.json)}`);
 
   const stories = await req('/api/stories', { cookie: self.cookie });
   const friendStory = stories.json.stories.find((s) => s.userId === friend.userId);

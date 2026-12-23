@@ -26,7 +26,8 @@ export async function GET() {
   const dayKey = kstDayKey();
 
   const selfToday = await sql<{ c: string }>(
-    `SELECT COUNT(*)::text AS c FROM posts WHERE author_id = $1 AND day_key = $2`,
+    `SELECT COUNT(*)::text AS c FROM posts
+     WHERE author_id = $1 AND day_key = $2 AND confirmed_at IS NOT NULL`,
     [me.id, dayKey],
   );
 
@@ -34,7 +35,7 @@ export async function GET() {
     `SELECT u.id, u.username, u.display_name, u.avatar_media_id,
             EXISTS(
               SELECT 1 FROM posts p
-              WHERE p.author_id = u.id AND p.day_key = $2
+              WHERE p.author_id = u.id AND p.day_key = $2 AND p.confirmed_at IS NOT NULL
             ) AS has_today
      FROM follows f
      JOIN users u ON u.id = f.following_id

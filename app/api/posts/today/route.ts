@@ -3,8 +3,16 @@ import { sql } from '@/lib/server/db';
 import { assertCanPost } from '@/lib/server/email/verification';
 import { ALLOWED_MEDIA_TYPES, detectMediaMime } from '@/lib/server/imageBytes';
 import { kstDayKey } from '@/lib/server/kst';
-import { assertCanStoreImage } from '@/lib/server/limits';
+import {
+  assertCanStoreImage,
+  ERR_UPLOAD_TOO_LARGE,
+  MAX_TODAY_UPLOAD_BODY_BYTES,
+} from '@/lib/server/limits';
 import { clientIp, hitRateLimit } from '@/lib/server/rateLimit';
+import {
+  formDataFromLimitedBody,
+  RequestBodyTooLargeError,
+} from '@/lib/server/readBody';
 import { requireUser } from '@/lib/server/session';
 import { getTodayLock, getTodayPost, mapTodayPost } from '@/lib/server/today';
 import { clampText, MAX_CAPTION_LEN } from '@/lib/server/validation';
@@ -75,8 +83,12 @@ export async function POST(request: Request) {
 
   let form: FormData;
   try {
-    form = await request.formData();
-  } catch {
+    // Stream with a hard cap so a huge body cannot fill process memory.
+    form = await formDataFromLimitedBody(request, MAX_TODAY_UPLOAD_BODY_BYTES);
+  } catch (err) {
+    if (err instanceof RequestBodyTooLargeError) {
+      return Response.json({ error: ERR_UPLOAD_TOO_LARGE }, { status: 413 });
+    }
     return Response.json({ error: '잘못된 요청이에요.' }, { status: 400 });
   }
 
@@ -120,6 +132,9 @@ export async function POST(request: Request) {
   // Client File.size / Content-Type are untrusted; check the buffered bytes.
   if (bytes.length <= 0) {
     return Response.json({ error: '사진을 선택해 주세요.' }, { status: 400 });
+  }
+  if (bytes.length > MAX_TODAY_UPLOAD_BODY_BYTES) {
+    return Response.json({ error: ERR_UPLOAD_TOO_LARGE }, { status: 413 });
   }
   const contentType = detectMediaMime(bytes);
   if (!contentType || !ALLOWED_MEDIA_TYPES.has(contentType)) {
