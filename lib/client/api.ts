@@ -50,6 +50,7 @@ export type ApiPost = {
   commentsDisabled?: boolean;
   canComment?: boolean;
   commentGateLabel?: string | null;
+  locked?: boolean;
 };
 
 export type TodayStatus = {

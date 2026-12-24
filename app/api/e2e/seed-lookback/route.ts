@@ -26,13 +26,18 @@ export async function POST(request: Request) {
   const me = await requireUser();
   if (me instanceof Response) return me;
 
-  let body: { days?: number } = {};
+  let body: { days?: number; confirm?: boolean; extraDayKeys?: string[]; includeToday?: boolean } = {};
   try {
     body = await request.json();
   } catch {
     body = {};
   }
-  const days = Math.min(Math.max(Number(body.days) || 3, 1), 7);
+  const days = Math.min(Math.max(Number(body.days) || 3, 1), 40);
+  const confirm = body.confirm !== false;
+  const extraDayKeys = Array.isArray(body.extraDayKeys)
+    ? body.extraDayKeys.filter((k) => typeof k === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(k)).slice(0, 12)
+    : [];
+  const includeToday = body.includeToday !== false;
 
   const today = kstDayKey();
   const [y, m, d] = today.split('-').map(Number);
@@ -55,13 +60,23 @@ export async function POST(request: Request) {
   ];
 
   const created: string[] = [];
+  const dayKeys: string[] = [];
   for (let i = days - 1; i >= 0; i -= 1) {
     const day = new Date(base);
     day.setUTCDate(base.getUTCDate() - i);
     const dayKey = `${day.getUTCFullYear()}-${String(day.getUTCMonth() + 1).padStart(2, '0')}-${String(day.getUTCDate()).padStart(2, '0')}`;
+    if (!includeToday && dayKey === today) continue;
+    dayKeys.push(dayKey);
+  }
+  for (const extra of extraDayKeys) {
+    if (!dayKeys.includes(extra)) dayKeys.push(extra);
+  }
+
+  for (let i = 0; i < dayKeys.length; i += 1) {
+    const dayKey = dayKeys[i];
     const mediaId = newId('m');
     const postId = newId('p');
-    const caption = captions[(days - 1 - i) % captions.length] ?? '';
+    const caption = captions[i % captions.length] ?? '';
     const now = new Date().toISOString();
 
     await sql(`DELETE FROM posts WHERE author_id = $1 AND day_key = $2`, [me.id, dayKey]);
@@ -70,10 +85,18 @@ export async function POST(request: Request) {
       [mediaId, me.id, 'image/png', png],
     );
     await sql(
-      `INSERT INTO posts (id, author_id, day_key, media_id, caption, created_at, updated_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-      [postId, me.id, dayKey, mediaId, caption, now, now],
+      `INSERT INTO posts (id, author_id, day_key, media_id, caption, created_at, updated_at, confirmed_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [postId, me.id, dayKey, mediaId, caption, now, now, confirm ? now : null],
     );
+    if (confirm) {
+      await sql(
+        `INSERT INTO daily_shot_locks (user_id, day_key, confirmed_at)
+         VALUES ($1, $2, $3)
+         ON CONFLICT (user_id, day_key) DO NOTHING`,
+        [me.id, dayKey, now],
+      );
+    }
     created.push(dayKey);
   }
 

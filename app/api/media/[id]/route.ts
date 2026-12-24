@@ -1,6 +1,8 @@
 import { isBlockedEither } from '@/lib/server/accountSettings';
 import { sql } from '@/lib/server/db';
+import { kstDayKey } from '@/lib/server/kst';
 import { getSessionUser } from '@/lib/server/session';
+import { viewerHasConfirmedToday } from '@/lib/server/today';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -20,12 +22,18 @@ export async function GET(_request: Request, ctx: Ctx) {
     owner_id: string;
     is_private: boolean;
     is_published: boolean;
+    post_day_key: string | null;
   }>(
     `SELECT m.content_type, m.bytes, m.owner_id, u.is_private,
             EXISTS(
               SELECT 1 FROM posts p
               WHERE p.media_id = m.id AND p.confirmed_at IS NOT NULL
-            ) AS is_published
+            ) AS is_published,
+            (
+              SELECT p.day_key FROM posts p
+              WHERE p.media_id = m.id
+              LIMIT 1
+            ) AS post_day_key
      FROM media m
      JOIN users u ON u.id = m.owner_id
      WHERE m.id = $1 LIMIT 1`,
@@ -45,6 +53,13 @@ export async function GET(_request: Request, ctx: Ctx) {
   // Draft/unconfirmed (and orphan) media is author-only; published media follows account privacy.
   if (!isOwner && (!isPublished || isPrivate)) {
     return Response.json({ error: '권한이 없어요.' }, { status: 403 });
+  }
+  // Today's shots of others stay closed until the viewer locks their own today shot.
+  if (!isOwner && isPublished && row.post_day_key === kstDayKey()) {
+    const unlocked = await viewerHasConfirmedToday(me.id);
+    if (!unlocked) {
+      return Response.json({ error: '권한이 없어요.' }, { status: 403 });
+    }
   }
 
   const buf = Buffer.isBuffer(row.bytes) ? row.bytes : Buffer.from(row.bytes);

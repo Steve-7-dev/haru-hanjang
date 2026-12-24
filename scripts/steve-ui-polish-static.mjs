@@ -18,8 +18,10 @@ const css = fs.readFileSync(path.join(root, 'styles/globals.css'), 'utf8');
 const upload = fs.readFileSync(path.join(root, 'components/web/create/UploadComposer.tsx'), 'utf8');
 
 assert(profile.includes('Memories'), 'profile Memories');
-assert(profile.includes('profile-grid-lock'), 'profile lock badge markup');
-assert(profile.includes('🔒'), 'lock emoji on grid');
+assert(profile.includes('ProfileArchive'), 'profile calendar archive');
+const calendar = fs.readFileSync(path.join(root, 'components/web/DayCalendar.tsx'), 'utf8');
+assert(calendar.includes('profile-grid-lock'), 'profile lock badge markup');
+assert(calendar.includes('🔒'), 'lock emoji on calendar');
 assert(!profile.includes('확정됨'), 'profile has no 확정됨');
 
 assert(feed.includes('≡'), 'feed hamburger');

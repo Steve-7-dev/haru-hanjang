@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useAuth } from '@/components/web/AuthProvider';
 import { CaptionSuggestions } from '@/components/web/CaptionSuggestions';
+import { ConfirmReveal } from '@/components/web/ConfirmReveal';
 import { CropStage } from '@/components/web/create/CropStage';
 import { EditStage } from '@/components/web/create/EditStage';
 import { PostMedia } from '@/components/web/PostMedia';
@@ -90,6 +91,7 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [revealOpen, setRevealOpen] = useState(false);
   const [shareConfirmOpen, setShareConfirmOpen] = useState(false);
   const [exitOpen, setExitOpen] = useState(false);
   const shareConfirmRef = useRef<HTMLDivElement | null>(null);
@@ -379,6 +381,7 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
     setConfirmOpen(false);
     try {
       await apiPostJson('/api/posts/today/confirm', {});
+      setRevealOpen(true);
       await refreshStatus();
     } catch (e) {
       setError(e instanceof Error ? e.message : '확정에 실패했어요.');
@@ -877,6 +880,13 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
             </button>
           </div>
         </div>
+      ) : null}
+
+      {revealOpen ? (
+        <ConfirmReveal
+          imageUri={status.post?.imageUri ?? imageSrc}
+          onDone={() => setRevealOpen(false)}
+        />
       ) : null}
 
       {confirmOpen ? (
