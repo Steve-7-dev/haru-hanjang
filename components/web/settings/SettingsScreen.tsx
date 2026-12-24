@@ -147,6 +147,7 @@ export function SettingsScreen() {
   const router = useRouter();
   const params = useSearchParams();
   const initialPanel = params.get('panel');
+  const fromProfile = params.get('from') === 'profile';
   const [panel, setPanel] = useState<Panel | null>(
     initialPanel && initialPanel in PANEL_TITLE ? (initialPanel as Panel) : null,
   );
@@ -462,6 +463,18 @@ export function SettingsScreen() {
       return;
     }
     if (panel) {
+      if (fromProfile && panel === 'account') {
+        let returnToProfile = false;
+        try {
+          returnToProfile = sessionStorage.getItem('haru.settingsReturn') === '/profile';
+          sessionStorage.removeItem('haru.settingsReturn');
+        } catch {
+          /* ignore */
+        }
+        if (returnToProfile) router.back();
+        else router.replace('/profile');
+        return;
+      }
       setPanel(null);
       setNote('');
       return;
