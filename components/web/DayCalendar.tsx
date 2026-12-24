@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 
-import { PostMedia } from '@/components/web/PostMedia';
 import {
   daysInMonth,
   monthLabel,
@@ -84,35 +83,38 @@ export function DayCalendar({
             return <div key={`empty-${idx}`} className="day-calendar-cell is-pad" />;
           }
           const post = byDay.get(cell.dayKey) ?? null;
+          const confirmedPost = post?.confirmed ? post : null;
           const isToday = cell.dayKey === todayDayKey;
           const isFuture = cell.dayKey > todayDayKey;
           const className = [
             'day-calendar-cell',
-            post ? 'has-shot' : 'is-empty',
+            confirmedPost ? 'has-shot' : 'is-empty',
             isToday ? 'is-today' : '',
             isFuture ? 'is-future' : '',
           ]
             .filter(Boolean)
             .join(' ');
 
-          if (post) {
+          if (confirmedPost) {
             return (
               <Link
                 key={cell.dayKey}
-                href={`/comments/${post.id}`}
+                href={`/comments/${confirmedPost.id}`}
                 className={className}
                 aria-label={`${cell.dayKey} 하루한장`}
                 data-testid="calendar-day-shot"
                 data-day={cell.dayKey}
-                data-confirmed={post.confirmed ? '1' : '0'}
+                data-confirmed="1"
               >
-                <PostMedia src={post.imageUri} contentType={post.contentType} className="day-calendar-media" />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  className="day-calendar-media"
+                  src={confirmedPost.imageUri}
+                  alt=""
+                  data-testid="calendar-day-thumb"
+                />
+                <span className="day-calendar-scrim" aria-hidden />
                 <span className="day-calendar-num">{cell.dayNum}</span>
-                {post.confirmed ? (
-                  <span className="profile-grid-lock lg-scrim" aria-hidden data-testid="profile-grid-lock">
-                    🔒
-                  </span>
-                ) : null}
               </Link>
             );
           }

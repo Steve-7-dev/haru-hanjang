@@ -1,6 +1,7 @@
 import { newId } from '@/lib/server/crypto';
 import { sql } from '@/lib/server/db';
 import { kstDayKey } from '@/lib/server/kst';
+import { makeSeedScenePng } from '@/lib/server/seedImage';
 import { requireUser } from '@/lib/server/session';
 
 export const runtime = 'nodejs';
@@ -43,12 +44,6 @@ export async function POST(request: Request) {
   const [y, m, d] = today.split('-').map(Number);
   const base = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
 
-  // 1x1 PNG
-  const png = Buffer.from(
-    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
-    'base64',
-  );
-
   const captions = [
     '오늘은 회의만 세 번 했다',
     '점심은 김밥으로 버텼다',
@@ -78,6 +73,7 @@ export async function POST(request: Request) {
     const postId = newId('p');
     const caption = captions[i % captions.length] ?? '';
     const now = new Date().toISOString();
+    const png = makeSeedScenePng(i);
 
     await sql(`DELETE FROM posts WHERE author_id = $1 AND day_key = $2`, [me.id, dayKey]);
     await sql(

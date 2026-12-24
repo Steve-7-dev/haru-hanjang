@@ -3606,6 +3606,11 @@ button.lookback-back {
   opacity: 0.38;
 }
 
+.day-calendar-cell.has-shot {
+  background: var(--media-fallback);
+  border-color: transparent;
+}
+
 .day-calendar-media,
 .day-calendar-cell img,
 .day-calendar-cell .post-media-frame,
@@ -3614,6 +3619,17 @@ button.lookback-back {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center;
+  border-radius: inherit;
+}
+
+.day-calendar-scrim {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 42%;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.55));
 }
 
 .day-calendar-num {
@@ -3624,7 +3640,9 @@ button.lookback-back {
   font-size: 10px;
   font-weight: 700;
   color: #fff;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.85),
+    0 0 6px rgba(0, 0, 0, 0.45);
 }
 
 .day-calendar-cell.is-empty .day-calendar-num {
