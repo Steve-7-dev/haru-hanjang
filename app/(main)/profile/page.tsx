@@ -215,7 +215,18 @@ export default function ProfilePage() {
         </button>
 
         <div className="profile-actions">
-          <Link href="/settings?panel=account" className="profile-action-btn lg-card" data-testid="profile-edit">
+          <Link
+            href="/settings?panel=account&from=profile"
+            className="profile-action-btn lg-card"
+            data-testid="profile-edit"
+            onClick={() => {
+              try {
+                sessionStorage.setItem('haru.settingsReturn', '/profile');
+              } catch {
+                /* ignore */
+              }
+            }}
+          >
             프로필 편집
           </Link>
           <button
