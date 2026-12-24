@@ -20,7 +20,7 @@ export default function ExplorePage() {
 
   const load = useCallback(async () => {
     try {
-      const data = await apiGet<{ posts: ApiPost[] }>('/api/feed');
+      const data = await apiGet<{ posts: ApiPost[] }>('/api/explore');
       setPosts(data.posts);
     } catch (err) {
       setError(err instanceof Error ? err.message : '탐색을 불러오지 못했어요.');
@@ -72,7 +72,7 @@ export default function ExplorePage() {
         <div className="page">
           <div className="grid" data-testid="explore-grid">
             {posts.map((p) => (
-              <Link key={p.id} href="/feed" aria-label={`${p.author?.username ?? '게시물'} 보기`}>
+              <Link key={p.id} href={`/comments/${p.id}`} aria-label={`${p.author?.username ?? '게시물'} 보기`}>
                 <PostMedia src={p.imageUri} contentType={p.contentType} className="post-img" />
               </Link>
             ))}

@@ -3513,3 +3513,392 @@ button.lookback-back {
   align-items: baseline;
   gap: 4px;
 }
+
+.profile-follow-quiet {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.profile-archive {
+  margin-top: 4px;
+}
+
+.profile-archive-tabs {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.day-calendar-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.day-calendar-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.day-calendar-nav-btn {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--lg-border);
+  border-radius: 10px;
+  background: var(--lg-bg-card);
+  color: var(--ink);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.day-calendar-nav-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.day-calendar-weekdays,
+.day-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.day-calendar-weekdays {
+  margin-bottom: 6px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.day-calendar-cell {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--bg-elevated);
+  border: 1px solid var(--hairline);
+  color: inherit;
+}
+
+.day-calendar-cell.is-pad {
+  background: transparent;
+  border-color: transparent;
+}
+
+.day-calendar-cell.is-empty {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent),
+    var(--bg-elevated);
+}
+
+.day-calendar-cell.is-today {
+  border-color: var(--primary);
+  box-shadow: inset 0 0 0 1px rgba(142, 180, 216, 0.35);
+}
+
+.day-calendar-cell.is-future {
+  opacity: 0.38;
+}
+
+.day-calendar-cell.has-shot {
+  background: var(--media-fallback);
+  border-color: transparent;
+}
+
+.day-calendar-media,
+.day-calendar-cell img,
+.day-calendar-cell .post-media-frame,
+.day-calendar-cell .post-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  border-radius: inherit;
+}
+
+.day-calendar-scrim {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 42%;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.55));
+}
+
+.day-calendar-num {
+  position: absolute;
+  right: 4px;
+  bottom: 3px;
+  z-index: 2;
+  font-size: 10px;
+  font-weight: 700;
+  color: #fff;
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.85),
+    0 0 6px rgba(0, 0, 0, 0.45);
+}
+
+.day-calendar-cell.is-empty .day-calendar-num {
+  color: var(--muted);
+  text-shadow: none;
+}
+
+.year-grass-months {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.year-grass-month {
+  display: block;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--lg-border);
+  border-radius: 12px;
+  background:
+    var(--lg-sheen),
+    var(--lg-bg-card);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.year-grass-month-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.year-grass-mini {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.year-grass-dot {
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.year-grass-dot.is-pad {
+  background: transparent;
+}
+
+.year-grass-dot.has-shot {
+  background: var(--primary);
+  box-shadow: 0 0 0 1px rgba(142, 180, 216, 0.35);
+}
+
+.year-grass-dot.is-today {
+  outline: 1px solid #fff;
+}
+
+.year-grass-dot.is-future {
+  opacity: 0.3;
+}
+
+.today-lock,
+.today-end {
+  margin: 12px 14px;
+  padding: 18px 16px;
+  border-radius: 16px;
+}
+
+.today-lock-kicker,
+.onthisday-kicker {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.today-lock-title,
+.today-end h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+
+.today-lock-copy,
+.today-end p {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.today-lock-cta {
+  display: inline-flex;
+  text-decoration: none;
+}
+
+.today-lock-blur {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: #15151a;
+}
+
+.today-lock-blur-fill {
+  position: absolute;
+  inset: -12%;
+  background:
+    radial-gradient(circle at 30% 20%, rgba(142, 180, 216, 0.35), transparent 42%),
+    radial-gradient(circle at 80% 70%, rgba(224, 122, 134, 0.22), transparent 40%),
+    linear-gradient(160deg, #2a2a32, #121216);
+  filter: blur(18px);
+}
+
+.today-lock-blur span {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.post-card.is-locked {
+  opacity: 0.92;
+}
+
+.onthisday-card,
+.month-recap {
+  margin: 0 0 14px;
+  padding: 14px;
+  border-radius: 16px;
+}
+
+.onthisday-body {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  gap: 12px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.onthisday-photo {
+  width: 92px;
+  height: 92px;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+.onthisday-body p,
+.onthisday-note {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.month-collage {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+.month-collage-tile {
+  display: block;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--media-fallback);
+}
+
+.month-collage-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.confirm-reveal {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background: rgba(6, 6, 8, 0.94);
+  padding: 24px;
+}
+
+.confirm-reveal-film {
+  position: relative;
+  width: min(78vw, 320px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #1a120c;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+}
+
+.confirm-reveal-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: sepia(0.7) contrast(0.7) brightness(1.25);
+  animation: confirmDevelop 1.15s ease forwards;
+}
+
+.confirm-reveal-photo.is-fallback {
+  background: #3a2a22;
+}
+
+.confirm-reveal-wash {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(255, 236, 210, 0.35), transparent 55%);
+  animation: confirmWash 1.15s ease forwards;
+  pointer-events: none;
+}
+
+.confirm-reveal-stamp {
+  position: absolute;
+  right: 14px;
+  bottom: 16px;
+  padding: 8px 10px;
+  border: 2px solid rgba(224, 122, 134, 0.9);
+  color: rgba(224, 122, 134, 0.95);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  transform: rotate(-12deg) scale(1.4);
+  opacity: 0;
+  animation: confirmStamp 0.45s 0.7s ease forwards;
+}
+
+.confirm-reveal-copy {
+  margin: 0;
+  color: #f2f2f4;
+  font-size: 14px;
+}
+
+@keyframes confirmDevelop {
+  to {
+    filter: none;
+  }
+}
+
+@keyframes confirmWash {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes confirmStamp {
+  to {
+    opacity: 1;
+    transform: rotate(-12deg) scale(1);
+  }
+}

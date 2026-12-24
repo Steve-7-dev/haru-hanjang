@@ -1,3 +1,4 @@
+import { loadConsistencyStats } from '@/lib/server/consistency';
 import { sql } from '@/lib/server/db';
 import { formatKstDateTime, formatKstDayHeader, kstDayKey } from '@/lib/server/kst';
 import { publicUser, requireUser } from '@/lib/server/session';
@@ -72,6 +73,7 @@ export async function GET(request: Request) {
     `SELECT COUNT(*)::text AS c FROM follows WHERE follower_id = $1`,
     [me.id],
   );
+  const consistency = await loadConsistencyStats(me.id, { confirmedOnly: false });
 
   return Response.json(
     {
@@ -79,6 +81,8 @@ export async function GET(request: Request) {
       todayDayKey: dayKey,
       hasTodayPost: Number(todayRows[0]?.c ?? 0) > 0,
       totalCount: Number(countRows[0]?.c ?? 0),
+      streakDays: consistency.streakDays,
+      yearCount: consistency.yearCount,
       followerCount: Number(followerRows[0]?.c ?? 0),
       followingCount: Number(followingRows[0]?.c ?? 0),
       nextCursor,

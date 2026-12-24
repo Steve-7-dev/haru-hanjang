@@ -44,7 +44,8 @@ assert.match(composer, /video\/mp4/);
 assert.match(composer, /isVideoFile/);
 
 const feedApi = readFileSync(join(root, 'app/api/feed/route.ts'), 'utf8');
-assert.match(feedApi, /contentType: r\.content_type/);
+const feedPosts = readFileSync(join(root, 'lib/server/feedPosts.ts'), 'utf8');
+assert.match(feedPosts, /contentType: r\.content_type/);
 assert.match(feedApi, /JOIN media m ON m\.id = p\.media_id/);
 
 const todayApi = readFileSync(join(root, 'app/api/posts/today/route.ts'), 'utf8');

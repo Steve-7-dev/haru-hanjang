@@ -29,10 +29,11 @@ assert(profile.includes('BrandWordmark'), 'Memories uses BrandWordmark');
 assert(profile.includes('memories-wordmark'), 'Memories sizing class');
 assert(profile.includes('프로필 편집'), 'edit button');
 assert(profile.includes('프로필 공유'), 'share button');
-assert(profile.includes('게시물'), 'posts counter');
-assert(profile.includes('팔로워'), 'followers counter');
-assert(profile.includes('팔로잉'), 'following counter');
-assert(profile.includes('profile-grid'), 'media grid');
+assert(profile.includes('연속'), 'streak counter');
+assert(profile.includes('올해'), 'year counter');
+assert(profile.includes('팔로워'), 'followers remain visible');
+assert(profile.includes('팔로잉'), 'following remain visible');
+assert(profile.includes('ProfileArchive'), 'calendar archive');
 assert(!/사람\s*찾기|Find people|Suggested/i.test(profile), 'no find-people section');
 
 assert(feed.includes('StoriesTray'), 'feed mounts StoriesTray');

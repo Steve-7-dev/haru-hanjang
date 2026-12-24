@@ -5,15 +5,12 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useAuth } from '@/components/web/AuthProvider';
-import { EmptyState } from '@/components/web/EmptyState';
 import { BrandWordmark } from '@/components/web/BrandWordmark';
 import { AppNav } from '@/components/web/IgShell';
-import { PostMedia } from '@/components/web/PostMedia';
+import { ProfileArchive } from '@/components/web/ProfileArchive';
 import { ProfileAvatar } from '@/components/web/ProfileAvatar';
-import { apiGet, type ApiPost, type ApiUser } from '@/lib/client/api';
+import { apiGet, type ApiUser } from '@/lib/client/api';
 import { displayHandle } from '@/lib/client/nickname';
-
-type ProfilePost = ApiPost & { dayLabel?: string };
 
 function formatCount(n: number): string {
   if (!Number.isFinite(n) || n < 0) return '0';
@@ -26,38 +23,37 @@ export default function ProfilePage() {
   const { user, loading, logout } = useAuth();
   const router = useRouter();
   const [profile, setProfile] = useState<ApiUser | null>(null);
-  const [posts, setPosts] = useState<ProfilePost[]>([]);
   const [hasToday, setHasToday] = useState(false);
+  const [streakDays, setStreakDays] = useState(0);
+  const [yearCount, setYearCount] = useState(0);
   const [totalCount, setTotalCount] = useState(0);
   const [followerCount, setFollowerCount] = useState(0);
   const [followingCount, setFollowingCount] = useState(0);
-  const [nextCursor, setNextCursor] = useState<string | null>(null);
-  const [loadingMore, setLoadingMore] = useState(false);
+  const [todayDayKey, setTodayDayKey] = useState('');
   const [error, setError] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
   const [shareNote, setShareNote] = useState('');
-  const sentinelRef = useRef<HTMLDivElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
-  const loadPage = useCallback(async (cursor: string | null, replace: boolean) => {
-    const qs = new URLSearchParams({ limit: '18' });
-    if (cursor) qs.set('cursor', cursor);
+  const loadPage = useCallback(async () => {
     const data = await apiGet<{
       user: ApiUser;
-      posts: ProfilePost[];
       hasTodayPost: boolean;
+      todayDayKey?: string;
       totalCount: number;
+      streakDays?: number;
+      yearCount?: number;
       followerCount?: number;
       followingCount?: number;
-      nextCursor: string | null;
-    }>(`/api/profile?${qs.toString()}`);
+    }>('/api/profile');
     setProfile(data.user);
     setHasToday(data.hasTodayPost);
+    setTodayDayKey(data.todayDayKey || '');
     setTotalCount(data.totalCount);
+    setStreakDays(Number(data.streakDays ?? 0));
+    setYearCount(Number(data.yearCount ?? 0));
     setFollowerCount(Number(data.followerCount ?? 0));
     setFollowingCount(Number(data.followingCount ?? 0));
-    setNextCursor(data.nextCursor);
-    setPosts((prev) => (replace ? data.posts : [...prev, ...data.posts]));
   }, []);
 
   useEffect(() => {
@@ -66,27 +62,10 @@ export default function ProfilePage() {
       router.replace('/login');
       return;
     }
-    void loadPage(null, true).catch((err) =>
+    void loadPage().catch((err) =>
       setError(err instanceof Error ? err.message : '프로필을 불러오지 못했어요.'),
     );
   }, [loading, user, router, loadPage]);
-
-  useEffect(() => {
-    const node = sentinelRef.current;
-    if (!node || !nextCursor) return;
-    const obs = new IntersectionObserver(
-      (entries) => {
-        if (!entries[0]?.isIntersecting || loadingMore || !nextCursor) return;
-        setLoadingMore(true);
-        void loadPage(nextCursor, false)
-          .catch((err) => setError(err instanceof Error ? err.message : '더 불러오지 못했어요.'))
-          .finally(() => setLoadingMore(false));
-      },
-      { rootMargin: '200px' },
-    );
-    obs.observe(node);
-    return () => obs.disconnect();
-  }, [nextCursor, loadingMore, loadPage]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -180,16 +159,16 @@ export default function ProfilePage() {
           </div>
           <div className="profile-stats" data-testid="profile-stats">
             <div className="profile-stat">
+              <strong data-testid="stat-streak">{formatCount(streakDays)}</strong>
+              <span>연속</span>
+            </div>
+            <div className="profile-stat">
+              <strong data-testid="stat-year">{formatCount(yearCount)}</strong>
+              <span>올해</span>
+            </div>
+            <div className="profile-stat">
               <strong data-testid="stat-posts">{formatCount(totalCount)}</strong>
-              <span>게시물</span>
-            </div>
-            <div className="profile-stat">
-              <strong data-testid="stat-followers">{formatCount(followerCount)}</strong>
-              <span>팔로워</span>
-            </div>
-            <div className="profile-stat">
-              <strong data-testid="stat-following">{formatCount(followingCount)}</strong>
-              <span>팔로잉</span>
+              <span>기록</span>
             </div>
           </div>
         </div>
@@ -200,6 +179,9 @@ export default function ProfilePage() {
           </p>
           <p className="profile-bio" data-testid="profile-bio">
             {profile.bio || '소개가 없어요.'}
+          </p>
+          <p className="profile-follow-quiet" data-testid="profile-follow-quiet">
+            팔로워 {formatCount(followerCount)} · 팔로잉 {formatCount(followingCount)}
           </p>
         </div>
 
@@ -246,47 +228,7 @@ export default function ProfilePage() {
 
         {error ? <p className="auth-error">{error}</p> : null}
 
-        {posts.length === 0 && !error ? (
-          <EmptyState
-            testId="profile-empty-state"
-            title="아직 올린 사진이 없어요"
-            subtext="하루에 한 장, 오늘을 기록해요"
-            secondaryHref="/explore"
-            secondaryLabel="탐색 둘러보기"
-          />
-        ) : (
-          <>
-            <div className="grid profile-grid" data-testid="profile-grid">
-              {posts.map((p) => (
-                <Link
-                  key={p.id}
-                  href={`/comments/${p.id}`}
-                  className="profile-grid-tile"
-                  aria-label={p.dayLabel || p.dayKey}
-                  data-confirmed={p.confirmed ? '1' : '0'}
-                >
-                  <PostMedia
-                    src={p.imageUri}
-                    contentType={p.contentType}
-                    className="profile-grid-media"
-                  />
-                  {p.confirmed ? (
-                    <span className="profile-grid-lock lg-scrim" aria-hidden data-testid="profile-grid-lock">
-                      🔒
-                    </span>
-                  ) : null}
-                </Link>
-              ))}
-            </div>
-
-            <div ref={sentinelRef} style={{ height: 24 }} />
-            {loadingMore ? (
-              <p className="tagline">더 불러오는 중…</p>
-            ) : nextCursor ? null : posts.length > 0 ? (
-              <p className="tagline">끝이에요.</p>
-            ) : null}
-          </>
-        )}
+        <ProfileArchive todayDayKey={todayDayKey} />
       </div>
       <AppNav active="profile" />
     </>
