@@ -431,6 +431,7 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
 
   const lockedNoPost = status.locked && !status.post;
   const showEditor = status.canUpload || status.canEdit;
+  const captionDirty = caption !== (status.post?.caption ?? '');
   const manageMode = Boolean(status.post) && !composerOpen;
   const imageSrc = editedPreview || status.post?.imageUri || null;
   const uploadedLabel = status.post
@@ -589,9 +590,9 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
                   aria-label="캡션"
                 />
                 <button
-                  className="auth-btn"
+                  className="auth-btn secondary"
                   type="button"
-                  disabled={busy}
+                  disabled={busy || !captionDirty}
                   onClick={() => void onCaptionOnlySave()}
                 >
                   {busy ? '저장 중…' : '캡션 저장'}
