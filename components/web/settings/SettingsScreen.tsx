@@ -850,7 +850,7 @@ export function SettingsScreen() {
             />
             <SwitchRow
               title="업로드 전 확인"
-              sub="끄면 확정 질문 없이 바로 올려요. 하루 한 장 잠금 안내는 그대로예요."
+              sub="끄면 공유 질문 없이 바로 올려요. 하루 한 장 잠금은 확정할 때 적용돼요."
               checked={media.confirmUpload}
               testId="settings-confirm-upload"
               onChange={(value) => updateMedia({ confirmUpload: value })}

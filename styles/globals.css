@@ -2648,13 +2648,28 @@ html[data-theme='light'] .profile-menu-panel button:hover {
 
 .upload-advanced-toggle {
   width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   border: none;
   background: transparent;
   text-align: left;
   padding: 12px;
+  min-height: 61px;
+  cursor: pointer;
+  color: var(--ink);
+}
+
+.upload-advanced-toggle .upload-meta-title,
+.upload-advanced-toggle .upload-meta-note {
+  display: block;
+}
+
+.upload-advanced-chevron {
+  flex-shrink: 0;
   font-size: 13px;
   font-weight: 700;
-  cursor: pointer;
   color: var(--ink);
 }
 
@@ -2663,6 +2678,14 @@ html[data-theme='light'] .profile-menu-panel button:hover {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+.upload-manage-caption {
+  margin: 12px 0 4px;
+  font-size: 15px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  color: var(--ink);
 }
 
 .upload-switch-row {

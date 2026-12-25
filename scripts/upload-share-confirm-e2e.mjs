@@ -85,8 +85,9 @@ try {
   await page.getByTestId('upload-next').click();
   await page.getByTestId('upload-share-confirm-dialog').waitFor({ timeout: 5000 });
   const dialogText = await page.getByTestId('upload-share-confirm-dialog').innerText();
-  if (!dialogText.includes('확정하시겠습니까?')) throw new Error('Missing confirm title');
+  if (!dialogText.includes('오늘의 한 장을 올릴까요?')) throw new Error('Missing share title');
   if (!dialogText.includes('하루에 한 장')) throw new Error('Missing one-per-day copy');
+  if (dialogText.includes('확정하시겠습니까?')) throw new Error('Share dialog still uses confirm copy');
   await page.waitForTimeout(400);
   if (postCalls !== 0) throw new Error(`Upload fired before confirm (calls=${postCalls})`);
   await page.screenshot({ path: path.join(ART, '01-modal-open.png'), fullPage: false });
