@@ -849,8 +849,8 @@ export function SettingsScreen() {
               onChange={(value) => updateMedia({ feedMuted: value })}
             />
             <SwitchRow
-              title="업로드 전 확인"
-              sub="끄면 공유 질문 없이 바로 올려요. 하루 한 장 잠금은 확정할 때 적용돼요."
+              title="저장 전 확인"
+              sub="끄면 저장 질문 없이 바로 저장해요. 피드 공개는 확정할 때 적용돼요."
               checked={media.confirmUpload}
               testId="settings-confirm-upload"
               onChange={(value) => updateMedia({ confirmUpload: value })}

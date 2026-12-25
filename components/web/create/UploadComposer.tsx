@@ -351,7 +351,7 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
       setCommentsDisabled(Boolean(next.post?.commentsDisabled));
       setComposerOpen(false);
     } catch (e) {
-      setError(e instanceof Error ? e.message : '업로드에 실패했어요.');
+      setError(e instanceof Error ? e.message : '저장에 실패했어요.');
       setStep('caption');
     } finally {
       window.clearInterval(tick);
@@ -540,7 +540,7 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
             onClick={onHeaderPrimary}
             data-testid="upload-next"
           >
-            {step === 'caption' ? '공유' : '다음'}
+            {step === 'caption' ? '저장' : '다음'}
           </button>
         ) : (
           <span className="upload-top-spacer" />
@@ -574,7 +574,7 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
             ) : null}
             {uploadedLabel ? (
               <p className="tagline" style={{ textAlign: 'left', marginTop: 8 }}>
-                업로드 {uploadedLabel}
+                저장 {uploadedLabel}
               </p>
             ) : null}
             {status.canEdit ? (
@@ -837,7 +837,7 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
                     <div className="upload-progress-track">
                       <div className="upload-progress-bar" style={{ width: `${progress}%` }} />
                     </div>
-                    <p className="tagline">올리는 중… {progress}%</p>
+                    <p className="tagline">저장하는 중… {progress}%</p>
                   </div>
                 ) : null}
               </div>
@@ -865,10 +865,10 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
             onClick={(e) => e.stopPropagation()}
           >
             <p id="upload-share-confirm-title" className="upload-dialog-title">
-              오늘의 한 장을 올릴까요?
+              오늘의 한 장을 저장할까요?
             </p>
             <p id="upload-share-confirm-desc" className="upload-dialog-copy">
-              하루에 한 장만 올릴 수 있어요. 올린 뒤에는 확정하기 전까지 캡션과 사진을 바꿀 수 있어요.
+              아직 나만 볼 수 있어요. 확정하면 피드에 공개되고, 그 전까지는 캡션과 사진을 바꿀 수 있어요.
             </p>
             <button
               className="auth-btn"
@@ -877,7 +877,7 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
               onClick={() => void onShare()}
               data-testid="upload-share-confirm"
             >
-              {busy ? '올리는 중…' : '공유하기'}
+              {busy ? '저장하는 중…' : '저장하기'}
             </button>
             <button
               className="auth-btn outline"

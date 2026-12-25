@@ -41,7 +41,7 @@ export default function HomeScreen() {
           <View style={styles.empty}>
             <Text style={styles.emptyTitle}>아직 피드가 비어 있어요</Text>
             <Text style={styles.emptyBody}>
-              친구를 팔로우하거나, 오늘의 한 장을 올려 보세요.
+              친구를 팔로우하거나, 오늘의 한 장을 저장해 보세요.
             </Text>
             <Pressable style={styles.cta} onPress={() => router.push('/(tabs)/explore')}>
               <Text style={styles.ctaText}>사람 찾아보기</Text>

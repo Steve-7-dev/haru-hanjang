@@ -50,7 +50,7 @@ async function reachCaption(page, jpegPath) {
   await page.getByTestId('upload-edit-stage').waitFor({ timeout: 10000 });
   await page.getByTestId('upload-next').click();
   await page.getByTestId('upload-caption-stage').waitFor({ timeout: 15000 });
-  await page.getByLabel('캡션').fill('공유 확인 모달 E2E');
+  await page.getByLabel('캡션').fill('저장 확인 모달 E2E');
 }
 
 const browser = await chromium.launch({ headless: true });
@@ -85,9 +85,11 @@ try {
   await page.getByTestId('upload-next').click();
   await page.getByTestId('upload-share-confirm-dialog').waitFor({ timeout: 5000 });
   const dialogText = await page.getByTestId('upload-share-confirm-dialog').innerText();
-  if (!dialogText.includes('오늘의 한 장을 올릴까요?')) throw new Error('Missing share title');
-  if (!dialogText.includes('하루에 한 장')) throw new Error('Missing one-per-day copy');
-  if (dialogText.includes('확정하시겠습니까?')) throw new Error('Share dialog still uses confirm copy');
+  if (!dialogText.includes('오늘의 한 장을 저장할까요?')) throw new Error('Missing save title');
+  if (!dialogText.includes('아직 나만 볼 수 있어요')) throw new Error('Missing private-until-confirm copy');
+  if (!dialogText.includes('저장하기')) throw new Error('Missing save action');
+  if (dialogText.includes('확정하시겠습니까?')) throw new Error('Save dialog still uses confirm copy');
+  if (dialogText.includes('공유하기')) throw new Error('Save dialog still uses share copy');
   await page.waitForTimeout(400);
   if (postCalls !== 0) throw new Error(`Upload fired before confirm (calls=${postCalls})`);
   await page.screenshot({ path: path.join(ART, '01-modal-open.png'), fullPage: false });
@@ -98,7 +100,7 @@ try {
   await page.getByTestId('upload-share-confirm-dialog').waitFor({ state: 'hidden', timeout: 5000 });
   await page.getByTestId('upload-caption-stage').waitFor({ timeout: 5000 });
   const captionValue = await page.getByLabel('캡션').inputValue();
-  if (captionValue !== '공유 확인 모달 E2E') throw new Error('Compose state lost after cancel');
+  if (captionValue !== '저장 확인 모달 E2E') throw new Error('Compose state lost after cancel');
   if (postCalls !== 0) throw new Error(`Upload fired on cancel (calls=${postCalls})`);
   await page.screenshot({ path: path.join(ART, '02-cancel.png'), fullPage: false });
   results.push(['cancel-keeps-state', 'ok']);
