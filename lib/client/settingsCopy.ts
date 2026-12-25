@@ -15,7 +15,7 @@ export const PRIVACY_SECTIONS: { title: string; body: string }[] = [
   },
   {
     title: '이 기기에만 남는 것',
-    body: '화면 테마, 피드 영상 음소거, 업로드 전 확인은 이 브라우저에 저장돼요. 다른 기기에는 따라가지 않아요.',
+    body: '화면 테마, 피드 영상 음소거, 저장 전 확인은 이 브라우저에 저장돼요. 다른 기기에는 따라가지 않아요.',
   },
   {
     title: '삭제',

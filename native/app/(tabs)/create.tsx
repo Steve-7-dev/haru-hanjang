@@ -101,7 +101,7 @@ export default function CreateScreen() {
     else {
       if (Platform.OS !== 'web') {
         Alert.alert(
-          todayPost ? '수정됐어요' : '공유됐어요',
+          todayPost ? '수정됐어요' : '저장됐어요',
           `${formatKstDayLabel(kstDayKey())}의 하루 한 장`,
         );
       }
@@ -197,9 +197,9 @@ export default function CreateScreen() {
         style={styles.primary}
         onPress={onShare}
         accessibilityRole="button"
-        accessibilityLabel={todayPost ? '수정 공유' : '공유'}
+        accessibilityLabel={todayPost ? '수정 저장' : '저장'}
       >
-        <AppText style={styles.primaryText}>{todayPost ? '수정 공유' : '공유'}</AppText>
+        <AppText style={styles.primaryText}>{todayPost ? '수정 저장' : '저장'}</AppText>
       </Pressable>
 
       {todayPost ? (

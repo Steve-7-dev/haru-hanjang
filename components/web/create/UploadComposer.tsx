@@ -104,8 +104,8 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
   const [composerOpen, setComposerOpen] = useState(!status.post);
   if (user && seededUserId !== user.id) {
     setSeededUserId(user.id);
-    setHideLikeCount(Boolean(user.hideLikeCounts));
-    setCommentsDisabled(user.commentsPolicy === 'off');
+    setHideLikeCount(Boolean(status.post?.hideLikeCount ?? user.hideLikeCounts));
+    setCommentsDisabled(Boolean(status.post?.commentsDisabled ?? user.commentsPolicy === 'off'));
   }
 
   useEffect(() => {
@@ -347,9 +347,11 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
       resetComposer();
       const next = await refreshStatus();
       setCaption(next.post?.caption ?? caption);
+      setHideLikeCount(Boolean(next.post?.hideLikeCount));
+      setCommentsDisabled(Boolean(next.post?.commentsDisabled));
       setComposerOpen(false);
     } catch (e) {
-      setError(e instanceof Error ? e.message : '업로드에 실패했어요.');
+      setError(e instanceof Error ? e.message : '저장에 실패했어요.');
       setStep('caption');
     } finally {
       window.clearInterval(tick);
@@ -380,6 +382,13 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
     setError('');
     setConfirmOpen(false);
     try {
+      if (status.canEdit) {
+        const form = new FormData();
+        form.append('caption', caption);
+        form.append('hideLikeCount', hideLikeCount ? '1' : '0');
+        form.append('commentsDisabled', commentsDisabled ? '1' : '0');
+        await apiPostForm<{ post: ApiPost }>('/api/posts/today', form);
+      }
       await apiPostJson('/api/posts/today/confirm', {});
       setRevealOpen(true);
       await refreshStatus();
@@ -422,6 +431,7 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
 
   const lockedNoPost = status.locked && !status.post;
   const showEditor = status.canUpload || status.canEdit;
+  const captionDirty = caption !== (status.post?.caption ?? '');
   const manageMode = Boolean(status.post) && !composerOpen;
   const imageSrc = editedPreview || status.post?.imageUri || null;
   const uploadedLabel = status.post
@@ -531,7 +541,7 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
             onClick={onHeaderPrimary}
             data-testid="upload-next"
           >
-            {step === 'caption' ? '공유' : '다음'}
+            {step === 'caption' ? '저장' : '다음'}
           </button>
         ) : (
           <span className="upload-top-spacer" />
@@ -565,48 +575,44 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
             ) : null}
             {uploadedLabel ? (
               <p className="tagline" style={{ textAlign: 'left', marginTop: 8 }}>
-                업로드 {uploadedLabel}
+                저장 {uploadedLabel}
               </p>
             ) : null}
-            {showEditor ? (
+            {status.canEdit ? (
               <>
                 <textarea
                   className="auth-input upload-caption"
                   placeholder="캡션 작성…"
                   value={caption}
-                  onChange={(e) => setCaption(e.target.value)}
+                  onChange={(e) => setCaption(e.target.value.slice(0, MAX_CAPTION))}
                   disabled={busy}
-                  maxLength={2200}
+                  maxLength={MAX_CAPTION}
                   aria-label="캡션"
                 />
-                <CaptionSuggestions
-                  file={null}
-                  caption={caption}
-                  onApply={setCaption}
-                  maxLength={MAX_CAPTION}
-                />
                 <button
-                  className="auth-btn"
+                  className="auth-btn secondary"
                   type="button"
-                  disabled={busy}
+                  disabled={busy || !captionDirty}
                   onClick={() => void onCaptionOnlySave()}
                 >
                   {busy ? '저장 중…' : '캡션 저장'}
                 </button>
-                {status.canUpload || status.canEdit ? (
-                  <button
-                    className="auth-btn outline"
-                    type="button"
-                    disabled={busy}
-                    onClick={() => {
-                      resetComposer();
-                      setComposerOpen(true);
-                    }}
-                  >
-                    사진 바꾸기
-                  </button>
-                ) : null}
+                <button
+                  className="auth-btn outline"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    resetComposer();
+                    setComposerOpen(true);
+                  }}
+                >
+                  사진 바꾸기
+                </button>
               </>
+            ) : status.post?.caption ? (
+              <p className="upload-manage-caption" data-testid="upload-manage-caption">
+                {status.post.caption}
+              </p>
             ) : null}
             {status.canConfirm ? (
               <button
@@ -789,7 +795,13 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
                     onClick={() => setAdvancedOpen((v) => !v)}
                     aria-expanded={advancedOpen}
                   >
-                    고급 설정 {advancedOpen ? '▴' : '▾'}
+                    <span>
+                      <span className="upload-meta-title">고급 설정</span>
+                      <span className="upload-meta-note">좋아요 수, 댓글</span>
+                    </span>
+                    <span className="upload-advanced-chevron" aria-hidden>
+                      {advancedOpen ? '▴' : '▾'}
+                    </span>
                   </button>
                   {advancedOpen ? (
                     <div className="upload-advanced-body">
@@ -826,7 +838,7 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
                     <div className="upload-progress-track">
                       <div className="upload-progress-bar" style={{ width: `${progress}%` }} />
                     </div>
-                    <p className="tagline">올리는 중… {progress}%</p>
+                    <p className="tagline">저장하는 중… {progress}%</p>
                   </div>
                 ) : null}
               </div>
@@ -854,10 +866,10 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
             onClick={(e) => e.stopPropagation()}
           >
             <p id="upload-share-confirm-title" className="upload-dialog-title">
-              확정하시겠습니까?
+              오늘의 한 장을 저장할까요?
             </p>
             <p id="upload-share-confirm-desc" className="upload-dialog-copy">
-              하루에 한 장만 올릴 수 있어요. 업로드하면 오늘의 사진으로 등록됩니다.
+              아직 나만 볼 수 있어요. 확정하면 피드에 공개되고, 그 전까지는 캡션과 사진을 바꿀 수 있어요.
             </p>
             <button
               className="auth-btn"
@@ -866,7 +878,7 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
               onClick={() => void onShare()}
               data-testid="upload-share-confirm"
             >
-              {busy ? '올리는 중…' : '확정하기'}
+              {busy ? '저장하는 중…' : '저장하기'}
             </button>
             <button
               className="auth-btn outline"

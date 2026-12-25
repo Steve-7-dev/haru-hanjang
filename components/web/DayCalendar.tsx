@@ -125,7 +125,7 @@ export function DayCalendar({
                 key={cell.dayKey}
                 href="/create"
                 className={className}
-                aria-label="오늘 한 장 올리기"
+                aria-label="오늘 한 장 저장하기"
                 data-testid="calendar-today-empty"
                 data-day={cell.dayKey}
               >
