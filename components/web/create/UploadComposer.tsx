@@ -58,7 +58,7 @@ const DEFAULT_CROP: CropState = { scale: 1, offsetX: 0, offsetY: 0 };
 
 function TrashIcon() {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden fill="none">
+    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden fill="none">
       <path
         d="M5 7h14M10 7V5h4v2M8 7l.8 12h6.4L16 7"
         stroke="currentColor"
@@ -627,7 +627,7 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
                     data-testid="upload-caption-edit"
                     onClick={() => void onCaptionOnlySave()}
                   >
-                    {busy ? '저장 중…' : '수정'}
+                    {busy ? '저장 중…' : '수정 하기'}
                   </button>
                 ) : null}
               </div>

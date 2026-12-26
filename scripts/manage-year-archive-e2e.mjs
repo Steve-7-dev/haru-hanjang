@@ -152,13 +152,13 @@ try {
   await page.getByRole('button', { name: '오늘의 사진 확정' }).waitFor({ state: 'visible' });
   await page.getByTestId('upload-delete').waitFor({ state: 'visible' });
   assert((await page.getByTestId('upload-delete').innerText()).includes('삭제'), 'delete label');
-  assert(!(await page.getByTestId('upload-caption-edit').count()), '수정 hidden until caption is dirty');
+  assert(!(await page.getByTestId('upload-caption-edit').count()), '수정 하기 hidden until caption is dirty');
   await shot(page, 'manage_unconfirmed_default.png');
 
   await page.getByLabel('캡션').fill('일요일. 느린 겨울의 주말. 캡션을 고쳤어요.');
   await page.getByTestId('upload-caption-edit').waitFor({ state: 'visible' });
-  assert((await page.getByTestId('upload-caption-edit').innerText()).trim() === '수정', '수정 label');
-  await shot(page, 'manage_unconfirmed_caption_edited.png');
+  assert((await page.getByTestId('upload-caption-edit').innerText()).trim() === '수정 하기', '수정 하기 label');
+  await shot(page, 'manage_unconfirmed_caption_edited_v2.png');
 
   await page.getByTestId('upload-photo-change').click();
   await page.getByTestId('upload-pick-stage').waitFor({ timeout: 10000 });
@@ -182,7 +182,7 @@ try {
   await shot(page, 'manage_unconfirmed_light.png');
   await page.getByLabel('캡션').fill('라이트 모드에서 캡션을 고쳤어요.');
   await page.getByTestId('upload-caption-edit').waitFor({ state: 'visible' });
-  await shot(page, 'manage_unconfirmed_light_caption_edited.png');
+  await shot(page, 'manage_unconfirmed_light_caption_edited_v2.png');
   await page.getByLabel('캡션').fill('일요일. 느린 겨울의 주말. 캡션을 고쳤어요.');
 
   await page.evaluate(() => {
