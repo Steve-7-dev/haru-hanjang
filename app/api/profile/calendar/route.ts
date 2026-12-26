@@ -54,11 +54,8 @@ export async function GET(request: Request) {
   }
 
   const params: unknown[] = [userId];
-  let where = `p.author_id = $1`;
-  // Month calendar shows confirmed shots only. Year grass can still mark own drafts.
-  if (!isSelf || month != null) {
-    where += ` AND p.confirmed_at IS NOT NULL`;
-  }
+  // Month calendar and yearly archive both show confirmed shots only.
+  let where = `p.author_id = $1 AND p.confirmed_at IS NOT NULL`;
   if (month != null && Number.isFinite(month) && month >= 1 && month <= 12) {
     const keys = monthDayKeys(year, month);
     params.push(keys[0], keys[keys.length - 1]);

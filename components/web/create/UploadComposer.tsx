@@ -56,6 +56,20 @@ function validateMediaFile(next: File | null): string | null {
 
 const DEFAULT_CROP: CropState = { scale: 1, offsetX: 0, offsetY: 0 };
 
+function TrashIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden fill="none">
+      <path
+        d="M5 7h14M10 7V5h4v2M8 7l.8 12h6.4L16 7"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 type DraftPayload = {
   step: Step;
   aspect: AspectMode;
@@ -565,13 +579,29 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
         {manageMode ? (
           <div className="upload-manage" data-testid="upload-manage">
             {imageSrc ? (
-              <PostMedia
-                src={imageSrc}
-                contentType={status.post?.contentType}
-                forceVideo={isVideoContentType(status.post?.contentType)}
-                className="upload-manage-img post-img"
-                data-testid="upload-manage-media"
-              />
+              <div className={`upload-manage-media${status.canEdit ? ' has-photo-change' : ''}`}>
+                <PostMedia
+                  src={imageSrc}
+                  contentType={status.post?.contentType}
+                  forceVideo={isVideoContentType(status.post?.contentType)}
+                  className="upload-manage-img post-img"
+                  data-testid="upload-manage-media"
+                />
+                {status.canEdit ? (
+                  <button
+                    type="button"
+                    className="upload-photo-change"
+                    disabled={busy}
+                    data-testid="upload-photo-change"
+                    onClick={() => {
+                      resetComposer();
+                      setComposerOpen(true);
+                    }}
+                  >
+                    사진 변경
+                  </button>
+                ) : null}
+              </div>
             ) : null}
             {uploadedLabel ? (
               <p className="tagline" style={{ textAlign: 'left', marginTop: 8 }}>
@@ -579,7 +609,7 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
               </p>
             ) : null}
             {status.canEdit ? (
-              <>
+              <div className={`upload-caption-box${captionDirty ? ' is-dirty' : ''}`}>
                 <textarea
                   className="auth-input upload-caption"
                   placeholder="캡션 작성…"
@@ -589,26 +619,18 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
                   maxLength={MAX_CAPTION}
                   aria-label="캡션"
                 />
-                <button
-                  className="auth-btn secondary"
-                  type="button"
-                  disabled={busy || !captionDirty}
-                  onClick={() => void onCaptionOnlySave()}
-                >
-                  {busy ? '저장 중…' : '캡션 저장'}
-                </button>
-                <button
-                  className="auth-btn outline"
-                  type="button"
-                  disabled={busy}
-                  onClick={() => {
-                    resetComposer();
-                    setComposerOpen(true);
-                  }}
-                >
-                  사진 바꾸기
-                </button>
-              </>
+                {captionDirty ? (
+                  <button
+                    className="upload-caption-edit"
+                    type="button"
+                    disabled={busy}
+                    data-testid="upload-caption-edit"
+                    onClick={() => void onCaptionOnlySave()}
+                  >
+                    {busy ? '저장 중…' : '수정'}
+                  </button>
+                ) : null}
+              </div>
             ) : status.post?.caption ? (
               <p className="upload-manage-caption" data-testid="upload-manage-caption">
                 {status.post.caption}
@@ -627,12 +649,13 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
             ) : null}
             {status.canDelete ? (
               <button
-                className="auth-btn outline"
+                className="upload-delete-text"
                 type="button"
-                style={{ marginTop: 10 }}
                 disabled={busy}
+                data-testid="upload-delete"
                 onClick={() => void onDelete()}
               >
+                <TrashIcon />
                 삭제
               </button>
             ) : null}

@@ -26,7 +26,9 @@ export function YearGrass({
   canGoNext,
   onPickMonth,
 }: Props) {
-  const posted = new Map(days.filter((d) => d.post).map((d) => [d.dayKey, d.post]));
+  const posted = new Map(
+    days.filter((d) => d.post?.confirmed).map((d) => [d.dayKey, d.post]),
+  );
   const currentMonth = Number(todayDayKey.slice(5, 7)) || 1;
   const currentRef = useRef<HTMLButtonElement | null>(null);
 
