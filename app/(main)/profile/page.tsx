@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useAuth } from '@/components/web/AuthProvider';
 import { BrandWordmark } from '@/components/web/BrandWordmark';
+import { PageLoader } from '@/components/web/CycleLoader';
 import { AppNav } from '@/components/web/IgShell';
 import { ProfileArchive } from '@/components/web/ProfileArchive';
 import { ProfileAvatar } from '@/components/web/ProfileAvatar';
@@ -106,11 +107,7 @@ export default function ProfilePage() {
   }
 
   if (loading || !user || !profile) {
-    return (
-      <div className="auth-root">
-        <p className="tagline">불러오는 중…</p>
-      </div>
-    );
+    return <PageLoader />;
   }
 
   const handle = displayHandle(profile) || profile.username;

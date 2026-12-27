@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 
 import { useAuth } from '@/components/web/AuthProvider';
+import { CycleLoader, PageLoader } from '@/components/web/CycleLoader';
 import { EmptyState } from '@/components/web/EmptyState';
 import { AppNav } from '@/components/web/IgShell';
 import { PostMedia } from '@/components/web/PostMedia';
@@ -39,11 +40,7 @@ export default function ExplorePage() {
   }, [loading, user, router, load]);
 
   if (loading || !user) {
-    return (
-      <div className="auth-root">
-        <p className="tagline">불러오는 중…</p>
-      </div>
-    );
+    return <PageLoader />;
   }
 
   return (
@@ -57,9 +54,7 @@ export default function ExplorePage() {
         </p>
       ) : null}
       {!ready ? (
-        <p className="tagline" style={{ padding: 24 }}>
-          불러오는 중…
-        </p>
+        <CycleLoader size="compact" />
       ) : posts.length === 0 ? (
         <EmptyState
           testId="explore-empty-state"

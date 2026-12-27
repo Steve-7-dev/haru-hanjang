@@ -7,6 +7,7 @@ import { FormEvent, Suspense, useEffect, useState } from 'react';
 import { IgAuthShell } from '@/components/web/IgShell';
 import { OAuthButtons } from '@/components/web/OAuthButtons';
 import { useAuth } from '@/components/web/AuthProvider';
+import { PageLoader } from '@/components/web/CycleLoader';
 import { apiPostJson, type ApiUser } from '@/lib/client/api';
 import { mapOAuthError } from '@/lib/oauthErrors';
 
@@ -27,6 +28,10 @@ function LoginForm() {
   useEffect(() => {
     if (!loading && user) router.replace('/feed');
   }, [loading, user, router]);
+
+  if (loading || user) {
+    return <PageLoader />;
+  }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -80,7 +85,7 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<IgAuthShell><p className="tagline">One photo a day.</p></IgAuthShell>}>
+    <Suspense fallback={<PageLoader />}>
       <LoginForm />
     </Suspense>
   );

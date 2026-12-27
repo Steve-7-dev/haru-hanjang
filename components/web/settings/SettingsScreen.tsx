@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useAuth } from '@/components/web/AuthProvider';
+import { PageLoader } from '@/components/web/CycleLoader';
 import { ProfileAvatar } from '@/components/web/ProfileAvatar';
 import { useTheme } from '@/components/web/ThemeProvider';
 import {
@@ -447,11 +448,7 @@ export function SettingsScreen() {
   }, [reminderHour]);
 
   if (loading || boot || !user) {
-    return (
-      <div className="auth-root">
-        <p className="tagline">불러오는 중…</p>
-      </div>
-    );
+    return <PageLoader />;
   }
 
   const themeStatus = theme === 'light' ? '라이트' : '다크';

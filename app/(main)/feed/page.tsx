@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { useAuth } from '@/components/web/AuthProvider';
 import { BrandWordmark } from '@/components/web/BrandWordmark';
+import { CycleLoader, PageLoader } from '@/components/web/CycleLoader';
 import { EmptyState } from '@/components/web/EmptyState';
 import { AppNav } from '@/components/web/IgShell';
 import { PostMedia } from '@/components/web/PostMedia';
@@ -118,11 +119,7 @@ export default function FeedPage() {
   }
 
   if (loading || !user) {
-    return (
-      <div className="auth-root">
-        <p className="tagline">불러오는 중…</p>
-      </div>
-    );
+    return <PageLoader />;
   }
 
   const locked = !viewerConfirmed;
@@ -155,9 +152,7 @@ export default function FeedPage() {
       <div className="feed">
         {ready ? <StoriesTray stories={stories} /> : null}
         {!ready ? (
-          <p className="tagline" style={{ padding: 24 }}>
-            불러오는 중…
-          </p>
+          <CycleLoader size="compact" />
         ) : (
           <>
             {locked ? (

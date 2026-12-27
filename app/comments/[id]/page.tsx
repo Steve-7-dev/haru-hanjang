@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 
 import { useAuth } from '@/components/web/AuthProvider';
+import { PageLoader } from '@/components/web/CycleLoader';
 import { ProfileAvatar } from '@/components/web/ProfileAvatar';
 import { apiGet, apiPostJson } from '@/lib/client/api';
 import { displayHandle } from '@/lib/client/nickname';
@@ -28,6 +29,7 @@ export default function CommentsPage() {
   const [text, setText] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [ready, setReady] = useState(false);
 
   const load = useCallback(async () => {
     const data = await apiGet<{
@@ -46,7 +48,9 @@ export default function CommentsPage() {
       router.replace('/login');
       return;
     }
-    void load().catch((err) => setError(err instanceof Error ? err.message : '실패'));
+    void load()
+      .catch((err) => setError(err instanceof Error ? err.message : '실패'))
+      .finally(() => setReady(true));
   }, [loading, user, router, load]);
 
   async function onSubmit(e: FormEvent) {
@@ -72,6 +76,10 @@ export default function CommentsPage() {
     } catch (err) {
       setError(err instanceof Error ? err.message : '차단에 실패했어요.');
     }
+  }
+
+  if (loading || !user || !ready) {
+    return <PageLoader />;
   }
 
   return (

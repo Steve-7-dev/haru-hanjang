@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
+import { CycleLoader } from '@/components/web/CycleLoader';
 import { DayCalendar, type CalendarDay } from '@/components/web/DayCalendar';
 import { YearGrass } from '@/components/web/YearGrass';
 import { apiGet } from '@/lib/client/api';
@@ -23,6 +24,9 @@ export function ProfileArchive({ userId, todayDayKey }: Props) {
   const [today, setToday] = useState(todayDayKey || '');
   const [error, setError] = useState('');
   const [privateHidden, setPrivateHidden] = useState(false);
+  const [loadedKey, setLoadedKey] = useState('');
+  const requestKey = `${view}:${year}:${month}:${userId ?? ''}`;
+  const ready = loadedKey === requestKey;
 
   const load = useCallback(async () => {
     const qs = new URLSearchParams({ year: String(year) });
@@ -39,8 +43,23 @@ export function ProfileArchive({ userId, todayDayKey }: Props) {
   }, [year, month, view, userId]);
 
   useEffect(() => {
-    void load().catch((err) => setError(err instanceof Error ? err.message : '달력을 불러오지 못했어요.'));
-  }, [load]);
+    let cancelled = false;
+    void load()
+      .then(() => {
+        if (!cancelled) setError('');
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : '달력을 불러오지 못했어요.');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoadedKey(requestKey);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [load, requestKey]);
 
   const todayYear = Number((today || `${now.year}`).slice(0, 4));
   const todayMonth = Number((today || `${now.year}-${String(now.month).padStart(2, '0')}`).slice(5, 7));
@@ -95,7 +114,9 @@ export function ProfileArchive({ userId, todayDayKey }: Props) {
         </button>
       </div>
       {error ? <p className="auth-error">{error}</p> : null}
-      {view === 'month' ? (
+      {!ready ? (
+        <CycleLoader size="compact" />
+      ) : view === 'month' ? (
         <DayCalendar
           year={year}
           month={month}

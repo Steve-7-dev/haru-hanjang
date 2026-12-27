@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 
 import { useAuth } from '@/components/web/AuthProvider';
+import { PageLoader } from '@/components/web/CycleLoader';
 import { AppNav } from '@/components/web/IgShell';
 import { ProfileArchive } from '@/components/web/ProfileArchive';
 import { ProfileAvatar } from '@/components/web/ProfileAvatar';
@@ -76,12 +77,16 @@ export default function UserProfilePage() {
     }
   }
 
-  if (loading || !user || !profile) {
+  if (error && !profile) {
     return (
       <div className="auth-root">
-        <p className="tagline">{error || '불러오는 중…'}</p>
+        <p className="tagline">{error}</p>
       </div>
     );
+  }
+
+  if (loading || !user || !profile) {
+    return <PageLoader />;
   }
 
   const handle = displayHandle(profile.user) || profile.user.username;
