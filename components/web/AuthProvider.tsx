@@ -11,6 +11,7 @@ import {
 } from 'react';
 
 import { apiGet, apiPostJson, type ApiUser } from '@/lib/client/api';
+import { invalidateAppData } from '@/lib/client/queryCache';
 
 type AuthCtx = {
   user: ApiUser | null;
@@ -23,9 +24,17 @@ type AuthCtx = {
 
 const Ctx = createContext<AuthCtx | null>(null);
 
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<ApiUser | null>(null);
-  const [loading, setLoading] = useState(true);
+export function AuthProvider({
+  children,
+  initialUser = null,
+  initialReady = false,
+}: {
+  children: ReactNode;
+  initialUser?: ApiUser | null;
+  initialReady?: boolean;
+}) {
+  const [user, setUser] = useState<ApiUser | null>(initialUser);
+  const [loading, setLoading] = useState(!initialReady);
   const [verificationRequired, setVerificationRequired] = useState(false);
 
   const refresh = useCallback(async () => {
@@ -43,13 +52,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (initialReady) {
+      void apiGet<{ verificationRequired?: boolean }>('/api/auth/me')
+        .then((data) => setVerificationRequired(Boolean(data.verificationRequired)))
+        .catch(() => undefined);
+      return;
+    }
     void refresh();
-  }, [refresh]);
+  }, [initialReady, refresh]);
 
   const logout = useCallback(async () => {
     try {
       await apiPostJson('/api/auth/logout', {});
     } finally {
+      invalidateAppData();
       setUser(null);
     }
   }, []);

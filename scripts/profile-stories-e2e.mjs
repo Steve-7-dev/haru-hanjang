@@ -7,9 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const BASE = (process.env.BASE_URL || 'http://127.0.0.1:3000').replace(/\/$/, '');
-const OUT =
-  process.env.SHOT_DIR ||
-  '/cursor/stores/bc-e0769883-5786-4e4f-acd3-f34f57583b26/media/profile-stories';
+const OUT = process.env.SHOT_DIR || '/opt/cursor/artifacts/profile-stories';
 const ARTIFACTS = '/opt/cursor/artifacts/profile-stories';
 
 fs.mkdirSync(OUT, { recursive: true });
@@ -161,7 +159,14 @@ console.log('api: profile counters + no 되돌아보기 in Memories path');
   assert(json.totalCount >= 1, 'posts count');
   assert(json.followingCount === 1, `followingCount ${json.followingCount}`);
   assert(typeof json.followerCount === 'number', 'followerCount');
-  assert(json.posts?.some((p) => p.confirmed), 'profile has confirmed post for lock badge');
+  const calendar = await req(`/api/profile/calendar?year=${new Date().getFullYear()}`, {
+    cookie: self.cookie,
+  });
+  assert(calendar.res.ok, `calendar ${calendar.res.status}`);
+  assert(
+    (calendar.json.days || []).some((d) => d.post?.confirmed),
+    'calendar has confirmed post',
+  );
   results.push('profile counts PASS');
 }
 
@@ -211,8 +216,8 @@ assert(memoriesBox && editBox, 'memories + edit boxes');
 assert(Math.abs(memoriesBox.height - editBox.height) <= 4, `memories height ${memoriesBox.height} vs edit ${editBox.height}`);
 assert(Math.abs(memoriesBox.width - (editBox.width * 2 + 8)) <= 12, `memories width vs action row`);
 
-const lockCount = await page.getByTestId('profile-grid-lock').count();
-assert(lockCount >= 1, `confirmed lock badges ${lockCount}`);
+const shotCount = await page.getByTestId('calendar-day-shot').count();
+assert(shotCount >= 1, `confirmed calendar shots ${shotCount}`);
 
 await memories.click();
 await page.waitForURL(/\/lookback/, { timeout: 15000 });

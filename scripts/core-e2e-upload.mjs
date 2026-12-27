@@ -3,8 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const BASE = process.env.BASE_URL || 'http://127.0.0.1:3000';
-const OUT = '/cursor/stores/bc-e0769883-5786-4e4f-acd3-f34f57583b26/media/upload-redesign';
-const ART = '/opt/cursor/artifacts/upload-redesign';
+const OUT = process.env.SHOT_DIR || '/opt/cursor/artifacts/upload-redesign';
+const ART = process.env.SHOT_DIR || '/opt/cursor/artifacts/upload-redesign';
 fs.mkdirSync(path.join(OUT, 'audit-v2'), { recursive: true });
 fs.mkdirSync(path.join(ART, 'audit-v2'), { recursive: true });
 fs.mkdirSync(OUT, { recursive: true });

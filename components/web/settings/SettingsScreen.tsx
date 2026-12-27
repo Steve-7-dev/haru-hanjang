@@ -17,7 +17,9 @@ import {
   type ApiUser,
   type CommentsPolicy,
 } from '@/lib/client/api';
+import { withMediaWidth } from '@/lib/client/mediaUrl';
 import { displayHandle } from '@/lib/client/nickname';
+import { invalidateAppData } from '@/lib/client/queryCache';
 import { useMediaPrefs, writeMediaPrefs, type MediaPrefs } from '@/lib/client/mediaPrefs';
 import { APP_VERSION, PRIVACY_SECTIONS, TERMS_SECTIONS } from '@/lib/client/settingsCopy';
 
@@ -107,7 +109,7 @@ async function prepareAvatarFile(file: File): Promise<File> {
   }
   try {
     const bitmap = await createImageBitmap(file);
-    const maxEdge = 1024;
+    const maxEdge = 256;
     const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
     const width = Math.max(1, Math.round(bitmap.width * scale));
     const height = Math.max(1, Math.round(bitmap.height * scale));
@@ -281,6 +283,7 @@ export function SettingsScreen() {
     try {
       const data = await apiPatchJson<{ user: ApiUser }>('/api/profile', { isPrivate });
       setUser(data.user);
+      invalidateAppData();
     } catch (err) {
       setNote(err instanceof Error ? err.message : '공개 범위를 바꾸지 못했어요.');
     } finally {
@@ -298,6 +301,7 @@ export function SettingsScreen() {
       form.append('image', prepared);
       const data = await apiPostForm<{ user: ApiUser }>('/api/profile/avatar', form);
       setUser(data.user);
+      invalidateAppData();
       setNote('프로필 사진을 바꿨어요.');
     } catch (err) {
       setNote(err instanceof Error ? err.message : '사진을 올리지 못했어요.');
@@ -313,6 +317,7 @@ export function SettingsScreen() {
     try {
       const data = await apiDelete<{ user: ApiUser }>('/api/profile/avatar');
       setUser(data.user);
+      invalidateAppData();
       setNote('프로필 사진을 기본으로 되돌렸어요.');
     } catch (err) {
       setNote(err instanceof Error ? err.message : '사진을 지우지 못했어요.');
@@ -327,6 +332,7 @@ export function SettingsScreen() {
     try {
       const data = await apiPatchJson<{ user: ApiUser }>('/api/profile', { nickname, bio });
       setUser(data.user);
+      invalidateAppData();
       setNickname(data.user.nickname || data.user.displayName);
       setBio(data.user.bio || '');
       setNote('프로필을 저장했어요.');
@@ -698,7 +704,7 @@ export function SettingsScreen() {
               <ul className="settings-list">
                 {saved.map((post) => (
                   <li key={post.id} className="settings-saved">
-                    <img src={post.imageUri} alt="" />
+                    <img src={withMediaWidth(post.imageUri, 128)} alt="" loading="lazy" decoding="async" />
                     <div>
                       <strong>{displayHandle(post.author) || '하루한장'}</strong>
                       <p>{post.caption || post.dayLabel || '캡션 없음'}</p>

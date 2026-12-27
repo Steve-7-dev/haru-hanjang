@@ -1,19 +1,10 @@
-'use client';
+import { redirect } from 'next/navigation';
 
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { getSessionUser } from '@/lib/server/session';
 
-import { useAuth } from '@/components/web/AuthProvider';
-import { PageLoader } from '@/components/web/CycleLoader';
+export const dynamic = 'force-dynamic';
 
-export default function HomePage() {
-  const { user, loading } = useAuth();
-  const router = useRouter();
-
-  useEffect(() => {
-    if (loading) return;
-    router.replace(user ? '/feed' : '/login');
-  }, [loading, user, router]);
-
-  return <PageLoader />;
+export default async function HomePage() {
+  const user = await getSessionUser();
+  redirect(user ? '/feed' : '/login');
 }

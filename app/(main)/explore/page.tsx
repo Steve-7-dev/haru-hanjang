@@ -7,9 +7,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/components/web/AuthProvider';
 import { CycleLoader, PageLoader } from '@/components/web/CycleLoader';
 import { EmptyState } from '@/components/web/EmptyState';
-import { AppNav } from '@/components/web/IgShell';
 import { PostMedia } from '@/components/web/PostMedia';
 import { apiGet, type ApiPost } from '@/lib/client/api';
+import { readCache, writeCache } from '@/lib/client/queryCache';
 
 /** Explore shows the public feed as a grid for MVP. */
 export default function ExplorePage() {
@@ -20,8 +20,14 @@ export default function ExplorePage() {
   const [ready, setReady] = useState(false);
 
   const load = useCallback(async () => {
+    const cached = readCache<ApiPost[]>('explore');
+    if (cached) {
+      setPosts(cached);
+      setReady(true);
+    }
     try {
       const data = await apiGet<{ posts: ApiPost[] }>('/api/explore');
+      writeCache('explore', data.posts);
       setPosts(data.posts);
     } catch (err) {
       setError(err instanceof Error ? err.message : '탐색을 불러오지 못했어요.');
@@ -39,8 +45,19 @@ export default function ExplorePage() {
     void load();
   }, [loading, user, router, load]);
 
-  if (loading || !user) {
+  if (!loading && !user) {
     return <PageLoader />;
+  }
+
+  if (loading || !user) {
+    return (
+      <>
+        <header className="topbar lg-bar">
+          <h1>탐색</h1>
+        </header>
+        <CycleLoader size="compact" />
+      </>
+    );
   }
 
   return (
@@ -68,13 +85,18 @@ export default function ExplorePage() {
           <div className="grid" data-testid="explore-grid">
             {posts.map((p) => (
               <Link key={p.id} href={`/comments/${p.id}`} aria-label={`${p.author?.username ?? '게시물'} 보기`}>
-                <PostMedia src={p.imageUri} contentType={p.contentType} className="post-img" />
+                <PostMedia
+                  src={p.imageUri}
+                  contentType={p.contentType}
+                  className="post-img"
+                  widthHint={256}
+                  loading="lazy"
+                />
               </Link>
             ))}
           </div>
         </div>
       )}
-      <AppNav active="explore" />
     </>
   );
 }

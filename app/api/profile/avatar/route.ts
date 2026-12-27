@@ -1,6 +1,7 @@
 import { newId } from '@/lib/server/crypto';
 import { sql } from '@/lib/server/db';
 import { detectImageMime } from '@/lib/server/imageBytes';
+import { resizeAvatarBytes } from '@/lib/server/imageResize';
 import { assertCanStoreImage } from '@/lib/server/limits';
 import { clientIp, hitRateLimit } from '@/lib/server/rateLimit';
 import { getSessionUser, publicUser, requireUser } from '@/lib/server/session';
@@ -53,19 +54,29 @@ export async function POST(request: Request) {
   if (bytes.length > MAX_AVATAR_BYTES) {
     return Response.json({ error: '사진이 너무 커요. 8MB 이하로 올려 주세요.' }, { status: 400 });
   }
-  const contentType = detectImageMime(bytes);
-  if (!contentType) {
+  const detected = detectImageMime(bytes);
+  if (!detected) {
     return Response.json({ error: 'JPEG, PNG, WebP, GIF 사진만 올릴 수 있어요.' }, { status: 400 });
   }
 
+  let storedBytes = bytes;
+  let contentType = detected;
+  try {
+    const resized = await resizeAvatarBytes(bytes, detected);
+    storedBytes = Buffer.from(resized.bytes);
+    contentType = resized.contentType;
+  } catch {
+    return Response.json({ error: '사진을 처리하지 못했어요.' }, { status: 400 });
+  }
+
   const previous = await currentAvatar(me.id);
-  let additional = bytes.length;
+  let additional = storedBytes.length;
   if (previous) {
     const oldSize = await sql<{ c: string }>(
       `SELECT COALESCE(octet_length(bytes), 0)::text AS c FROM media WHERE id = $1 AND owner_id = $2`,
       [previous, me.id],
     );
-    additional = Math.max(0, bytes.length - Number(oldSize[0]?.c ?? 0));
+    additional = Math.max(0, storedBytes.length - Number(oldSize[0]?.c ?? 0));
   }
   const storageErr = await assertCanStoreImage(me.id, additional);
   if (storageErr) return Response.json({ error: storageErr }, { status: 507 });
@@ -75,7 +86,7 @@ export async function POST(request: Request) {
     mediaId,
     me.id,
     contentType,
-    bytes,
+    storedBytes,
   ]);
   await sql(`UPDATE users SET avatar_media_id = $1 WHERE id = $2`, [mediaId, me.id]);
   if (previous && previous !== mediaId) {

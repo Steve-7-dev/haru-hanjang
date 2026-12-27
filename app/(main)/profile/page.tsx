@@ -7,10 +7,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/components/web/AuthProvider';
 import { BrandWordmark } from '@/components/web/BrandWordmark';
 import { PageLoader } from '@/components/web/CycleLoader';
-import { AppNav } from '@/components/web/IgShell';
 import { ProfileArchive } from '@/components/web/ProfileArchive';
 import { ProfileAvatar } from '@/components/web/ProfileAvatar';
 import { apiGet, type ApiUser } from '@/lib/client/api';
+import { readCache, writeCache } from '@/lib/client/queryCache';
 import { displayHandle } from '@/lib/client/nickname';
 
 function formatCount(n: number): string {
@@ -37,6 +37,26 @@ export default function ProfilePage() {
   const menuRef = useRef<HTMLDivElement | null>(null);
 
   const loadPage = useCallback(async () => {
+    const cached = readCache<{
+      user: ApiUser;
+      hasTodayPost: boolean;
+      todayDayKey?: string;
+      totalCount: number;
+      streakDays?: number;
+      yearCount?: number;
+      followerCount?: number;
+      followingCount?: number;
+    }>('profile');
+    if (cached) {
+      setProfile(cached.user);
+      setHasToday(cached.hasTodayPost);
+      setTodayDayKey(cached.todayDayKey || '');
+      setTotalCount(cached.totalCount);
+      setStreakDays(Number(cached.streakDays ?? 0));
+      setYearCount(Number(cached.yearCount ?? 0));
+      setFollowerCount(Number(cached.followerCount ?? 0));
+      setFollowingCount(Number(cached.followingCount ?? 0));
+    }
     const data = await apiGet<{
       user: ApiUser;
       hasTodayPost: boolean;
@@ -55,6 +75,7 @@ export default function ProfilePage() {
     setYearCount(Number(data.yearCount ?? 0));
     setFollowerCount(Number(data.followerCount ?? 0));
     setFollowingCount(Number(data.followingCount ?? 0));
+    writeCache('profile', data);
   }, []);
 
   useEffect(() => {
@@ -106,11 +127,37 @@ export default function ProfilePage() {
     }
   }
 
-  if (loading || !user || !profile) {
+  if (!loading && !user) {
     return <PageLoader />;
   }
 
-  const handle = displayHandle(profile) || profile.username;
+  if (loading || !user) {
+    return (
+      <>
+        <header className="topbar profile-topbar lg-bar">
+          <h1 className="profile-topbar-username">프로필</h1>
+        </header>
+        <div className="page profile-page">
+          <ProfileArchive />
+        </div>
+      </>
+    );
+  }
+
+  const handle = displayHandle(profile) || profile?.username || user.username;
+
+  if (!profile) {
+    return (
+      <>
+        <header className="topbar profile-topbar lg-bar">
+          <h1 className="profile-topbar-username">{user.username}</h1>
+        </header>
+        <div className="page profile-page">
+          <ProfileArchive />
+        </div>
+      </>
+    );
+  }
 
   return (
     <>
@@ -227,7 +274,6 @@ export default function ProfilePage() {
 
         <ProfileArchive todayDayKey={todayDayKey} />
       </div>
-      <AppNav active="profile" />
     </>
   );
 }

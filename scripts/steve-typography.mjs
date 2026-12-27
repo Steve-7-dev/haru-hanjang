@@ -39,10 +39,8 @@ const brand = read('components/web/BrandWordmark.tsx');
 assert.match(brand, /brand-wordmark/);
 assert.match(brand, /One Day One Shot/);
 
-const constants = read('constants/fonts.ts');
-assert.match(constants, /sans:\s*'NanumSquareRound'/);
-assert.match(constants, /script:\s*'GrandHotel'/);
-assert.doesNotMatch(constants, /Pretendard/);
+assert.match(fontsLib, /NanumSquareRound/);
+assert.match(fontsLib, /Grand_Hotel/);
 
 const nextConfig = read('next.config.ts');
 assert.match(nextConfig, /font-src 'self' data:/);
@@ -51,10 +49,6 @@ assert.doesNotMatch(nextConfig, /fonts\.googleapis\.com/);
 assert.doesNotMatch(nextConfig, /fonts\.gstatic\.com/);
 
 const requiredFiles = [
-  'assets/fonts/GrandHotel-Regular.ttf',
-  'assets/fonts/NanumSquareRoundR.ttf',
-  'assets/fonts/NanumSquareRoundB.ttf',
-  'assets/fonts/NanumSquareRoundEB.ttf',
   'assets/fonts/web/NanumSquareRoundR.woff2',
   'assets/fonts/web/NanumSquareRoundB.woff2',
   'assets/fonts/web/NanumSquareRoundEB.woff2',

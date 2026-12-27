@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from 'react';
 
+import { withMediaWidth } from '@/lib/client/mediaUrl';
+
 type Props = {
   imageUri: string | null;
   onDone: () => void;
@@ -24,7 +26,12 @@ export function ConfirmReveal({ imageUri, onDone }: Props) {
       <div className="confirm-reveal-film">
         {imageUri ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img className="confirm-reveal-photo" src={imageUri} alt="" />
+          <img
+            className="confirm-reveal-photo"
+            src={withMediaWidth(imageUri, 640)}
+            alt=""
+            decoding="async"
+          />
         ) : (
           <div className="confirm-reveal-photo is-fallback" />
         )}

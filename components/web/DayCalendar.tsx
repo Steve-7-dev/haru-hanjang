@@ -8,6 +8,7 @@ import {
   sundayIndex,
   WEEKDAYS_KO,
 } from '@/lib/client/calendar';
+import { withMediaWidth } from '@/lib/client/mediaUrl';
 
 export type CalendarDayPost = {
   id: string;
@@ -109,8 +110,10 @@ export function DayCalendar({
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   className="day-calendar-media"
-                  src={confirmedPost.imageUri}
+                  src={withMediaWidth(confirmedPost.imageUri, 128)}
                   alt=""
+                  loading="lazy"
+                  decoding="async"
                   data-testid="calendar-day-thumb"
                 />
                 <span className="day-calendar-scrim" aria-hidden />

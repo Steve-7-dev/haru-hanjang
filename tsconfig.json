@@ -26,5 +26,5 @@
     "components/web/**/*.tsx",
     "styles/**/*.d.ts"
   ],
-  "exclude": ["node_modules", "native", "public"]
+  "exclude": ["node_modules", "public"]
 }

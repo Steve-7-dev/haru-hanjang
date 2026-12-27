@@ -17,10 +17,19 @@ export type TodayPostRow = {
 
 /** True when today's shot is locked (confirmed, including after delete). */
 export async function viewerHasConfirmedToday(userId: string, dayKey = kstDayKey()): Promise<boolean> {
-  const lock = await getTodayLock(userId, dayKey);
-  if (lock) return true;
-  const post = await getTodayPost(userId, dayKey);
-  return Boolean(post?.confirmed_at);
+  const rows = await sql<{ confirmed: boolean }>(
+    `SELECT (
+       EXISTS(
+         SELECT 1 FROM daily_shot_locks WHERE user_id = $1 AND day_key = $2
+       )
+       OR EXISTS(
+         SELECT 1 FROM posts
+         WHERE author_id = $1 AND day_key = $2 AND confirmed_at IS NOT NULL
+       )
+     ) AS confirmed`,
+    [userId, dayKey],
+  );
+  return Boolean(rows[0]?.confirmed);
 }
 
 export async function getTodayLock(userId: string, dayKey = kstDayKey()) {

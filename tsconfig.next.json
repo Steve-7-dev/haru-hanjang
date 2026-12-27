@@ -19,5 +19,5 @@
     }
   },
   "include": ["next-env.d.ts", "app/**/*.ts", "app/**/*.tsx", "lib/server/**/*.ts", "lib/client/**/*.ts", "components/web/**/*.tsx", "styles/**/*.d.ts"],
-  "exclude": ["node_modules", "native", "public"]
+  "exclude": ["node_modules", "public"]
 }

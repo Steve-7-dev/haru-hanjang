@@ -8,11 +8,11 @@ import { useAuth } from '@/components/web/AuthProvider';
 import { BrandWordmark } from '@/components/web/BrandWordmark';
 import { CycleLoader, PageLoader } from '@/components/web/CycleLoader';
 import { EmptyState } from '@/components/web/EmptyState';
-import { AppNav } from '@/components/web/IgShell';
 import { PostMedia } from '@/components/web/PostMedia';
 import { ProfileAvatar } from '@/components/web/ProfileAvatar';
 import { StoriesTray, type StoryItem } from '@/components/web/StoriesTray';
 import { apiDelete, apiGet, apiPostJson, type ApiPost } from '@/lib/client/api';
+import { invalidateAppData, readCache, writeCache } from '@/lib/client/queryCache';
 import { displayHandle } from '@/lib/client/nickname';
 import { formatKstDateTime } from '@/lib/client/time';
 
@@ -35,11 +35,22 @@ export default function FeedPage() {
   const [ready, setReady] = useState(false);
 
   const load = useCallback(async () => {
+    const cachedFeed = readCache<FeedPayload>('feed');
+    const cachedStories = readCache<StoryItem[]>('stories');
+    if (cachedFeed) {
+      setPosts(cachedFeed.posts);
+      setViewerConfirmed(Boolean(cachedFeed.viewerConfirmed));
+      setHasOwnTodayPost(Boolean(cachedFeed.hasOwnTodayPost));
+      if (cachedStories) setStories(cachedStories);
+      setReady(true);
+    }
     try {
       const [feedData, storiesData] = await Promise.all([
         apiGet<FeedPayload>('/api/feed'),
         apiGet<{ stories: StoryItem[] }>('/api/stories'),
       ]);
+      writeCache('feed', feedData);
+      writeCache('stories', storiesData.stories || []);
       setPosts(feedData.posts);
       setViewerConfirmed(Boolean(feedData.viewerConfirmed));
       setHasOwnTodayPost(Boolean(feedData.hasOwnTodayPost));
@@ -83,6 +94,7 @@ export default function FeedPage() {
       setPosts((prev) =>
         prev.map((item) => (item.id === post.id ? { ...item, savedByMe: !post.savedByMe } : item)),
       );
+      invalidateAppData();
     } catch (err) {
       setError(err instanceof Error ? err.message : '저장에 실패했어요.');
     }
@@ -93,6 +105,7 @@ export default function FeedPage() {
     try {
       await apiPostJson('/api/blocks', { userId: authorId });
       setPosts((prev) => prev.filter((item) => item.authorId !== authorId));
+      invalidateAppData();
     } catch (err) {
       setError(err instanceof Error ? err.message : '차단에 실패했어요.');
     }
@@ -113,13 +126,25 @@ export default function FeedPage() {
           return next;
         }),
       );
+      invalidateAppData();
     } catch (err) {
       setError(err instanceof Error ? err.message : '좋아요 실패');
     }
   }
 
-  if (loading || !user) {
+  if (!loading && !user) {
     return <PageLoader />;
+  }
+
+  if (loading || !user) {
+    return (
+      <>
+        <header className="topbar lg-bar">
+          <BrandWordmark className="topbar-brand" />
+        </header>
+        <CycleLoader size="compact" />
+      </>
+    );
   }
 
   const locked = !viewerConfirmed;
@@ -170,12 +195,13 @@ export default function FeedPage() {
               </section>
             ) : null}
 
-            {ownPosts.map((p) => (
+            {ownPosts.map((p, index) => (
               <FeedCard
                 key={p.id}
                 post={p}
                 selfId={user.id}
                 selfAvatar={user.avatarUri}
+                priority={index === 0}
                 onLike={toggleLike}
                 onSave={toggleSave}
                 onBlock={blockAuthor}
@@ -206,12 +232,13 @@ export default function FeedPage() {
             ) : null}
 
             {!locked
-              ? friendPosts.map((p) => (
+              ? friendPosts.map((p, index) => (
                   <FeedCard
                     key={p.id}
                     post={p}
                     selfId={user.id}
                     selfAvatar={user.avatarUri}
+                    priority={ownPosts.length === 0 && index === 0}
                     onLike={toggleLike}
                     onSave={toggleSave}
                     onBlock={blockAuthor}
@@ -244,7 +271,6 @@ export default function FeedPage() {
           </>
         )}
       </div>
-      <AppNav active="feed" />
     </>
   );
 }
@@ -256,6 +282,7 @@ function FeedCard({
   onLike,
   onSave,
   onBlock,
+  priority = false,
 }: {
   post: ApiPost;
   selfId: string;
@@ -263,6 +290,7 @@ function FeedCard({
   onLike: (id: string) => Promise<void>;
   onSave: (post: ApiPost) => Promise<void>;
   onBlock: (authorId: string) => Promise<void>;
+  priority?: boolean;
 }) {
   return (
     <article key={p.id} className="post-card">
@@ -279,7 +307,13 @@ function FeedCard({
           {p.createdAtLabel || formatKstDateTime(p.createdAt)}
         </time>
       </div>
-      <PostMedia src={p.imageUri} contentType={p.contentType} />
+      <PostMedia
+        src={p.imageUri}
+        contentType={p.contentType}
+        widthHint={640}
+        loading={priority ? 'eager' : 'lazy'}
+        fetchPriority={priority ? 'high' : 'auto'}
+      />
       <div className="post-actions" data-testid="feed-post-actions">
         <button type="button" onClick={() => void onLike(p.id)}>
           {p.likedByMe ? '♥ 좋아요 취소' : '♡ 좋아요'}

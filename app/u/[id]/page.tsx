@@ -85,8 +85,22 @@ export default function UserProfilePage() {
     );
   }
 
-  if (loading || !user || !profile) {
+  if (!loading && !user) {
     return <PageLoader />;
+  }
+
+  if (loading || !user || !profile) {
+    return (
+      <>
+        <header className="topbar profile-topbar lg-bar">
+          <h1 className="profile-topbar-username">프로필</h1>
+        </header>
+        <div className="page profile-page">
+          <ProfileArchive userId={userId} />
+        </div>
+        <AppNav active="feed" />
+      </>
+    );
   }
 
   const handle = displayHandle(profile.user) || profile.user.username;

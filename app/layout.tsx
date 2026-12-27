@@ -5,6 +5,7 @@ import { AuthProvider } from '@/components/web/AuthProvider';
 import { ThemeProvider } from '@/components/web/ThemeProvider';
 import { DEFAULT_THEME, THEME_STORAGE_KEY } from '@/lib/client/theme';
 import { appFontVariables, fontSans } from '@/lib/fonts';
+import { getSessionUser, publicUser } from '@/lib/server/session';
 import '@/styles/globals.css';
 
 export const metadata: Metadata = {
@@ -49,7 +50,10 @@ const themeBootScript = `(() => {
   }
 })();`;
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const session = await getSessionUser();
+  const initialUser = session ? publicUser(session) : null;
+
   return (
     <html
       lang="ko"
@@ -62,7 +66,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body>
         <ThemeProvider>
-          <AuthProvider>
+          <AuthProvider initialUser={initialUser} initialReady>
             <div className="app-shell">{children}</div>
           </AuthProvider>
         </ThemeProvider>

@@ -95,38 +95,50 @@ function monthAgoDayKey(today: string): string {
 async function findOnThisDay(userId: string, today: string) {
   const yearAgo = yearAgoDayKey(today);
   const monthAgo = monthAgoDayKey(today);
+  const weekAgo = shiftDayKey(today, -7);
   const preferred = [
     { dayKey: yearAgo, label: '1년 전 오늘' },
     { dayKey: monthAgo, label: '한 달 전 오늘' },
-    { dayKey: shiftDayKey(today, -7), label: '일주일 전 오늘' },
+    { dayKey: weekAgo, label: '일주일 전 오늘' },
   ];
 
+  const exact = await sql<LookbackRow>(
+    `SELECT p.id, p.author_id, p.day_key, p.media_id, p.caption,
+            p.created_at::text, p.updated_at::text, p.confirmed_at::text AS confirmed_at
+     FROM posts p
+     JOIN media m ON m.id = p.media_id
+     WHERE p.author_id = $1
+       AND p.day_key IN ($2, $3, $4)
+       AND m.content_type LIKE 'image/%'`,
+    [userId, yearAgo, monthAgo, weekAgo],
+  );
+  const byDay = new Map(exact.map((row) => [row.day_key, row]));
   for (const candidate of preferred) {
-    const rows = await loadOwnImages(userId, candidate.dayKey, candidate.dayKey);
-    if (rows[0]) {
-      return { match: 'exact' as const, label: candidate.label, post: mapSlide(rows[0]) };
+    const row = byDay.get(candidate.dayKey);
+    if (row) {
+      return { match: 'exact' as const, label: candidate.label, post: mapSlide(row) };
     }
   }
 
-  const past = await loadOwnImages(userId, null, shiftDayKey(today, -1));
-  if (!past.length) {
+  const nearest = await sql<LookbackRow>(
+    `SELECT p.id, p.author_id, p.day_key, p.media_id, p.caption,
+            p.created_at::text, p.updated_at::text, p.confirmed_at::text AS confirmed_at
+     FROM posts p
+     JOIN media m ON m.id = p.media_id
+     WHERE p.author_id = $1
+       AND p.day_key < $2
+       AND m.content_type LIKE 'image/%'
+     ORDER BY ABS(p.day_key::date - $3::date) ASC, p.day_key DESC
+     LIMIT 1`,
+    [userId, today, yearAgo],
+  );
+  if (!nearest[0]) {
     return { match: 'none' as const, label: '1년 전 오늘', post: null };
-  }
-
-  const target = yearAgo;
-  let best = past[0];
-  let bestDist = Math.abs(Date.parse(`${best.day_key}T12:00:00Z`) - Date.parse(`${target}T12:00:00Z`));
-  for (const row of past) {
-    const dist = Math.abs(Date.parse(`${row.day_key}T12:00:00Z`) - Date.parse(`${target}T12:00:00Z`));
-    if (dist < bestDist || (dist === bestDist && row.day_key > best.day_key)) {
-      best = row;
-      bestDist = dist;
-    }
   }
   return {
     match: 'nearest' as const,
     label: '가장 가까운 그날',
-    post: mapSlide(best),
+    post: mapSlide(nearest[0]),
   };
 }
 

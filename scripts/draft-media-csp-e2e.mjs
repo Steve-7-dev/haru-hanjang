@@ -105,7 +105,7 @@ assert(
 const viewerDraft = await req(`/api/media/${mediaId}`, { cookie: viewerCookie });
 assert(viewerDraft.res.status === 403, `viewer draft media expected 403 got ${viewerDraft.res.status}`);
 
-console.log('4) after confirm — public author media readable by viewer');
+console.log('4) after confirm — today lock still hides media until viewer confirms');
 const confirm = await req('/api/posts/today/confirm', {
   method: 'POST',
   body: {},
@@ -113,10 +113,37 @@ const confirm = await req('/api/posts/today/confirm', {
 });
 assert(confirm.res.ok, `confirm ${confirm.res.status} ${JSON.stringify(confirm.json)}`);
 
+const viewerLocked = await req(`/api/media/${mediaId}`, { cookie: viewerCookie });
+assert(
+  viewerLocked.res.status === 403,
+  `viewer locked media expected 403 got ${viewerLocked.res.status}`,
+);
+
+const viewerUpload = await req('/api/posts/today', {
+  method: 'POST',
+  form: uploadForm('viewer today'),
+  cookie: viewerCookie,
+});
+assert(
+  viewerUpload.res.ok || viewerUpload.res.status === 201,
+  `viewer upload ${viewerUpload.res.status} ${JSON.stringify(viewerUpload.json)}`,
+);
+const viewerConfirm = await req('/api/posts/today/confirm', {
+  method: 'POST',
+  body: {},
+  cookie: viewerCookie,
+});
+assert(viewerConfirm.res.ok, `viewer confirm ${viewerConfirm.res.status}`);
+
 const viewerPublished = await req(`/api/media/${mediaId}`, { cookie: viewerCookie });
 assert(
   viewerPublished.res.ok,
   `viewer published media ${viewerPublished.res.status} ${viewerPublished.text}`,
+);
+assert(viewerPublished.headers.get('etag'), 'media etag');
+assert(
+  (viewerPublished.headers.get('cache-control') || '').includes('private'),
+  'media cache-control private',
 );
 
 console.log('DRAFT MEDIA + CSP E2E OK');
