@@ -2327,6 +2327,7 @@ html[data-theme='light'] .profile-menu-panel button:hover {
 }
 
 .upload-caption-box .upload-caption {
+  display: block;
   margin-bottom: 0;
 }
 
@@ -2337,8 +2338,9 @@ html[data-theme='light'] .profile-menu-panel button:hover {
 
 .upload-caption-edit {
   position: absolute;
-  right: 8px;
-  bottom: 8px;
+  /* Match 사진 변경's 10px inset, plus the caption box 1px border. */
+  right: 11px;
+  bottom: 11px;
   z-index: 1;
 }
 

@@ -158,7 +158,30 @@ try {
   await page.getByLabel('캡션').fill('일요일. 느린 겨울의 주말. 캡션을 고쳤어요.');
   await page.getByTestId('upload-caption-edit').waitFor({ state: 'visible' });
   assert((await page.getByTestId('upload-caption-edit').innerText()).trim() === '수정 하기', '수정 하기 label');
-  await shot(page, 'manage_unconfirmed_caption_edited_v2.png');
+  await shot(page, 'manage_unconfirmed_caption_edited_v3.png');
+  const insets = await page.evaluate(() => {
+    const photo = document.querySelector('[data-testid="upload-manage-media"]')?.closest('.upload-manage-media');
+    const photoBtn = document.querySelector('[data-testid="upload-photo-change"]');
+    const caption = document.querySelector('.upload-caption-box .upload-caption');
+    const captionBtn = document.querySelector('[data-testid="upload-caption-edit"]');
+    if (!photo || !photoBtn || !caption || !captionBtn) return null;
+    const photoBox = photo.getBoundingClientRect();
+    const photoBtnBox = photoBtn.getBoundingClientRect();
+    const captionBox = caption.getBoundingClientRect();
+    const captionBtnBox = captionBtn.getBoundingClientRect();
+    const captionBorder = Number.parseFloat(getComputedStyle(caption).borderRightWidth) || 0;
+    return {
+      photoRight: photoBox.right - photoBtnBox.right,
+      photoBottom: photoBox.bottom - photoBtnBox.bottom,
+      captionRight: captionBox.right - captionBorder - captionBtnBox.right,
+      captionBottom: captionBox.bottom - captionBorder - captionBtnBox.bottom,
+    };
+  });
+  assert(insets, 'pill inset measurements');
+  assert(Math.abs(insets.photoRight - 10) <= 1, `photo right inset ${insets.photoRight}`);
+  assert(Math.abs(insets.photoBottom - 10) <= 1, `photo bottom inset ${insets.photoBottom}`);
+  assert(Math.abs(insets.captionRight - insets.photoRight) <= 1, `caption right gap ${insets.captionRight} vs photo ${insets.photoRight}`);
+  assert(Math.abs(insets.captionBottom - insets.photoBottom) <= 1, `caption bottom gap ${insets.captionBottom} vs photo ${insets.photoBottom}`);
 
   await page.getByTestId('upload-photo-change').click();
   await page.getByTestId('upload-pick-stage').waitFor({ timeout: 10000 });

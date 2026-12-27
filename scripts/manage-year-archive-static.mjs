@@ -38,5 +38,7 @@ assert(css.includes('.upload-delete-text'), 'minimal delete css');
 assert(/\.upload-delete-text\s*\{[^}]*font-size:\s*15px/s.test(css), 'delete text matches confirm font size');
 assert(css.includes("html[data-theme='light'] .upload-delete-text"), 'light-mode delete color');
 assert(css.includes('.upload-photo-change,\n.upload-caption-edit'), 'caption save shares photo-change pill styles');
+assert(/\.upload-photo-change\s*\{[^}]*right:\s*10px;[^}]*bottom:\s*10px;/s.test(css), 'photo change inset 10px');
+assert(/\.upload-caption-edit\s*\{[^}]*right:\s*11px;[^}]*bottom:\s*11px;/s.test(css), 'caption save inset accounts for 1px border');
 
 console.log('manage-year-archive-static PASS');
