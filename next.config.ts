@@ -25,7 +25,7 @@ const securityHeaders = [
       // Inline styles for next/font CSS variables + theme boot; no Google CSS CDN.
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob:",
-      // next/font self-hosts under /_next/static; also /fonts/*.woff2 from public/.
+      // next/font self-hosts under /_next/static.
       "font-src 'self' data:",
       "connect-src 'self'",
       "frame-src 'self' https://accounts.google.com https://appleid.apple.com",
@@ -35,7 +35,7 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ['@electric-sql/pglite', 'pg'],
+  serverExternalPackages: ['@electric-sql/pglite', 'pg', 'sharp'],
   transpilePackages: [],
   async headers() {
     return [

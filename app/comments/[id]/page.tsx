@@ -5,9 +5,10 @@ import { useParams, useRouter } from 'next/navigation';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 
 import { useAuth } from '@/components/web/AuthProvider';
-import { PageLoader } from '@/components/web/CycleLoader';
+import { CycleLoader, PageLoader } from '@/components/web/CycleLoader';
 import { ProfileAvatar } from '@/components/web/ProfileAvatar';
 import { apiGet, apiPostJson } from '@/lib/client/api';
+import { invalidateAppData } from '@/lib/client/queryCache';
 import { displayHandle } from '@/lib/client/nickname';
 
 type CommentRow = {
@@ -60,6 +61,7 @@ export default function CommentsPage() {
     try {
       await apiPostJson(`/api/posts/${postId}/comments`, { text });
       setText('');
+      invalidateAppData();
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : '댓글 실패');
@@ -78,8 +80,19 @@ export default function CommentsPage() {
     }
   }
 
-  if (loading || !user || !ready) {
+  if (!loading && !user) {
     return <PageLoader />;
+  }
+
+  if (loading || !user || !ready) {
+    return (
+      <>
+        <header className="topbar lg-bar">
+          <h1>댓글</h1>
+        </header>
+        <CycleLoader size="compact" />
+      </>
+    );
   }
 
   return (

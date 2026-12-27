@@ -25,23 +25,15 @@ npm run start
 - **httpOnly** session cookies (no password digests in localStorage)
 - Posts, likes, comments, profile, and media require a valid session
 - One post per user per KST day; users can only mutate their own today post
-- Images stored in Postgres (`media` table), served via `/api/media/:id`
+- Images stored in Postgres (`media` table), served via `/api/media/:id` (`?w=128|256|640` thumbnails)
 
 ### Design
 
 Dark-studio mobile UI with sunglasses brand mark, IG-like auth, Grand Hotel script wordmark + Nanum Square Round Hangul UI.
 
-## Native (Expo)
-
-Previous Expo Router screens live under `native/app/` for a future mobile path:
-
-```bash
-npm run expo:start
-```
-
 ## Typography
 
-- **Grand Hotel** (SIL OFL 1.1) — English brand wordmark (“One Day One Shot”). Via `next/font/google` (self-hosted) + `assets/fonts/GrandHotel-Regular.ttf`. License: `licenses/OFL-GrandHotel.txt`.
-- **Nanum Square Round** (SIL OFL 1.1) — app UI / Hangul. Via `next/font/local` + `web-public/fonts/*.woff2`. License: `licenses/OFL-NanumSquareRound.txt`.
+- **Grand Hotel** (SIL OFL 1.1) — English brand wordmark (“One Day One Shot”). Via `next/font/google` (self-hosted). License: `licenses/OFL-GrandHotel.txt`.
+- **Nanum Square Round** (SIL OFL 1.1) — app UI / Hangul. Via `next/font/local` + `assets/fonts/web/*.woff2`. License: `licenses/OFL-NanumSquareRound.txt`.
 
 CSP keeps `font-src 'self' data:` and `style-src 'self' 'unsafe-inline'` — no fonts.googleapis.com / gstatic CDN at runtime.

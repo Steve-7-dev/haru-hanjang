@@ -7,6 +7,7 @@ import { DayCalendar, type CalendarDay } from '@/components/web/DayCalendar';
 import { YearGrass } from '@/components/web/YearGrass';
 import { apiGet } from '@/lib/client/api';
 import { clientKstYearMonth } from '@/lib/client/calendar';
+import { readCache, writeCache } from '@/lib/client/queryCache';
 
 type View = 'month' | 'year';
 
@@ -32,15 +33,28 @@ export function ProfileArchive({ userId, todayDayKey }: Props) {
     const qs = new URLSearchParams({ year: String(year) });
     if (view === 'month') qs.set('month', String(month));
     if (userId) qs.set('userId', userId);
+    const cacheKey = `calendar:${qs.toString()}`;
+    const cached = readCache<{
+      todayDayKey: string;
+      privateHidden?: boolean;
+      days: CalendarDay[];
+    }>(cacheKey);
+    if (cached) {
+      setToday(cached.todayDayKey);
+      setPrivateHidden(Boolean(cached.privateHidden));
+      setDays(cached.days || []);
+      setLoadedKey(requestKey);
+    }
     const data = await apiGet<{
       todayDayKey: string;
       privateHidden?: boolean;
       days: CalendarDay[];
     }>(`/api/profile/calendar?${qs.toString()}`);
+    writeCache(cacheKey, data);
     setToday(data.todayDayKey);
     setPrivateHidden(Boolean(data.privateHidden));
     setDays(data.days || []);
-  }, [year, month, view, userId]);
+  }, [year, month, view, userId, requestKey]);
 
   useEffect(() => {
     let cancelled = false;

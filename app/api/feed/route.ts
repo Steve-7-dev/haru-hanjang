@@ -1,4 +1,4 @@
-import { ensureDailyReminder, notBlockedSql } from '@/lib/server/accountSettings';
+import { notBlockedSql } from '@/lib/server/accountSettings';
 import { sql } from '@/lib/server/db';
 import {
   FEED_POST_SELECT,
@@ -17,11 +17,10 @@ export async function GET() {
   const me = await requireUser();
   if (me instanceof Response) return me;
 
-  await ensureDailyReminder(me.id);
-
   const today = kstDayKey();
-  const viewerConfirmed = await viewerHasConfirmedToday(me.id, today);
   const ownToday = await getTodayPost(me.id, today);
+  const viewerConfirmed =
+    Boolean(ownToday?.confirmed_at) || (await viewerHasConfirmedToday(me.id, today));
 
   const rows = await sql<FeedPostRow>(
     `${FEED_POST_SELECT}

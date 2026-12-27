@@ -1,5 +1,7 @@
 import { isBlockedEither } from '@/lib/server/accountSettings';
 import { sql } from '@/lib/server/db';
+import { parseThumbWidth, resizeThumbBytes } from '@/lib/server/imageResize';
+import { bytesResponse, mediaEtag, notModified } from '@/lib/server/mediaResponse';
 import { getSessionUser } from '@/lib/server/session';
 
 export const runtime = 'nodejs';
@@ -7,7 +9,7 @@ export const dynamic = 'force-dynamic';
 
 type Ctx = { params: Promise<{ id: string }> };
 
-export async function GET(_request: Request, ctx: Ctx) {
+export async function GET(request: Request, ctx: Ctx) {
   const me = await getSessionUser();
   if (!me) return Response.json({ error: '로그인이 필요해요.' }, { status: 401 });
 
@@ -16,22 +18,41 @@ export async function GET(_request: Request, ctx: Ctx) {
     return Response.json({ error: '프로필 사진을 찾을 수 없어요.' }, { status: 404 });
   }
 
-  const rows = await sql<{ content_type: string; bytes: Buffer | Uint8Array }>(
-    `SELECT m.content_type, m.bytes
+  const url = new URL(request.url);
+  const width = parseThumbWidth(url.searchParams.get('w')) ?? 128;
+
+  const meta = await sql<{
+    media_id: string;
+    content_type: string;
+    byte_len: string;
+  }>(
+    `SELECT m.id AS media_id, m.content_type, COALESCE(octet_length(m.bytes), 0)::text AS byte_len
      FROM users u
      JOIN media m ON m.id = u.avatar_media_id AND m.owner_id = u.id
      WHERE u.id = $1
      LIMIT 1`,
     [id],
   );
-  const row = rows[0];
+  const row = meta[0];
   if (!row) return Response.json({ error: '프로필 사진을 찾을 수 없어요.' }, { status: 404 });
 
-  const buf = Buffer.isBuffer(row.bytes) ? row.bytes : Buffer.from(row.bytes);
-  return new Response(new Uint8Array(buf), {
-    headers: {
-      'content-type': row.content_type,
-      'cache-control': 'private, max-age=86400',
-    },
-  });
+  const byteLen = Number(row.byte_len) || 0;
+  const etag = mediaEtag(row.media_id, byteLen, width);
+  const cached = notModified(request, etag);
+  if (cached) return cached;
+
+  const blobRows = await sql<{ bytes: Buffer | Uint8Array }>(
+    `SELECT bytes FROM media WHERE id = $1 LIMIT 1`,
+    [row.media_id],
+  );
+  const raw = blobRows[0]?.bytes;
+  if (!raw) return Response.json({ error: '프로필 사진을 찾을 수 없어요.' }, { status: 404 });
+  const buf = Buffer.isBuffer(raw) ? raw : Buffer.from(raw);
+
+  try {
+    const thumb = await resizeThumbBytes(`avatar:${row.media_id}:${width}:${byteLen}`, buf, width);
+    return bytesResponse(thumb.bytes, thumb.contentType, etag);
+  } catch {
+    return bytesResponse(buf, row.content_type, etag);
+  }
 }

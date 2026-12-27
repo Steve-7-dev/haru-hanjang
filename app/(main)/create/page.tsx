@@ -4,20 +4,23 @@ import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { useAuth } from '@/components/web/AuthProvider';
-import { PageLoader } from '@/components/web/CycleLoader';
+import { CycleLoader, PageLoader } from '@/components/web/CycleLoader';
 import { UploadComposer } from '@/components/web/create/UploadComposer';
-import { AppNav } from '@/components/web/IgShell';
+import { useNavVisibility } from '@/components/web/NavVisibility';
 import { apiGet, type TodayStatus } from '@/lib/client/api';
+import { readCache, writeCache } from '@/lib/client/queryCache';
 
 export default function CreatePage() {
   const { user, loading } = useAuth();
   const router = useRouter();
-  const [status, setStatus] = useState<TodayStatus | null>(null);
+  const { setHidden } = useNavVisibility();
+  const [status, setStatus] = useState<TodayStatus | null>(() => readCache<TodayStatus>('today') ?? null);
   const [error, setError] = useState('');
   const [flowActive, setFlowActive] = useState(false);
 
   const load = useCallback(async () => {
     const data = await apiGet<TodayStatus>('/api/posts/today');
+    writeCache('today', data);
     setStatus(data);
   }, []);
 
@@ -32,15 +35,27 @@ export default function CreatePage() {
     );
   }, [loading, user, router, load]);
 
-  if (loading || !user || !status) {
+  useEffect(() => {
+    setHidden(flowActive);
+    return () => setHidden(false);
+  }, [flowActive, setHidden]);
+
+  if (!loading && !user) {
     return <PageLoader />;
+  }
+
+  if (loading || !user || !status) {
+    return <CycleLoader size="compact" />;
   }
 
   return (
     <>
       <UploadComposer
         status={status}
-        onStatusChange={setStatus}
+        onStatusChange={(next) => {
+          writeCache('today', next);
+          setStatus(next);
+        }}
         onFlowActiveChange={setFlowActive}
       />
       {error ? (
@@ -48,7 +63,6 @@ export default function CreatePage() {
           <p className="auth-error">{error}</p>
         </div>
       ) : null}
-      {flowActive ? null : <AppNav active="create" />}
     </>
   );
 }

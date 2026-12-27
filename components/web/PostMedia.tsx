@@ -2,6 +2,7 @@
 
 import { useMediaPrefs } from '@/lib/client/mediaPrefs';
 import { isVideoContentType } from '@/lib/client/mediaKind';
+import { withMediaWidth, type MediaWidth } from '@/lib/client/mediaUrl';
 
 import { MutedVideo } from './MutedVideo';
 
@@ -12,6 +13,9 @@ type Props = {
   alt?: string;
   /** When true, always render as video (e.g. local blob known to be video). */
   forceVideo?: boolean;
+  widthHint?: MediaWidth | 'full';
+  loading?: 'lazy' | 'eager';
+  fetchPriority?: 'high' | 'low' | 'auto';
   'data-testid'?: string;
 };
 
@@ -24,10 +28,14 @@ export function PostMedia({
   className,
   alt = '',
   forceVideo = false,
+  widthHint = 'full',
+  loading = 'lazy',
+  fetchPriority,
   'data-testid': testId,
 }: Props) {
   const { feedMuted } = useMediaPrefs();
   const asVideo = forceVideo || isVideoContentType(contentType);
+  const resolved = widthHint === 'full' ? src : withMediaWidth(src, widthHint);
 
   if (asVideo) {
     return (
@@ -45,8 +53,11 @@ export function PostMedia({
     // eslint-disable-next-line @next/next/no-img-element
     <img
       className={className ?? 'post-img'}
-      src={src}
+      src={resolved}
       alt={alt}
+      loading={loading}
+      decoding="async"
+      fetchPriority={fetchPriority}
       data-testid={testId ?? 'post-image'}
     />
   );

@@ -53,10 +53,8 @@ assert(!feed.includes('확정됨'), 'feed has no 확정됨 under captions');
 assert(feed.includes('≡'), 'feed hamburger menu');
 
 const fontsTs = fs.readFileSync(path.join(root, 'lib/fonts.ts'), 'utf8');
-const constantsFonts = fs.readFileSync(path.join(root, 'constants/fonts.ts'), 'utf8');
 assert(fontsTs.includes('fontScript'), 'lib/fonts fontScript');
-assert(constantsFonts.includes('script:'), 'FontFamily.script');
-assert(constantsFonts.includes('GrandHotel'), 'GrandHotel script family');
+assert(fontsTs.includes('Grand_Hotel'), 'Grand Hotel script family');
 
 assert(storiesApi.includes('follows'), 'stories joins follows');
 assert(storiesApi.includes('isSelf'), 'stories marks self');

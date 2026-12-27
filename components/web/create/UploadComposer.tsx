@@ -27,6 +27,7 @@ import {
 } from '@/lib/client/imageEdit';
 import { readMediaPrefs } from '@/lib/client/mediaPrefs';
 import { isVideoContentType, isVideoFile } from '@/lib/client/mediaKind';
+import { invalidateAppData } from '@/lib/client/queryCache';
 import { formatKstDateTime } from '@/lib/client/time';
 
 const MAX_CAPTION = 2200;
@@ -244,6 +245,7 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
   }
 
   async function refreshStatus() {
+    invalidateAppData();
     const data = await apiGet<TodayStatus>('/api/posts/today');
     onStatusChange(data);
     return data;
@@ -585,6 +587,8 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
                   contentType={status.post?.contentType}
                   forceVideo={isVideoContentType(status.post?.contentType)}
                   className="upload-manage-img post-img"
+                  widthHint={640}
+                  loading="eager"
                   data-testid="upload-manage-media"
                 />
                 {status.canEdit ? (

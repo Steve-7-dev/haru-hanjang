@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import { withMediaWidth } from '@/lib/client/mediaUrl';
 import { formatLookbackSubtitle } from '@/lib/client/time';
 
 export type LookbackSlide = {
@@ -109,7 +110,8 @@ export function LookbackPlayer({ slides }: Props) {
           <img
             key={`out-${fadeKey}`}
             className="lookback-layer lookback-fade-out"
-            src={outgoing.imageUri}
+            src={withMediaWidth(outgoing.imageUri, 640)}
+            decoding="async"
             alt=""
           />
         ) : null}
@@ -117,7 +119,8 @@ export function LookbackPlayer({ slides }: Props) {
         <img
           key={`cur-${current.id}-${fadeKey}`}
           className={`lookback-layer lookback-fade-in ${panClass}`}
-          src={current.imageUri}
+          src={withMediaWidth(current.imageUri, 640)}
+          decoding="async"
           alt=""
         />
         <div className="lookback-vignette" />

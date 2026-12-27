@@ -41,7 +41,4 @@ const manifest = JSON.parse(readFileSync(join(root, 'web-public/manifest.json'),
 assert.equal(manifest.theme_color, '#0B0B0D');
 assert.equal(manifest.background_color, '#0B0B0D');
 
-const constants = readFileSync(join(root, 'constants/theme.ts'), 'utf8');
-assert.match(constants, /background:\s*'#0B0B0D'/);
-
 console.log('dark-theme-default: ok');

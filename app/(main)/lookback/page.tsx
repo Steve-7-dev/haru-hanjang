@@ -8,9 +8,10 @@ import { LookbackPlayer, type LookbackSlide } from '@/components/web/LookbackPla
 import { useAuth } from '@/components/web/AuthProvider';
 import { BrandWordmark } from '@/components/web/BrandWordmark';
 import { CycleLoader, PageLoader } from '@/components/web/CycleLoader';
-import { AppNav } from '@/components/web/IgShell';
 import { apiGet } from '@/lib/client/api';
 import { clientKstYearMonth } from '@/lib/client/calendar';
+import { withMediaWidth } from '@/lib/client/mediaUrl';
+import { readCache, writeCache } from '@/lib/client/queryCache';
 import { formatKstDayHeader } from '@/lib/client/time';
 
 type Period = 'week' | 'month' | 'all';
@@ -43,7 +44,20 @@ export default function LookbackPage() {
   const [busy, setBusy] = useState(true);
 
   const load = useCallback(async (p: Period, month: string) => {
-    setBusy(true);
+    const cacheKey = `lookback:${p}:${month}`;
+    const cached = readCache<{
+      slides: LookbackSlide[];
+      onThisDay: OnThisDay;
+      recap: LookbackSlide[];
+    }>(cacheKey);
+    if (cached) {
+      setSlides(cached.slides);
+      setOnThisDay(cached.onThisDay);
+      setRecap(cached.recap);
+      setBusy(false);
+    } else {
+      setBusy(true);
+    }
     setError('');
     try {
       const [periodData, dayData, recapData] = await Promise.all([
@@ -51,6 +65,11 @@ export default function LookbackPage() {
         apiGet<OnThisDay>('/api/lookback?mode=onthisday'),
         apiGet<{ posts: LookbackSlide[] }>(`/api/lookback?mode=recap&month=${month}`),
       ]);
+      writeCache(cacheKey, {
+        slides: periodData.posts,
+        onThisDay: dayData,
+        recap: recapData.posts,
+      });
       setSlides(periodData.posts);
       setOnThisDay(dayData);
       setRecap(recapData.posts);
@@ -89,8 +108,12 @@ export default function LookbackPage() {
     setRecapOpen(false);
   }
 
-  if (loading || !user) {
+  if (!loading && !user) {
     return <PageLoader />;
+  }
+
+  if (loading || !user) {
+    return <CycleLoader size="compact" />;
   }
 
   const recapLabel = `${Number(recapMonth.slice(0, 4))}년 ${Number(recapMonth.slice(5, 7))}월`;
@@ -119,7 +142,13 @@ export default function LookbackPage() {
           ) : onThisDay?.post ? (
             <Link href={`/comments/${onThisDay.post.id}`} className="onthisday-body">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={onThisDay.post.imageUri} alt="" className="onthisday-photo" />
+              <img
+                src={withMediaWidth(onThisDay.post.imageUri, 640)}
+                alt=""
+                className="onthisday-photo"
+                loading="lazy"
+                decoding="async"
+              />
               <div>
                 <strong>{formatKstDayHeader(onThisDay.post.dayKey)}</strong>
                 <p>{onThisDay.post.caption || '그날의 한 장'}</p>
@@ -157,7 +186,7 @@ export default function LookbackPage() {
                 {recap.slice(0, 9).map((slide) => (
                   <Link key={slide.id} href={`/comments/${slide.id}`} className="month-collage-tile">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={slide.imageUri} alt="" />
+                    <img src={withMediaWidth(slide.imageUri, 256)} alt="" loading="lazy" decoding="async" />
                   </Link>
                 ))}
               </div>
@@ -201,7 +230,6 @@ export default function LookbackPage() {
         )}
       </div>
 
-      <AppNav active="profile" />
     </>
   );
 }
