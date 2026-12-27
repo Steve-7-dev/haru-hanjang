@@ -7,6 +7,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import { IgAuthShell } from '@/components/web/IgShell';
 import { OAuthButtons } from '@/components/web/OAuthButtons';
 import { useAuth } from '@/components/web/AuthProvider';
+import { PageLoader } from '@/components/web/CycleLoader';
 import { apiPostJson, type ApiUser } from '@/lib/client/api';
 import {
   ERR_PASSWORD_MISMATCH,
@@ -82,6 +83,10 @@ export default function RegisterPage() {
     } finally {
       setBusy(false);
     }
+  }
+
+  if (loading || user) {
+    return <PageLoader />;
   }
 
   return (

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { useAuth } from '@/components/web/AuthProvider';
+import { PageLoader } from '@/components/web/CycleLoader';
 import { UploadComposer } from '@/components/web/create/UploadComposer';
 import { AppNav } from '@/components/web/IgShell';
 import { apiGet, type TodayStatus } from '@/lib/client/api';
@@ -32,11 +33,7 @@ export default function CreatePage() {
   }, [loading, user, router, load]);
 
   if (loading || !user || !status) {
-    return (
-      <div className="auth-root">
-        <p className="tagline">불러오는 중…</p>
-      </div>
-    );
+    return <PageLoader />;
   }
 
   return (

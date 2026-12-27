@@ -3980,3 +3980,129 @@ button.lookback-back {
     transform: rotate(-12deg) scale(1);
   }
 }
+
+.cycle-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  color: var(--ink);
+}
+
+.cycle-loader-compact {
+  gap: 10px;
+  padding: 20px 0 8px;
+}
+
+.cycle-loader-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+}
+
+.cycle-loader-compact .cycle-loader-stage {
+  width: 40px;
+  height: 40px;
+}
+
+.cycle-loader-frame {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  animation: cycleLoaderSwap 2250ms cubic-bezier(0.2, 0.85, 0.25, 1) infinite;
+}
+
+.cycle-loader-frame-logo {
+  animation-delay: 0ms;
+}
+
+.cycle-loader-frame-camera {
+  animation-delay: 750ms;
+}
+
+.cycle-loader-frame-sunglasses {
+  animation-delay: 1500ms;
+}
+
+.cycle-loader-logo,
+.cycle-loader-glyph {
+  display: block;
+  border-radius: 18px;
+  object-fit: cover;
+}
+
+.cycle-loader-compact .cycle-loader-logo,
+.cycle-loader-compact .cycle-loader-glyph {
+  border-radius: 11px;
+}
+
+.cycle-loader-glyph {
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+  background:
+    var(--lg-sheen),
+    var(--lg-tint),
+    var(--lg-bg-card);
+  border: 1px solid var(--lg-border);
+  box-shadow: var(--lg-shadow-soft);
+}
+
+.cycle-loader-svg {
+  width: 68%;
+  height: 68%;
+}
+
+.cycle-loader-label {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  text-align: center;
+  letter-spacing: var(--tracking-caption);
+}
+
+.cycle-loader-compact .cycle-loader-label {
+  font-size: 13px;
+}
+
+@keyframes cycleLoaderSwap {
+  0% {
+    opacity: 1;
+    transform: scale(0.9);
+  }
+  8% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  16%,
+  30% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  36%,
+  100% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cycle-loader-stage {
+    display: flex;
+    width: auto;
+    height: auto;
+    gap: 10px;
+  }
+
+  .cycle-loader-frame {
+    position: static;
+    opacity: 1;
+    transform: none;
+    animation: none;
+  }
+}

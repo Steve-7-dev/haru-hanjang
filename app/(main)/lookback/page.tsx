@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { LookbackPlayer, type LookbackSlide } from '@/components/web/LookbackPlayer';
 import { useAuth } from '@/components/web/AuthProvider';
 import { BrandWordmark } from '@/components/web/BrandWordmark';
+import { CycleLoader, PageLoader } from '@/components/web/CycleLoader';
 import { AppNav } from '@/components/web/IgShell';
 import { apiGet } from '@/lib/client/api';
 import { clientKstYearMonth } from '@/lib/client/calendar';
@@ -89,11 +90,7 @@ export default function LookbackPage() {
   }
 
   if (loading || !user) {
-    return (
-      <div className="auth-root">
-        <p className="tagline">불러오는 중…</p>
-      </div>
-    );
+    return <PageLoader />;
   }
 
   const recapLabel = `${Number(recapMonth.slice(0, 4))}년 ${Number(recapMonth.slice(5, 7))}월`;
@@ -118,7 +115,7 @@ export default function LookbackPage() {
         <section className="onthisday-card lg lg-card" data-testid="memories-on-this-day">
           <p className="onthisday-kicker">{onThisDay?.label || '1년 전 오늘'}</p>
           {busy ? (
-            <p className="tagline">불러오는 중…</p>
+            <CycleLoader size="compact" />
           ) : onThisDay?.post ? (
             <Link href={`/comments/${onThisDay.post.id}`} className="onthisday-body">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -195,7 +192,7 @@ export default function LookbackPage() {
         </div>
 
         {busy ? (
-          <p className="tagline">불러오는 중…</p>
+          <CycleLoader size="compact" />
         ) : (
           <LookbackPlayer
             key={`${period}:${slides.map((s) => s.id).join(',')}`}
