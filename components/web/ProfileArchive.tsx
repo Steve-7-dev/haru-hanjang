@@ -91,7 +91,7 @@ export function ProfileArchive({ userId, todayDayKey }: Props) {
           data-testid="archive-view-year"
           onClick={() => setView('year')}
         >
-          올해 잔디
+          연간 기록
         </button>
       </div>
       {error ? <p className="auth-error">{error}</p> : null}
