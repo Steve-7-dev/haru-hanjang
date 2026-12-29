@@ -45,7 +45,7 @@ export default function CreatePage() {
   }
 
   if (loading || !user || !status) {
-    return <CycleLoader size="compact" />;
+    return <CycleLoader />;
   }
 
   return (
