@@ -11,15 +11,18 @@ html[data-theme='dark'] {
   --border: #2a2a30;
   --hairline: rgba(255, 255, 255, 0.08);
   --input-bg: #141417;
-  --primary: #8eb4d8;
-  --primary-disabled: #3a4552;
-  --primary-soft: rgba(142, 180, 216, 0.16);
-  --btn-primary-from: #4aa6ee;
-  --btn-primary-to: #1d6fbe;
-  --btn-primary-shadow: 0 10px 22px rgba(29, 111, 190, 0.42);
-  --btn-secondary-border: rgba(94, 176, 239, 0.58);
-  --btn-secondary-bg: rgba(47, 126, 196, 0.22);
-  --btn-primary-disabled: #2a3340;
+  --primary: #c8a98a;
+  /* Fill behind --btn-primary-ink; --primary is too light for white text in dark mode. */
+  --primary-fill: #7a5e49;
+  --primary-ring: rgba(200, 169, 138, 0.35);
+  --primary-disabled: #6b5a4b;
+  --primary-soft: rgba(200, 169, 138, 0.16);
+  --btn-primary-from: #7d614c;
+  --btn-primary-to: #5b4636;
+  --btn-primary-shadow: 0 10px 22px rgba(42, 30, 21, 0.55);
+  --btn-secondary-border: rgba(200, 169, 138, 0.5);
+  --btn-secondary-bg: rgba(122, 94, 73, 0.28);
+  --btn-primary-disabled: #332a23;
   --danger: #e07a86;
   --success: #7cbf8e;
   --overlay: rgba(0, 0, 0, 0.62);
@@ -28,13 +31,13 @@ html[data-theme='dark'] {
   --topbar-bg: rgba(12, 12, 16, 0.74);
   --media-fallback: #101014;
   --track: #222228;
-  --chip-active-bg: rgba(142, 180, 216, 0.18);
-  --accent-a: rgba(142, 180, 216, 0.22);
+  --chip-active-bg: rgba(200, 169, 138, 0.18);
+  --accent-a: rgba(200, 169, 138, 0.18);
   --accent-b: rgba(255, 255, 255, 0.04);
   --accent-c: rgba(224, 122, 134, 0.12);
   --btn-primary-ink: #ffffff;
-  --pastel-a: #8eb4d8;
-  --pastel-b: #c9d4e0;
+  --pastel-a: #c8a98a;
+  --pastel-b: #e3d5c6;
   --pastel-c: #e07a86;
   /* next/font variables + named fallbacks for dark readability */
   --font: var(--font-sans), NanumSquareRound, -apple-system, 'SF Pro Text', system-ui, sans-serif;
@@ -70,7 +73,7 @@ html[data-theme='dark'] {
   );
   --lg-tint: linear-gradient(
     135deg,
-    rgba(142, 180, 216, 0.2) 0%,
+    rgba(200, 169, 138, 0.16) 0%,
     rgba(255, 255, 255, 0.04) 42%,
     transparent 70%
   );
@@ -105,15 +108,17 @@ html[data-theme='light'] {
   --border: #e2e2e8;
   --hairline: rgba(0, 0, 0, 0.08);
   --input-bg: #f7f7f9;
-  --primary: #4f7fa8;
-  --primary-disabled: #b7c9d9;
-  --primary-soft: rgba(79, 127, 168, 0.12);
-  --btn-primary-from: #3d86c4;
-  --btn-primary-to: #245f96;
-  --btn-primary-shadow: 0 10px 20px rgba(36, 95, 150, 0.28);
-  --btn-secondary-border: rgba(45, 110, 168, 0.45);
-  --btn-secondary-bg: rgba(61, 134, 196, 0.12);
-  --btn-primary-disabled: #d5dee6;
+  --primary: #5b4636;
+  --primary-fill: #5b4636;
+  --primary-ring: rgba(91, 70, 54, 0.35);
+  --primary-disabled: #b9a998;
+  --primary-soft: rgba(91, 70, 54, 0.12);
+  --btn-primary-from: #705743;
+  --btn-primary-to: #4d3a2c;
+  --btn-primary-shadow: 0 10px 20px rgba(77, 58, 44, 0.28);
+  --btn-secondary-border: rgba(91, 70, 54, 0.45);
+  --btn-secondary-bg: rgba(112, 87, 67, 0.12);
+  --btn-primary-disabled: #e6ddd4;
   --danger: #d97a86;
   --success: #5fa873;
   --overlay: rgba(0, 0, 0, 0.35);
@@ -122,13 +127,13 @@ html[data-theme='light'] {
   --topbar-bg: rgba(255, 255, 255, 0.78);
   --media-fallback: #e8e8ee;
   --track: #e6e6ec;
-  --chip-active-bg: #eaf2f8;
-  --accent-a: rgba(79, 127, 168, 0.16);
+  --chip-active-bg: #f3ece5;
+  --accent-a: rgba(91, 70, 54, 0.14);
   --accent-b: rgba(232, 232, 240, 0.9);
   --accent-c: rgba(217, 122, 134, 0.12);
   --btn-primary-ink: #ffffff;
-  --pastel-a: #8eb4d8;
-  --pastel-b: #c5d7ea;
+  --pastel-a: #c8a98a;
+  --pastel-b: #dccbb9;
   --pastel-c: #d97a86;
   --lg-blur: 24px;
   --lg-saturate: 170%;
@@ -139,7 +144,7 @@ html[data-theme='light'] {
   --lg-bg-card: rgba(255, 255, 255, 0.66);
   --lg-border: rgba(255, 255, 255, 0.82);
   --lg-border-bright: rgba(255, 255, 255, 0.96);
-  --lg-pill-border: rgba(79, 127, 168, 0.32);
+  --lg-pill-border: rgba(91, 70, 54, 0.32);
   --lg-sheen: linear-gradient(
     180deg,
     rgba(255, 255, 255, 0.78) 0%,
@@ -148,7 +153,7 @@ html[data-theme='light'] {
   );
   --lg-tint: linear-gradient(
     135deg,
-    rgba(79, 127, 168, 0.14) 0%,
+    rgba(91, 70, 54, 0.1) 0%,
     rgba(255, 255, 255, 0.28) 48%,
     transparent 74%
   );
@@ -168,7 +173,7 @@ html[data-theme='light'] {
   --glass-dock-bg: rgba(255, 255, 255, 0.62);
   --glass-dock-border: rgba(255, 255, 255, 0.88);
   --glass-dock-shadow: var(--lg-shadow);
-  --glass-pill-bg: rgba(79, 127, 168, 0.16);
+  --glass-pill-bg: rgba(91, 70, 54, 0.14);
   --glass-icon: rgba(26, 26, 30, 0.66);
   --glass-icon-active: #1a1a1e;
 }
@@ -716,7 +721,7 @@ html[data-theme='light'] .topbar .topbar-brand {
   border-radius: 50%;
   background:
     radial-gradient(circle at 32% 24%, rgba(255, 255, 255, 0.55), transparent 42%),
-    var(--primary);
+    var(--primary-fill);
   color: var(--btn-primary-ink);
   display: inline-flex;
   align-items: center;
@@ -1572,7 +1577,7 @@ html[data-theme='light'] .profile-menu-panel button:hover {
 }
 
 .lookback-ctl.primary {
-  background: var(--primary);
+  background: var(--primary-fill);
   color: var(--btn-primary-ink);
   border-color: transparent;
   -webkit-backdrop-filter: none;
@@ -1985,7 +1990,7 @@ html[data-theme='light'] .profile-menu-panel button:hover {
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.06)),
     var(--chip-active-bg);
-  color: var(--primary);
+  color: var(--ink);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.45),
     var(--lg-shadow-soft);
@@ -2132,8 +2137,8 @@ html[data-theme='light'] .profile-menu-panel button:hover {
 }
 
 .upload-toggle.on {
-  background: var(--primary);
-  border-color: var(--primary);
+  background: var(--primary-fill);
+  border-color: var(--primary-fill);
   color: var(--btn-primary-ink);
 }
 
@@ -2475,7 +2480,7 @@ html[data-theme='light'] .upload-delete-text {
   height: 28px;
   border-radius: 999px;
   background:
-    radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.96), rgba(226, 234, 244, 0.82) 58%, rgba(176, 196, 216, 0.9));
+    radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.96), rgba(243, 236, 229, 0.82) 58%, rgba(214, 198, 181, 0.9));
   border: 1px solid rgba(255, 255, 255, 0.86);
   -webkit-backdrop-filter: blur(8px) saturate(150%);
   backdrop-filter: blur(8px) saturate(150%);
@@ -2666,7 +2671,7 @@ html[data-theme='light'] .upload-delete-text {
   font-weight: 700;
   font-size: 14px;
   color: #fff;
-  background: linear-gradient(135deg, var(--primary), #6f93b4);
+  background: linear-gradient(135deg, var(--btn-primary-from), var(--btn-primary-to));
 }
 
 .upload-caption-username {
@@ -3013,7 +3018,7 @@ html[data-theme='light'] .upload-delete-text {
   margin-top: -9px;
   border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, 0.8);
-  background: radial-gradient(circle at 32% 28%, #ffffff 0%, #e7eef6 38%, #b7cbe0 72%, #8eb4d8 100%);
+  background: radial-gradient(circle at 32% 28%, #ffffff 0%, #f5eee7 38%, #dccbb9 72%, #c8a98a 100%);
   box-shadow:
     0 2px 8px rgba(0, 0, 0, 0.35),
     inset 0 1px 0 rgba(255, 255, 255, 0.95);
@@ -3033,7 +3038,7 @@ html[data-theme='light'] .upload-delete-text {
   height: 22px;
   border: 1px solid rgba(255, 255, 255, 0.8);
   border-radius: 50%;
-  background: radial-gradient(circle at 32% 28%, #ffffff 0%, #e7eef6 38%, #b7cbe0 72%, #8eb4d8 100%);
+  background: radial-gradient(circle at 32% 28%, #ffffff 0%, #f5eee7 38%, #dccbb9 72%, #c8a98a 100%);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
 }
 
@@ -3455,7 +3460,7 @@ button.lookback-back {
 }
 
 .settings-switch.on {
-  background: var(--primary);
+  background: var(--primary-fill);
   border-color: transparent;
 }
 
@@ -3688,7 +3693,7 @@ button.lookback-back {
 
 .day-calendar-cell.is-today {
   border-color: var(--primary);
-  box-shadow: inset 0 0 0 1px rgba(142, 180, 216, 0.35);
+  box-shadow: inset 0 0 0 1px var(--primary-ring);
 }
 
 .day-calendar-cell.is-future {
@@ -3785,7 +3790,7 @@ button.lookback-back {
 
 .year-grass-dot.has-shot {
   background: var(--primary);
-  box-shadow: 0 0 0 1px rgba(142, 180, 216, 0.35);
+  box-shadow: 0 0 0 1px var(--primary-ring);
 }
 
 .year-grass-dot.is-today {
@@ -3826,6 +3831,8 @@ button.lookback-back {
 
 .today-lock-cta {
   display: inline-flex;
+  align-items: center;
+  justify-content: center;
   text-decoration: none;
 }
 
@@ -3840,7 +3847,7 @@ button.lookback-back {
   position: absolute;
   inset: -12%;
   background:
-    radial-gradient(circle at 30% 20%, rgba(142, 180, 216, 0.35), transparent 42%),
+    radial-gradient(circle at 30% 20%, var(--primary-ring), transparent 42%),
     radial-gradient(circle at 80% 70%, rgba(224, 122, 134, 0.22), transparent 40%),
     linear-gradient(160deg, #2a2a32, #121216);
   filter: blur(18px);

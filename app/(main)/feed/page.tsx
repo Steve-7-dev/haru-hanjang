@@ -182,15 +182,17 @@ export default function FeedPage() {
           <>
             {locked ? (
               <section className="today-lock lg lg-card" data-testid="feed-lock-gate">
-                <p className="today-lock-kicker">오늘의 한 장</p>
-                <h2 className="today-lock-title">
-                  {hasOwnTodayPost ? '확정하면 친구들의 오늘이 열려요' : '오늘의 한 장을 저장해 보세요'}
+                {hasOwnTodayPost ? <p className="today-lock-kicker">오늘의 한 장</p> : null}
+                <h2 className="today-lock-title" data-testid="feed-lock-title">
+                  {hasOwnTodayPost ? '확정하면 친구들의 오늘이 열려요' : '오늘의 하루를 기록해 보세요.'}
                 </h2>
-                <p className="today-lock-copy">
-                  내 하루를 잠가야 팔로잉의 오늘 사진이 보여요. 지난 기록은 프로필 달력에서 볼 수 있어요.
+                <p className="today-lock-copy" data-testid="feed-lock-copy">
+                  {hasOwnTodayPost
+                    ? '내 하루를 잠가야 팔로잉의 오늘 사진이 보여요. 지난 기록은 프로필 달력에서 볼 수 있어요.'
+                    : '내 하루를 기록해야 다른 사람의 기록을 볼 수 있어요.'}
                 </p>
                 <Link href="/create" className="auth-btn today-lock-cta" data-testid="feed-lock-cta">
-                  {hasOwnTodayPost ? '오늘 사진 확정하기' : '오늘의 한 장 저장하기'}
+                  {hasOwnTodayPost ? '오늘 사진 확정하기' : '오늘의 하루 기록하기'}
                 </Link>
               </section>
             ) : null}
