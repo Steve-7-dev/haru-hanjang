@@ -10,11 +10,11 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 const mutedVideo = readFileSync(join(root, 'components/web/MutedVideo.tsx'), 'utf8');
 assert.match(mutedVideo, /\smuted\b/);
-assert.match(mutedVideo, /el\.defaultMuted = true/);
+assert.match(mutedVideo, /defaultMuted = true,/);
 assert.match(mutedVideo, /video-mute-toggle/);
 assert.match(mutedVideo, /stopPropagation/);
 assert.match(mutedVideo, /aria-label=\{muted \? '소리 켜기' : '소리 끄기'\}/);
-assert.match(mutedVideo, /useState\(true\)/);
+assert.match(mutedVideo, /useState\(defaultMuted\)/);
 assert.match(mutedVideo, /data-testid=\{`\$\{testId\}-mute-toggle`\}/);
 
 const postMedia = readFileSync(join(root, 'components/web/PostMedia.tsx'), 'utf8');
@@ -34,9 +34,6 @@ assert.doesNotMatch(feed, /<img className="post-img"/);
 
 const explore = readFileSync(join(root, 'app/(main)/explore/page.tsx'), 'utf8');
 assert.match(explore, /PostMedia/);
-
-const profile = readFileSync(join(root, 'app/(main)/profile/page.tsx'), 'utf8');
-assert.match(profile, /PostMedia/);
 
 const composer = readFileSync(join(root, 'components/web/create/UploadComposer.tsx'), 'utf8');
 assert.match(composer, /PostMedia/);

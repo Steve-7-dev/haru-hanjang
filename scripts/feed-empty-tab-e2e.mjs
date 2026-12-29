@@ -1,5 +1,5 @@
 /**
- * Feed / explore / profile empty states + fixed bottom tab bar at 390×844.
+ * Feed gate / explore / profile empty states + fixed bottom tab bar at 390×844.
  * Usage: BASE_URL=http://127.0.0.1:3000 node scripts/feed-empty-tab-e2e.mjs
  */
 import { chromium } from 'playwright';
@@ -88,24 +88,21 @@ try {
   await register(page);
   results.push(['register', 'pass']);
 
-  console.log('feed empty + tab bar');
+  console.log('feed gate + tab bar');
   await page.goto(`${BASE}/feed`, { waitUntil: 'networkidle' });
-  await assertEmptyCentered(page, 'feed-empty-state');
-  const feedTitle = await page.locator('.empty-title').innerText();
-  assert(feedTitle.includes('오늘의 한 장'), `feed title: ${feedTitle}`);
-  const secondary = page.getByTestId('empty-secondary-link');
-  assert((await secondary.innerText()).includes('탐색'), 'feed secondary explore');
+  await page.getByTestId('feed-lock-gate').waitFor({ state: 'visible', timeout: 15000 });
+  const feedTitle = await page.getByTestId('feed-lock-title').innerText();
+  assert(feedTitle === '오늘의 하루를 기록해 보세요.', `feed title: ${feedTitle}`);
   const tab = page.getByTestId('app-tab-bar');
   await tab.waitFor({ state: 'visible' });
   nearBottom(await tab.boundingBox(), 844);
   const uploadTab = page.getByTestId('tab-upload');
   assert(await uploadTab.isVisible(), 'center upload tab');
-  await shot(page, '01-feed-empty');
-  results.push(['feed-empty', 'pass']);
+  await shot(page, '01-feed-gate');
+  results.push(['feed-gate', 'pass']);
 
   console.log('explore empty + tab bar');
-  await secondary.click();
-  await page.waitForURL(/\/explore/, { timeout: 10000 });
+  await page.goto(`${BASE}/explore`, { waitUntil: 'networkidle' });
   await assertEmptyCentered(page, 'explore-empty-state');
   nearBottom(await page.getByTestId('app-tab-bar').boundingBox(), 844);
   await shot(page, '02-explore-empty');
@@ -113,10 +110,8 @@ try {
 
   console.log('profile empty + tab bar');
   await page.goto(`${BASE}/profile`, { waitUntil: 'networkidle' });
-  await page.getByTestId('profile-empty-state').waitFor({ state: 'visible', timeout: 15000 });
-  const pUpload = page.getByTestId('empty-upload-btn');
-  const pBox = await pUpload.boundingBox();
-  assert(pBox && pBox.width >= 88 && pBox.width <= 120, 'profile upload size');
+  await page.getByTestId('calendar-today-empty').waitFor({ state: 'visible', timeout: 15000 });
+  assert((await page.getByTestId('calendar-day-shot').count()) === 0, 'fresh profile has no shots');
   nearBottom(await page.getByTestId('app-tab-bar').boundingBox(), 844);
   await shot(page, '03-profile-empty');
   results.push(['profile-empty', 'pass']);
@@ -128,11 +123,11 @@ try {
   await shot(page, '04-create-tab');
   results.push(['create-tab', 'pass']);
 
-  console.log('upload btn from feed empty navigates to create');
+  console.log('feed gate CTA navigates to create');
   await page.goto(`${BASE}/feed`, { waitUntil: 'networkidle' });
-  await page.getByTestId('empty-upload-btn').click();
+  await page.getByTestId('feed-lock-cta').click();
   await page.waitForURL(/\/create/, { timeout: 10000 });
-  results.push(['empty-upload-nav', 'pass']);
+  results.push(['gate-cta-nav', 'pass']);
 } catch (err) {
   results.push(['fatal', String(err?.message || err)]);
   try {
