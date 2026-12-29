@@ -142,7 +142,7 @@ export default function FeedPage() {
         <header className="topbar lg-bar">
           <BrandWordmark className="topbar-brand" />
         </header>
-        <CycleLoader size="compact" />
+        <CycleLoader />
       </>
     );
   }
@@ -177,7 +177,7 @@ export default function FeedPage() {
       <div className="feed">
         {ready ? <StoriesTray stories={stories} /> : null}
         {!ready ? (
-          <CycleLoader size="compact" />
+          <CycleLoader />
         ) : (
           <>
             {locked ? (

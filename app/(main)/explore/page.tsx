@@ -55,7 +55,7 @@ export default function ExplorePage() {
         <header className="topbar lg-bar">
           <h1>탐색</h1>
         </header>
-        <CycleLoader size="compact" />
+        <CycleLoader />
       </>
     );
   }
@@ -71,7 +71,7 @@ export default function ExplorePage() {
         </p>
       ) : null}
       {!ready ? (
-        <CycleLoader size="compact" />
+        <CycleLoader />
       ) : posts.length === 0 ? (
         <EmptyState
           testId="explore-empty-state"

@@ -113,7 +113,7 @@ export default function LookbackPage() {
   }
 
   if (loading || !user) {
-    return <CycleLoader size="compact" />;
+    return <CycleLoader />;
   }
 
   const recapLabel = `${Number(recapMonth.slice(0, 4))}년 ${Number(recapMonth.slice(5, 7))}월`;

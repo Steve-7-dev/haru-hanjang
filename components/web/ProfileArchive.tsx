@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
-import { CycleLoader } from '@/components/web/CycleLoader';
+import { CycleLoader, type LoaderSize } from '@/components/web/CycleLoader';
 import { DayCalendar, type CalendarDay } from '@/components/web/DayCalendar';
 import { YearGrass } from '@/components/web/YearGrass';
 import { apiGet } from '@/lib/client/api';
@@ -14,9 +14,11 @@ type View = 'month' | 'year';
 type Props = {
   userId?: string;
   todayDayKey?: string;
+  /** 'page' while the surrounding profile is still loading, so the loader sits mid-screen. */
+  loaderSize?: LoaderSize;
 };
 
-export function ProfileArchive({ userId, todayDayKey }: Props) {
+export function ProfileArchive({ userId, todayDayKey, loaderSize = 'compact' }: Props) {
   const now = clientKstYearMonth();
   const [view, setView] = useState<View>('month');
   const [year, setYear] = useState(now.year);
@@ -129,7 +131,7 @@ export function ProfileArchive({ userId, todayDayKey }: Props) {
       </div>
       {error ? <p className="auth-error">{error}</p> : null}
       {!ready ? (
-        <CycleLoader size="compact" />
+        <CycleLoader size={loaderSize} />
       ) : view === 'month' ? (
         <DayCalendar
           year={year}

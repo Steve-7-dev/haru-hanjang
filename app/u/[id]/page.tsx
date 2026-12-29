@@ -96,7 +96,7 @@ export default function UserProfilePage() {
           <h1 className="profile-topbar-username">프로필</h1>
         </header>
         <div className="page profile-page">
-          <ProfileArchive userId={userId} />
+          <ProfileArchive userId={userId} loaderSize="page" />
         </div>
         <AppNav active="feed" />
       </>

@@ -1,62 +1,33 @@
-const STAGES = ['bg', 'glasses', 'logo'] as const;
+const STAGES = [
+  { id: 'bg', src: '/brand-mark-bg.png' },
+  { id: 'glasses', src: '/brand-mark-glasses.png' },
+  { id: 'logo', src: '/brand-mark.png' },
+] as const;
 
-type Stage = (typeof STAGES)[number];
-type Size = 'page' | 'compact';
-
-const STAGE_SRC: Record<Stage, string> = {
-  bg: '/brand-mark-bg.png',
-  glasses: '/brand-mark-glasses.png',
-  logo: '/brand-mark.png',
-};
-
-function StageMark({ stage, px }: { stage: Stage; px: number }) {
-  const image = (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      className="cycle-loader-logo"
-      src={STAGE_SRC[stage]}
-      alt=""
-      width={px}
-      height={px}
-      decoding="async"
-      data-cycle-icon={stage}
-    />
-  );
-
-  if (stage !== 'glasses') return image;
-
-  return (
-    <span className="cycle-loader-glasses-tile" style={{ width: px, height: px }}>
-      {image}
-    </span>
-  );
-}
+/** `page` centers on the viewport; `compact` centers inside its own section. */
+export type LoaderSize = 'page' | 'compact';
 
 export function CycleLoader({
   size = 'page',
   label = '불러오는 중…',
-  className = '',
 }: {
-  size?: Size;
+  size?: LoaderSize;
   label?: string;
-  className?: string;
 }) {
-  const px = size === 'compact' ? 40 : 72;
-  const classes = ['cycle-loader', `cycle-loader-${size}`, className].filter(Boolean).join(' ');
-
   return (
     <div
-      className={classes}
+      className={`cycle-loader cycle-loader-${size}`}
       role="status"
       aria-live="polite"
       aria-label={label}
       data-testid="cycle-loader"
       data-cycle-size={size}
     >
-      <div className="cycle-loader-stage" aria-hidden>
-        {STAGES.map((stage) => (
-          <div key={stage} className={`cycle-loader-frame cycle-loader-frame-${stage}`}>
-            <StageMark stage={stage} px={px} />
+      <div className="cycle-loader-disc" data-testid="cycle-loader-disc" aria-hidden>
+        {STAGES.map(({ id, src }) => (
+          <div key={id} className={`cycle-loader-frame cycle-loader-frame-${id}`}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="cycle-loader-logo" src={src} alt="" decoding="async" data-cycle-icon={id} />
           </div>
         ))}
       </div>

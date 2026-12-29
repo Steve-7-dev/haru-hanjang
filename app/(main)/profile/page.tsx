@@ -138,7 +138,7 @@ export default function ProfilePage() {
           <h1 className="profile-topbar-username">프로필</h1>
         </header>
         <div className="page profile-page">
-          <ProfileArchive />
+          <ProfileArchive loaderSize="page" />
         </div>
       </>
     );
@@ -153,7 +153,7 @@ export default function ProfilePage() {
           <h1 className="profile-topbar-username">{user.username}</h1>
         </header>
         <div className="page profile-page">
-          <ProfileArchive />
+          <ProfileArchive loaderSize="page" />
         </div>
       </>
     );

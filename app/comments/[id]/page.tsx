@@ -90,7 +90,7 @@ export default function CommentsPage() {
         <header className="topbar lg-bar">
           <h1>댓글</h1>
         </header>
-        <CycleLoader size="compact" />
+        <CycleLoader />
       </>
     );
   }
