@@ -158,7 +158,8 @@ await page.goto(`${BASE}/login?oauth_error=${encodeURIComponent(evil)}`, {
 const errText = await page.locator('.auth-error').innerText();
 assert(errText.includes('로그인에 실패'), `fallback oauth msg got: ${errText}`);
 assert(!errText.includes('onerror'), 'must not render raw oauth_error');
-assert(!(await page.content()).includes('onerror=alert'), 'must not inject oauth_error HTML');
+// Next echoes searchParams as \u003c-escaped script data, so check for a live element, not the substring.
+assert((await page.locator('[onerror]').count()) === 0, 'must not inject oauth_error HTML');
 
 await page.goto(`${BASE}/login?oauth_error=cancelled`, { waitUntil: 'networkidle' });
 const cancelled = await page.locator('.auth-error').innerText();

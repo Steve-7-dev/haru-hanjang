@@ -182,6 +182,25 @@ const authorStoryLive = (storiesAfterConfirm.json.stories || []).find(
 );
 assert(authorStoryLive?.hasTodayPost === true, 'stories show confirmed today post');
 
+// The feed only returns locked placeholders until the viewer confirms their own today shot.
+const lockedFeed = await req('/api/feed', { cookie: viewerCookie });
+const lockedPost = (lockedFeed.json.posts || []).find((p) => p.id === postId);
+assert(lockedPost?.locked === true, 'post is locked before viewer records today');
+assert(!Object.prototype.hasOwnProperty.call(lockedPost, 'likeCount'), 'likeCount omitted while locked');
+
+const viewerUpload = await req('/api/posts/today', {
+  method: 'POST',
+  form: formHideLikes('viewer today'),
+  cookie: viewerCookie,
+});
+assert(viewerUpload.res.ok, `viewer upload ${viewerUpload.res.status}`);
+const viewerConfirm = await req('/api/posts/today/confirm', {
+  method: 'POST',
+  body: {},
+  cookie: viewerCookie,
+});
+assert(viewerConfirm.res.ok, `viewer confirm ${viewerConfirm.res.status}`);
+
 const feed = await req('/api/feed', { cookie: viewerCookie });
 assert(feed.res.ok, `feed ${feed.res.status}`);
 const hidden = (feed.json.posts || []).find((p) => p.id === postId);

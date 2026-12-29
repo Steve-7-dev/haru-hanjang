@@ -33,7 +33,7 @@ assert.match(layout, /THEME_STORAGE_KEY/);
 const themeLib = readFileSync(join(root, 'lib/client/theme.ts'), 'utf8');
 assert.match(themeLib, /DEFAULT_THEME:\s*AppTheme\s*=\s*'dark'/);
 
-const settings = readFileSync(join(root, 'app/settings/page.tsx'), 'utf8');
+const settings = readFileSync(join(root, 'components/web/settings/SettingsScreen.tsx'), 'utf8');
 assert.match(settings, /data-testid="theme-dark"/);
 assert.match(settings, /data-testid="theme-light"/);
 
