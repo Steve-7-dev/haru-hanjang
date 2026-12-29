@@ -36,6 +36,8 @@ html[data-theme='dark'] {
   --accent-b: rgba(255, 255, 255, 0.04);
   --accent-c: rgba(224, 122, 134, 0.12);
   --btn-primary-ink: #ffffff;
+  --slider-thumb: radial-gradient(circle at 32% 28%, #ffffff 0%, #f5eee7 38%, #dccbb9 72%, #c8a98a 100%);
+  --compare-handle: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.96), rgba(243, 236, 229, 0.82) 58%, rgba(214, 198, 181, 0.9));
   --pastel-a: #c8a98a;
   --pastel-b: #e3d5c6;
   --pastel-c: #e07a86;
@@ -108,17 +110,17 @@ html[data-theme='light'] {
   --border: #e2e2e8;
   --hairline: rgba(0, 0, 0, 0.08);
   --input-bg: #f7f7f9;
-  --primary: #5b4636;
-  --primary-fill: #5b4636;
-  --primary-ring: rgba(91, 70, 54, 0.35);
-  --primary-disabled: #b9a998;
-  --primary-soft: rgba(91, 70, 54, 0.12);
-  --btn-primary-from: #705743;
-  --btn-primary-to: #4d3a2c;
-  --btn-primary-shadow: 0 10px 20px rgba(77, 58, 44, 0.28);
-  --btn-secondary-border: rgba(91, 70, 54, 0.45);
-  --btn-secondary-bg: rgba(112, 87, 67, 0.12);
-  --btn-primary-disabled: #e6ddd4;
+  --primary: #111111;
+  --primary-fill: #111111;
+  --primary-ring: rgba(17, 17, 17, 0.35);
+  --primary-disabled: #a6a6ac;
+  --primary-soft: rgba(17, 17, 17, 0.08);
+  --btn-primary-from: #2b2b2b;
+  --btn-primary-to: #111111;
+  --btn-primary-shadow: 0 10px 20px rgba(17, 17, 17, 0.24);
+  --btn-secondary-border: rgba(17, 17, 17, 0.45);
+  --btn-secondary-bg: rgba(17, 17, 17, 0.06);
+  --btn-primary-disabled: #e2e2e6;
   --danger: #d97a86;
   --success: #5fa873;
   --overlay: rgba(0, 0, 0, 0.35);
@@ -127,13 +129,15 @@ html[data-theme='light'] {
   --topbar-bg: rgba(255, 255, 255, 0.78);
   --media-fallback: #e8e8ee;
   --track: #e6e6ec;
-  --chip-active-bg: #f3ece5;
-  --accent-a: rgba(91, 70, 54, 0.14);
+  --chip-active-bg: #ececef;
+  --accent-a: rgba(17, 17, 17, 0.06);
   --accent-b: rgba(232, 232, 240, 0.9);
   --accent-c: rgba(217, 122, 134, 0.12);
   --btn-primary-ink: #ffffff;
-  --pastel-a: #c8a98a;
-  --pastel-b: #dccbb9;
+  --slider-thumb: radial-gradient(circle at 32% 28%, #ffffff 0%, #f2f2f4 38%, #d0d0d5 72%, #a6a6ac 100%);
+  --compare-handle: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.96), rgba(238, 238, 241, 0.82) 58%, rgba(200, 200, 206, 0.9));
+  --pastel-a: #8a8a90;
+  --pastel-b: #6e6e76;
   --pastel-c: #d97a86;
   --lg-blur: 24px;
   --lg-saturate: 170%;
@@ -144,7 +148,7 @@ html[data-theme='light'] {
   --lg-bg-card: rgba(255, 255, 255, 0.66);
   --lg-border: rgba(255, 255, 255, 0.82);
   --lg-border-bright: rgba(255, 255, 255, 0.96);
-  --lg-pill-border: rgba(91, 70, 54, 0.32);
+  --lg-pill-border: rgba(17, 17, 17, 0.32);
   --lg-sheen: linear-gradient(
     180deg,
     rgba(255, 255, 255, 0.78) 0%,
@@ -153,7 +157,7 @@ html[data-theme='light'] {
   );
   --lg-tint: linear-gradient(
     135deg,
-    rgba(91, 70, 54, 0.1) 0%,
+    rgba(17, 17, 17, 0.05) 0%,
     rgba(255, 255, 255, 0.28) 48%,
     transparent 74%
   );
@@ -173,7 +177,7 @@ html[data-theme='light'] {
   --glass-dock-bg: rgba(255, 255, 255, 0.62);
   --glass-dock-border: rgba(255, 255, 255, 0.88);
   --glass-dock-shadow: var(--lg-shadow);
-  --glass-pill-bg: rgba(91, 70, 54, 0.14);
+  --glass-pill-bg: rgba(17, 17, 17, 0.1);
   --glass-icon: rgba(26, 26, 30, 0.66);
   --glass-icon-active: #1a1a1e;
 }
@@ -2479,8 +2483,7 @@ html[data-theme='light'] .upload-delete-text {
   width: 28px;
   height: 28px;
   border-radius: 999px;
-  background:
-    radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.96), rgba(243, 236, 229, 0.82) 58%, rgba(214, 198, 181, 0.9));
+  background: var(--compare-handle);
   border: 1px solid rgba(255, 255, 255, 0.86);
   -webkit-backdrop-filter: blur(8px) saturate(150%);
   backdrop-filter: blur(8px) saturate(150%);
@@ -3018,7 +3021,7 @@ html[data-theme='light'] .upload-delete-text {
   margin-top: -9px;
   border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, 0.8);
-  background: radial-gradient(circle at 32% 28%, #ffffff 0%, #f5eee7 38%, #dccbb9 72%, #c8a98a 100%);
+  background: var(--slider-thumb);
   box-shadow:
     0 2px 8px rgba(0, 0, 0, 0.35),
     inset 0 1px 0 rgba(255, 255, 255, 0.95);
@@ -3038,7 +3041,7 @@ html[data-theme='light'] .upload-delete-text {
   height: 22px;
   border: 1px solid rgba(255, 255, 255, 0.8);
   border-radius: 50%;
-  background: radial-gradient(circle at 32% 28%, #ffffff 0%, #f5eee7 38%, #dccbb9 72%, #c8a98a 100%);
+  background: var(--slider-thumb);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
 }
 
@@ -3067,6 +3070,19 @@ html[data-theme='light'] .lookback-caption {
 
 .theme-toggle button:active {
   transform: scale(0.97);
+}
+
+/* A pale tint is too weak on white, so light mode fills every selected state. */
+html[data-theme='light'] .nav a.active .nav-pill,
+html[data-theme='light'] .upload-chip.active,
+html[data-theme='light'] .caption-chip.active,
+html[data-theme='light'] .lookback-period.active,
+html[data-theme='light'] .upload-edit-tab.active,
+html[data-theme='light'] .theme-toggle button.active,
+html[data-theme='light'] .settings-hours button.on {
+  background: var(--primary-fill);
+  border-color: var(--primary-fill);
+  color: var(--btn-primary-ink);
 }
 
 @media (prefers-reduced-transparency: reduce) {
@@ -3861,6 +3877,8 @@ button.lookback-back {
   justify-content: center;
   font-weight: 700;
   letter-spacing: 0.08em;
+  /* The card stays dark in both themes. */
+  color: #f2f2f4;
 }
 
 .post-card.is-locked {

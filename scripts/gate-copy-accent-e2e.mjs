@@ -1,14 +1,14 @@
 /**
- * Feed gate copy for viewers without today's record + brown accent in both themes.
+ * Feed gate copy for viewers without today's record + accent: brown in dark, black in light.
  * Usage: E2E_SEED=1 npm run start
- *        BASE_URL=http://127.0.0.1:3000 node scripts/gate-copy-brown-accent-e2e.mjs
+ *        BASE_URL=http://127.0.0.1:3000 node scripts/gate-copy-accent-e2e.mjs
  */
 import { chromium } from 'playwright';
 import fs from 'node:fs';
 import path from 'node:path';
 
 const BASE = (process.env.BASE_URL || 'http://127.0.0.1:3000').replace(/\/$/, '');
-const OUT = process.env.SHOT_DIR || '/opt/cursor/artifacts/gate-brown-accent';
+const OUT = process.env.SHOT_DIR || '/opt/cursor/artifacts/gate-accent';
 const stamp = Date.now();
 fs.mkdirSync(OUT, { recursive: true });
 
@@ -61,6 +61,12 @@ async function newUser(browser, tag, ip) {
 function assertBrown(label, color) {
   const [r, g, b] = color.match(/[\d.]+/g).map(Number);
   assert(r > g && g > b, `${label} is not brown: ${color}`);
+}
+
+/** Light mode uses neutral grays up to #111, never a brown or blue tint. */
+function assertNeutral(label, color) {
+  const [r, g, b] = color.match(/[\d.]+/g).map(Number);
+  assert(Math.max(r, g, b) - Math.min(r, g, b) <= 8, `${label} is not neutral: ${color}`);
 }
 
 async function resolvedColors(page, tokens) {
@@ -116,15 +122,27 @@ try {
   assert((await page.locator('.post-img').count()) === 0, 'friend photo must not render');
   await shot('01-gate-dark');
 
-  console.log('2) accent tokens are brown in both themes');
+  console.log('2) accent is brown in dark mode, black with white text in light mode');
   for (const theme of ['dark', 'light']) {
     await page.evaluate((t) => localStorage.setItem('haru-theme', t), theme);
     await page.reload({ waitUntil: 'networkidle' });
     await gate.waitFor();
     for (const [name, color] of await resolvedColors(page, ACCENT_TOKENS)) {
-      assertBrown(`${theme} ${name}`, color);
+      (theme === 'dark' ? assertBrown : assertNeutral)(`${theme} ${name}`, color);
     }
-    if (theme === 'light') await shot('02-gate-light');
+    const label = page.locator('.today-lock-blur span').first();
+    const labelColor = await label.evaluate((el) => getComputedStyle(el).color);
+    assert(labelColor === 'rgb(242, 242, 244)', `${theme} locked label: ${labelColor}`);
+    if (theme === 'light') {
+      const colors = Object.fromEntries(
+        await resolvedColors(page, ['--primary', '--primary-fill', '--btn-primary-to', '--btn-primary-ink']),
+      );
+      for (const name of ['--primary', '--primary-fill', '--btn-primary-to']) {
+        assert(colors[name] === 'rgb(17, 17, 17)', `light ${name}: ${colors[name]}`);
+      }
+      assert(colors['--btn-primary-ink'] === 'rgb(255, 255, 255)', 'light button text is white');
+      await shot('02-gate-light');
+    }
   }
   await page.evaluate(() => localStorage.setItem('haru-theme', 'dark'));
 
@@ -145,7 +163,7 @@ try {
   assert((await gate.count()) === 0, 'gate must disappear after confirming');
   assert((await page.locator('.post-card').count()) === 2, 'own and friend posts visible');
 
-  console.log('GATE COPY + BROWN ACCENT E2E OK');
+  console.log('GATE COPY + ACCENT E2E OK');
 } finally {
   await browser.close();
 }

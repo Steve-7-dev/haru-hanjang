@@ -29,7 +29,7 @@ npm run start
 
 ### Design
 
-Dark-studio mobile UI with an earth-brown accent (`--primary*` / `--btn-*` tokens in `styles/globals.css`, core `#5B4636`), sunglasses brand mark, IG-like auth, Grand Hotel script wordmark + Nanum Square Round Hangul UI.
+Dark-studio mobile UI with an earth-brown accent in dark mode (core `#5B4636`) and a black accent in light mode (`#111111`), set by the `--primary*` / `--btn-*` tokens in `styles/globals.css`, sunglasses brand mark, IG-like auth, Grand Hotel script wordmark + Nanum Square Round Hangul UI.
 
 ## Typography
 
