@@ -2162,6 +2162,33 @@ html[data-theme='light'] .profile-menu-panel button:hover {
   line-height: 1.4;
 }
 
+.upload-bgm-card {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.upload-bgm-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.upload-bgm-picker {
+  width: 100%;
+  margin: 2px 0 0;
+  flex-wrap: nowrap;
+  gap: 2px;
+  padding: 4px;
+}
+
+.upload-bgm-picker button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0 4px;
+  font-size: 12px;
+}
+
 .upload-meta-btn,
 .upload-toggle {
   flex-shrink: 0;

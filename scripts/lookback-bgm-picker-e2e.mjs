@@ -25,9 +25,9 @@ function assert(cond, msg) {
   if (!cond) throw new Error(msg);
 }
 
-async function audioState(page) {
-  return page.evaluate(() => {
-    const nodes = [...document.querySelectorAll('.lookback-stage audio')];
+async function audioState(page, selector = '.lookback-stage audio') {
+  return page.evaluate((sel) => {
+    const nodes = [...document.querySelectorAll(sel)];
     return nodes.map((audio) => ({
       src: audio.getAttribute('src') || audio.src,
       paused: audio.paused,
@@ -35,7 +35,7 @@ async function audioState(page) {
       volume: audio.volume,
       currentSrc: audio.currentSrc,
     }));
-  });
+  }, selector);
 }
 
 function playingSrc(states) {
@@ -201,7 +201,7 @@ try {
     'recap picker keeps stored lofi',
   );
 
-  console.log('8) upload Memories BGM preview uses the stored track');
+  console.log('8) create screen lists five tracks and defaults to 기본');
   const jpegPath = path.join(OUT, 'sample.jpg');
   const b64 = await page.evaluate(async () => {
     const canvas = document.createElement('canvas');
@@ -229,7 +229,7 @@ try {
     nickname: `up${String(stamp).slice(-6)}`,
   });
   assert(registeredUploader.ok, `uploader register ${JSON.stringify(registeredUploader.json)}`);
-  await uploader.evaluate(() => localStorage.setItem('haru-lookback-bgm', 'music-box'));
+  await uploader.evaluate(() => localStorage.removeItem('haru-lookback-bgm'));
   await uploader.goto(`${BASE}/create`, { waitUntil: 'networkidle' });
   await uploader.getByTestId('upload-pick-stage').waitFor({ timeout: 10000 });
   await uploader.locator('[data-testid="upload-pick-stage"] input[type="file"]').first().setInputFiles(jpegPath);
@@ -237,12 +237,99 @@ try {
   await uploader.getByTestId('upload-next').click();
   await uploader.getByTestId('upload-edit-stage').waitFor({ timeout: 10000 });
   await uploader.getByTestId('upload-next').click();
-  await uploader.getByTestId('upload-bgm').waitFor({ timeout: 15000 });
-  const uploadSrc = await uploader.locator('[data-testid="upload-bgm"] audio').getAttribute('src');
-  assert((uploadSrc || '').includes('music-box'), `upload preview src ${uploadSrc}`);
+  await uploader.getByTestId('upload-bgm-picker').waitFor({ timeout: 15000 });
+  for (const track of TRACKS) {
+    const chip = uploader.getByTestId(`upload-bgm-track-${track.id}`);
+    assert((await chip.innerText()).trim() === track.label, `create ${track.id} label`);
+  }
+  assert((await uploader.getByTestId('upload-bgm-picker').getByRole('radio').count()) === 5, 'create five radios');
+  assert(
+    (await uploader.getByTestId('upload-bgm-track-soft-day').getAttribute('aria-checked')) === 'true',
+    'create default track selected',
+  );
+  assert((await uploader.getByTestId('upload-bgm').getAttribute('data-bgm-track')) === 'soft-day', 'create default data attr');
+  let uploadStates = await audioState(uploader, '[data-testid="upload-bgm"] audio');
+  assert(uploadStates.length === 2, 'create two audio elements for crossfade');
+  assert(uploadStates.every((item) => item.paused), 'create paused before preview');
+  assert(
+    uploadStates.every((item) => Math.abs(item.volume - 0.18) < 0.001),
+    `create default volume ${JSON.stringify(uploadStates)}`,
+  );
+
+  console.log('9) create switching while paused only changes selection');
+  await uploader.getByTestId('upload-bgm-track-calm-piano').click();
+  await waitForAttr(uploader, 'upload-bgm', 'data-bgm-track', 'calm-piano');
+  uploadStates = await audioState(uploader, '[data-testid="upload-bgm"] audio');
+  assert(uploadStates.every((item) => item.paused), `create paused switch started playback: ${JSON.stringify(uploadStates)}`);
+  assert(
+    uploadStates.some((item) => (item.src || '').includes('calm-piano') || (item.currentSrc || '').includes('calm-piano')),
+    `create paused switch src ${JSON.stringify(uploadStates)}`,
+  );
+  assert((await uploader.evaluate(() => localStorage.getItem('haru-lookback-bgm'))) === 'calm-piano', 'create stored piano');
+  assert((await uploader.getByTestId('upload-bgm').getAttribute('data-bgm-playing')) === 'false', 'create still not playing');
+
+  console.log('10) create play, then switch while playing crossfades');
+  await uploader.getByTestId('upload-bgm-preview').click();
+  await waitForAttr(uploader, 'upload-bgm', 'data-bgm-playing', 'true');
+  uploadStates = await audioState(uploader, '[data-testid="upload-bgm"] audio');
+  assert(playingSrc(uploadStates).some((src) => src.includes('calm-piano')), `create piano playing ${JSON.stringify(uploadStates)}`);
+
+  await uploader.getByTestId('upload-bgm-track-chill-lofi').click();
+  await waitForAttr(uploader, 'upload-bgm', 'data-bgm-track', 'chill-lofi');
+  await uploader.waitForTimeout(700);
+  uploadStates = await audioState(uploader, '[data-testid="upload-bgm"] audio');
+  const uploadLive = playingSrc(uploadStates);
+  assert(uploadLive.length >= 1, `create expected playback after switch ${JSON.stringify(uploadStates)}`);
+  assert(uploadLive.every((src) => src.includes('chill-lofi')), `create playing src after crossfade ${JSON.stringify(uploadStates)}`);
+  assert((await uploader.getByTestId('upload-bgm').getAttribute('data-bgm-playing')) === 'true', 'create still playing');
+  assert((await uploader.evaluate(() => localStorage.getItem('haru-lookback-bgm'))) === 'chill-lofi', 'create stored lofi');
+
+  console.log('11) create choice persists and stays in sync with Memories');
+  await uploader.goto(`${BASE}/create`, { waitUntil: 'networkidle' });
+  await uploader.getByTestId('upload-pick-stage').waitFor({ timeout: 10000 });
+  await uploader.locator('[data-testid="upload-pick-stage"] input[type="file"]').first().setInputFiles(jpegPath);
+  await uploader.getByTestId('upload-crop-stage').waitFor({ timeout: 10000 });
+  await uploader.getByTestId('upload-next').click();
+  await uploader.getByTestId('upload-edit-stage').waitFor({ timeout: 10000 });
+  await uploader.getByTestId('upload-next').click();
+  await uploader.getByTestId('upload-bgm-picker').waitFor({ timeout: 15000 });
+  assert(
+    (await uploader.getByTestId('upload-bgm-track-chill-lofi').getAttribute('aria-checked')) === 'true',
+    'create lofi still selected after reload',
+  );
+  uploadStates = await audioState(uploader, '[data-testid="upload-bgm"] audio');
+  assert(uploadStates.every((item) => item.paused), 'create reload does not autoplay');
+
+  console.log('12) create dark and light picker screenshots');
+  for (const theme of ['dark', 'light']) {
+    await uploader.evaluate((next) => {
+      localStorage.setItem('haru-theme', next);
+      document.documentElement.setAttribute('data-theme', next);
+      document.documentElement.style.colorScheme = next;
+    }, theme);
+    await uploader.getByTestId('upload-bgm-picker').scrollIntoViewIfNeeded();
+    await uploader.screenshot({ path: path.join(OUT, `create-${theme}-picker.png`), fullPage: false });
+  }
+
+  const uploaderSeed = await uploader.evaluate(async () => {
+    const res = await fetch('/api/e2e/seed-lookback', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ days: 3 }),
+    });
+    return { ok: res.ok, status: res.status };
+  });
+  assert(uploaderSeed.ok, `uploader seed ${uploaderSeed.status}`);
+  await uploader.goto(`${BASE}/lookback`, { waitUntil: 'networkidle' });
+  await uploader.getByTestId('lookback-bgm-picker').waitFor({ timeout: 15000 });
+  assert(
+    (await uploader.getByTestId('lookback-bgm-track-chill-lofi').getAttribute('aria-checked')) === 'true',
+    'lookback shows create-selected lofi',
+  );
+
   await uploader.close();
 
-  console.log('9) dark and light picker screenshots');
+  console.log('13) lookback dark and light picker screenshots');
   await recapPlay.click();
   await page.getByTestId('lookback-bgm-picker').waitFor();
   for (const theme of ['dark', 'light']) {
