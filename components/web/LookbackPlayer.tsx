@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { LookbackBgmDropdown } from '@/components/web/LookbackBgmDropdown';
 import {
@@ -8,6 +8,10 @@ import {
   useLookbackBgmTrackId,
   writeLookbackBgmTrackId,
 } from '@/lib/client/lookbackBgmPrefs';
+import {
+  claimLookbackBgmPlayback,
+  subscribeLookbackBgmPlayback,
+} from '@/lib/client/lookbackBgmPreview';
 import { withMediaWidth } from '@/lib/client/mediaUrl';
 import { formatLookbackSubtitle } from '@/lib/client/time';
 import { lookbackBgmSrc, type LookbackBgmTrackId } from '@/lib/lookbackBgm';
@@ -58,6 +62,7 @@ export function LookbackPlayer({ slides }: Props) {
   const mutedRef = useRef(false);
   const switchGenRef = useRef(0);
   const appliedTrackRef = useRef<LookbackBgmTrackId | null>(null);
+  const playerSource = useId();
 
   const safeSlides = slides.length > 0 ? slides : [];
   const current = safeSlides[index] ?? null;
@@ -124,6 +129,18 @@ export function LookbackPlayer({ slides }: Props) {
     // switchTrack closes over refs; trackId is the trigger.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trackId]);
+
+  useEffect(() => {
+    return subscribeLookbackBgmPlayback((claim) => {
+      if (claim.source === playerSource) return;
+      switchGenRef.current += 1;
+      audioARef.current?.pause();
+      audioBRef.current?.pause();
+      if (!musicOnRef.current) return;
+      musicOnRef.current = false;
+      setMusicOn(false);
+    });
+  }, [playerSource]);
 
   useEffect(() => {
     if (!playing || safeSlides.length <= 1) return;
@@ -232,6 +249,7 @@ export function LookbackPlayer({ slides }: Props) {
     }
     applyMuteAndVolume(audio);
     try {
+      claimLookbackBgmPlayback({ kind: 'main', source: playerSource });
       await audio.play();
       setMusicOn(true);
       musicOnRef.current = true;
@@ -290,6 +308,18 @@ export function LookbackPlayer({ slides }: Props) {
         </div>
       </div>
 
+      <LookbackBgmDropdown
+        trackId={trackId}
+        testId="lookback-bgm-picker"
+        optionTestIdPrefix="lookback-bgm-track-"
+        previewTestIdPrefix="lookback-bgm-preview-"
+        menuPlacement="up"
+        onSelect={(id) => {
+          appliedTrackRef.current = id;
+          void switchTrack(id, true);
+        }}
+      />
+
       <div className="lookback-bar lg" data-testid="lookback-controls">
         <button type="button" onClick={() => go(-1)} aria-label="이전" data-testid="lookback-prev">
           <SkipIcon dir="prev" />
@@ -320,16 +350,6 @@ export function LookbackPlayer({ slides }: Props) {
         <audio ref={audioARef} loop preload="none" data-testid="lookback-bgm-audio" />
         <audio ref={audioBRef} loop preload="none" data-testid="lookback-bgm-audio-alt" />
       </div>
-      <LookbackBgmDropdown
-        trackId={trackId}
-        testId="lookback-bgm-picker"
-        optionTestIdPrefix="lookback-bgm-track-"
-        menuPlacement="up"
-        onSelect={(id) => {
-          appliedTrackRef.current = id;
-          void switchTrack(id, true);
-        }}
-      />
       {musicHint ? (
         <p className="lookback-audio-note" data-testid="lookback-bgm-hint">
           {musicHint}

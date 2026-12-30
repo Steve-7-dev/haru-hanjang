@@ -70,7 +70,31 @@ async function chooseTrack(scope, pickerId, optionPrefix, trackId) {
   await scope.getByTestId(`${pickerId}-menu`).first().waitFor({ state: 'detached' });
 }
 
-async function assertDropdownLists(scope, pickerId, optionPrefix, selectedId, labelPrefix) {
+async function previewState(page) {
+  return page.evaluate(() => {
+    const audio = document.querySelector('[data-testid="lookback-bgm-preview-audio"]');
+    if (!audio) return null;
+    return {
+      src: audio.getAttribute('src') || audio.src,
+      paused: audio.paused,
+      volume: audio.volume,
+      currentSrc: audio.currentSrc,
+    };
+  });
+}
+
+async function waitForPreview(page, predicate, message, timeout = 8000) {
+  const start = Date.now();
+  let current = await previewState(page);
+  while (Date.now() - start < timeout) {
+    current = await previewState(page);
+    if (predicate(current)) return current;
+    await page.waitForTimeout(50);
+  }
+  throw new Error(`${message}: ${JSON.stringify(current)}`);
+}
+
+async function assertDropdownLists(scope, pickerId, optionPrefix, previewPrefix, selectedId, labelPrefix) {
   const picker = await openDropdown(scope, pickerId);
   const triggerText = (await picker.getByTestId(`${pickerId}-trigger`).innerText()).trim();
   const selected = TRACKS.find((track) => track.id === selectedId);
@@ -78,11 +102,14 @@ async function assertDropdownLists(scope, pickerId, optionPrefix, selectedId, la
   for (const track of TRACKS) {
     const option = picker.getByTestId(`${optionPrefix}${track.id}`);
     assert((await option.innerText()).trim().includes(track.label), `${labelPrefix} ${track.id} label`);
-    const aria = await option.getAttribute('aria-selected');
+    const row = option.locator('xpath=ancestor::*[@role="option"][1]');
+    const aria = await row.getAttribute('aria-selected');
     assert(
       aria === (track.id === selectedId ? 'true' : 'false'),
       `${labelPrefix} ${track.id} aria-selected=${aria}`,
     );
+    const note = picker.getByTestId(`${previewPrefix}${track.id}`);
+    assert((await note.innerText()).includes('🎵'), `${labelPrefix} ${track.id} note`);
   }
   assert((await picker.getByRole('option').count()) === 5, `${labelPrefix} five options`);
 }
@@ -151,7 +178,7 @@ try {
   await page.getByTestId('lookback-bgm-picker').waitFor();
 
   console.log('2) dropdown lists five tracks and defaults to 기본');
-  await assertDropdownLists(page, 'lookback-bgm-picker', 'lookback-bgm-track-', 'soft-day', 'lookback');
+  await assertDropdownLists(page, 'lookback-bgm-picker', 'lookback-bgm-track-', 'lookback-bgm-preview-', 'soft-day', 'lookback');
   assert(
     (await page.evaluate(() => localStorage.getItem('haru-lookback-bgm'))) == null,
     'nothing stored yet',
@@ -179,6 +206,55 @@ try {
     'trigger shows 피아노',
   );
 
+  console.log('3b) row note preview plays, switches, stops, and leaves the dropdown open');
+  await openDropdown(page, 'lookback-bgm-picker');
+  await page.getByTestId('lookback-bgm-preview-calm-piano').click();
+  await page.getByTestId('lookback-bgm-picker-menu').waitFor();
+  let preview = await waitForPreview(
+    page,
+    (state) => state && !state.paused && ((state.src || '').includes('calm-piano') || (state.currentSrc || '').includes('calm-piano')),
+    'lookback piano preview',
+  );
+  assert(Math.abs(preview.volume - 0.18) < 0.001, `preview volume ${JSON.stringify(preview)}`);
+  assert(
+    (await page.getByTestId('lookback-bgm-preview-calm-piano').getAttribute('aria-pressed')) === 'true',
+    'piano preview pressed',
+  );
+  assert(
+    (await page.locator('[data-testid="lookback-bgm-preview-calm-piano"]').locator('xpath=ancestor::*[@role="option"][1]').getAttribute('data-previewing')) === 'true',
+    'piano row previewing',
+  );
+  assert((await page.getByTestId('lookback-stage').getAttribute('data-bgm-track')) === 'calm-piano', 'preview does not change selection');
+  assert((await page.evaluate(() => localStorage.getItem('haru-lookback-bgm'))) === 'calm-piano', 'preview does not rewrite selection');
+
+  await page.getByTestId('lookback-bgm-preview-chill-lofi').click();
+  await page.getByTestId('lookback-bgm-picker-menu').waitFor();
+  preview = await waitForPreview(
+    page,
+    (state) => state && !state.paused && ((state.src || '').includes('chill-lofi') || (state.currentSrc || '').includes('chill-lofi')),
+    'lookback lofi preview switch',
+  );
+  assert(
+    (await page.locator('[data-testid="lookback-bgm-preview-chill-lofi"]').locator('xpath=ancestor::*[@role="option"][1]').getAttribute('data-previewing')) === 'true',
+    'lofi row previewing',
+  );
+  assert((await page.getByTestId('lookback-stage').getAttribute('data-bgm-track')) === 'calm-piano', 'preview switch keeps piano selected');
+
+  await page.getByTestId('lookback-bgm-preview-chill-lofi').click();
+  await waitForPreview(page, (state) => !state || state.paused, 'lookback preview stop');
+  await page.getByTestId('lookback-bgm-picker-menu').waitFor();
+
+  await page.getByTestId('lookback-bgm-preview-music-box').click();
+  await waitForPreview(
+    page,
+    (state) => state && !state.paused && ((state.src || '').includes('music-box') || (state.currentSrc || '').includes('music-box')),
+    'lookback music box preview',
+  );
+  await page.getByTestId('lookback-bgm-picker-trigger').click();
+  await page.getByTestId('lookback-bgm-picker-menu').waitFor({ state: 'detached' });
+  await waitForPreview(page, (state) => !state || state.paused, 'lookback close stops preview');
+  assert((await page.getByTestId('lookback-stage').getAttribute('data-bgm-track')) === 'calm-piano', 'close keeps piano selected');
+
   console.log('4) play, then switch while playing crossfades to the new track');
   await page.getByTestId('lookback-bgm-toggle').click();
   await waitForAttr(page, 'lookback-stage', 'data-bgm-playing', 'true');
@@ -195,6 +271,22 @@ try {
   assert((await page.getByTestId('lookback-stage').getAttribute('data-bgm-playing')) === 'true', 'still playing');
   assert((await page.evaluate(() => localStorage.getItem('haru-lookback-bgm'))) === 'chill-lofi', 'stored lofi');
 
+  console.log('4b) row preview stops slideshow BGM and does not overlap');
+  await openDropdown(page, 'lookback-bgm-picker');
+  await page.getByTestId('lookback-bgm-preview-music-box').click();
+  await waitForPreview(
+    page,
+    (state) => state && !state.paused && ((state.src || '').includes('music-box') || (state.currentSrc || '').includes('music-box')),
+    'lookback preview over slideshow',
+  );
+  await waitForAttr(page, 'lookback-stage', 'data-bgm-playing', 'false');
+  states = await audioState(page);
+  assert(states.every((item) => item.paused), `slideshow still playing during preview ${JSON.stringify(states)}`);
+  await page.getByTestId('lookback-bgm-toggle').click();
+  await page.getByTestId('lookback-bgm-picker-menu').waitFor({ state: 'detached' });
+  await waitForAttr(page, 'lookback-stage', 'data-bgm-playing', 'true');
+  await waitForPreview(page, (state) => !state || state.paused, 'slideshow start stops preview');
+
   console.log('5) mute still works while playing');
   await page.getByTestId('lookback-bgm-toggle').click();
   states = await audioState(page);
@@ -206,7 +298,7 @@ try {
   console.log('6) choice persists across reload');
   await page.reload({ waitUntil: 'networkidle' });
   await page.getByTestId('lookback-bgm-picker').waitFor();
-  await assertDropdownLists(page, 'lookback-bgm-picker', 'lookback-bgm-track-', 'chill-lofi', 'lookback reload');
+  await assertDropdownLists(page, 'lookback-bgm-picker', 'lookback-bgm-track-', 'lookback-bgm-preview-', 'chill-lofi', 'lookback reload');
   assert((await page.getByTestId('lookback-stage').getAttribute('data-bgm-track')) === 'chill-lofi', 'reload data attr');
   states = await audioState(page);
   assert(states.every((item) => item.paused), 'reload does not autoplay');
@@ -222,7 +314,7 @@ try {
   await recapPlay.click();
   const recapPicker = page.getByTestId('lookback-bgm-picker').first();
   await recapPicker.waitFor();
-  await assertDropdownLists(page, 'lookback-bgm-picker', 'lookback-bgm-track-', 'chill-lofi', 'recap');
+  await assertDropdownLists(page, 'lookback-bgm-picker', 'lookback-bgm-track-', 'lookback-bgm-preview-', 'chill-lofi', 'recap');
   await recapPicker.getByTestId('lookback-bgm-picker-trigger').click();
 
   console.log('8) create screen lists five tracks and defaults to 기본');
@@ -262,7 +354,7 @@ try {
   await uploader.getByTestId('upload-edit-stage').waitFor({ timeout: 10000 });
   await uploader.getByTestId('upload-next').click();
   await uploader.getByTestId('upload-bgm-picker').waitFor({ timeout: 15000 });
-  await assertDropdownLists(uploader, 'upload-bgm-picker', 'upload-bgm-track-', 'soft-day', 'create');
+  await assertDropdownLists(uploader, 'upload-bgm-picker', 'upload-bgm-track-', 'upload-bgm-preview-', 'soft-day', 'create');
   assert((await uploader.getByTestId('upload-bgm').getAttribute('data-bgm-track')) === 'soft-day', 'create default data attr');
   let uploadStates = await audioState(uploader, '[data-testid="upload-bgm"] audio');
   assert(uploadStates.length === 2, 'create two audio elements for crossfade');
@@ -271,6 +363,32 @@ try {
     uploadStates.every((item) => Math.abs(item.volume - 0.18) < 0.001),
     `create default volume ${JSON.stringify(uploadStates)}`,
   );
+
+  console.log('8b) create row note preview plays, switches, and stops without closing');
+  await openDropdown(uploader, 'upload-bgm-picker');
+  await uploader.getByTestId('upload-bgm-preview-calm-piano').click();
+  await uploader.getByTestId('upload-bgm-picker-menu').waitFor();
+  let createPreview = await waitForPreview(
+    uploader,
+    (state) => state && !state.paused && ((state.src || '').includes('calm-piano') || (state.currentSrc || '').includes('calm-piano')),
+    'create piano preview',
+  );
+  assert(Math.abs(createPreview.volume - 0.18) < 0.001, `create preview volume ${JSON.stringify(createPreview)}`);
+  assert((await uploader.getByTestId('upload-bgm').getAttribute('data-bgm-track')) === 'soft-day', 'create preview does not select');
+  uploadStates = await audioState(uploader, '[data-testid="upload-bgm"] audio');
+  assert(uploadStates.every((item) => item.paused), `create card audio overlapped preview ${JSON.stringify(uploadStates)}`);
+
+  await uploader.getByTestId('upload-bgm-preview-music-box').click();
+  await uploader.getByTestId('upload-bgm-picker-menu').waitFor();
+  await waitForPreview(
+    uploader,
+    (state) => state && !state.paused && ((state.src || '').includes('music-box') || (state.currentSrc || '').includes('music-box')),
+    'create music box preview switch',
+  );
+  await uploader.getByTestId('upload-bgm-preview-music-box').click();
+  await waitForPreview(uploader, (state) => !state || state.paused, 'create preview stop');
+  await uploader.getByTestId('upload-bgm-picker-trigger').click();
+  await uploader.getByTestId('upload-bgm-picker-menu').waitFor({ state: 'detached' });
 
   console.log('9) create switching while paused only changes selection');
   await chooseTrack(uploader, 'upload-bgm-picker', 'upload-bgm-track-', 'calm-piano');
@@ -288,20 +406,31 @@ try {
     'create trigger shows 피아노',
   );
 
-  console.log('10) create play, then switch while playing crossfades');
+  console.log('10) create preview, then row preview switch, then select stops preview');
   await uploader.getByTestId('upload-bgm-preview').click();
   await waitForAttr(uploader, 'upload-bgm', 'data-bgm-playing', 'true');
+  await waitForPreview(
+    uploader,
+    (state) => state && !state.paused && ((state.src || '').includes('calm-piano') || (state.currentSrc || '').includes('calm-piano')),
+    'create card preview plays selected piano',
+  );
   uploadStates = await audioState(uploader, '[data-testid="upload-bgm"] audio');
-  assert(playingSrc(uploadStates).some((src) => src.includes('calm-piano')), `create piano playing ${JSON.stringify(uploadStates)}`);
+  assert(uploadStates.every((item) => item.paused), `create dual audio overlapped card preview ${JSON.stringify(uploadStates)}`);
+
+  await openDropdown(uploader, 'upload-bgm-picker');
+  await uploader.getByTestId('upload-bgm-preview-chill-lofi').click();
+  await uploader.getByTestId('upload-bgm-picker-menu').waitFor();
+  await waitForPreview(
+    uploader,
+    (state) => state && !state.paused && ((state.src || '').includes('chill-lofi') || (state.currentSrc || '').includes('chill-lofi')),
+    'create row preview switches from card preview',
+  );
+  assert((await uploader.getByTestId('upload-bgm').getAttribute('data-bgm-track')) === 'calm-piano', 'create row preview keeps piano selected');
 
   await chooseTrack(uploader, 'upload-bgm-picker', 'upload-bgm-track-', 'chill-lofi');
   await waitForAttr(uploader, 'upload-bgm', 'data-bgm-track', 'chill-lofi');
-  await uploader.waitForTimeout(700);
-  uploadStates = await audioState(uploader, '[data-testid="upload-bgm"] audio');
-  const uploadLive = playingSrc(uploadStates);
-  assert(uploadLive.length >= 1, `create expected playback after switch ${JSON.stringify(uploadStates)}`);
-  assert(uploadLive.every((src) => src.includes('chill-lofi')), `create playing src after crossfade ${JSON.stringify(uploadStates)}`);
-  assert((await uploader.getByTestId('upload-bgm').getAttribute('data-bgm-playing')) === 'true', 'create still playing');
+  await waitForPreview(uploader, (state) => !state || state.paused, 'create select stops preview');
+  assert((await uploader.getByTestId('upload-bgm').getAttribute('data-bgm-playing')) === 'false', 'create preview stopped after select');
   assert((await uploader.evaluate(() => localStorage.getItem('haru-lookback-bgm'))) === 'chill-lofi', 'create stored lofi');
 
   console.log('11) create choice persists and stays in sync with Memories');
@@ -313,7 +442,7 @@ try {
   await uploader.getByTestId('upload-edit-stage').waitFor({ timeout: 10000 });
   await uploader.getByTestId('upload-next').click();
   await uploader.getByTestId('upload-bgm-picker').waitFor({ timeout: 15000 });
-  await assertDropdownLists(uploader, 'upload-bgm-picker', 'upload-bgm-track-', 'chill-lofi', 'create reload');
+  await assertDropdownLists(uploader, 'upload-bgm-picker', 'upload-bgm-track-', 'upload-bgm-preview-', 'chill-lofi', 'create reload');
   uploadStates = await audioState(uploader, '[data-testid="upload-bgm"] audio');
   assert(uploadStates.every((item) => item.paused), 'create reload does not autoplay');
 
@@ -340,7 +469,7 @@ try {
   assert(uploaderSeed.ok, `uploader seed ${uploaderSeed.status}`);
   await uploader.goto(`${BASE}/lookback`, { waitUntil: 'networkidle' });
   await uploader.getByTestId('lookback-bgm-picker').waitFor({ timeout: 15000 });
-  await assertDropdownLists(uploader, 'lookback-bgm-picker', 'lookback-bgm-track-', 'chill-lofi', 'lookback after create');
+  await assertDropdownLists(uploader, 'lookback-bgm-picker', 'lookback-bgm-track-', 'lookback-bgm-preview-', 'chill-lofi', 'lookback after create');
   assert(
     (await uploader.getByTestId('lookback-bgm-picker-trigger').innerText()).trim().includes('로파이'),
     'lookback trigger shows create-selected lofi',

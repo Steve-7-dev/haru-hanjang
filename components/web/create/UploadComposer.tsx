@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 
 import { useAuth } from '@/components/web/AuthProvider';
 import { CaptionSuggestions } from '@/components/web/CaptionSuggestions';
@@ -31,6 +31,12 @@ import {
   useLookbackBgmTrackId,
   writeLookbackBgmTrackId,
 } from '@/lib/client/lookbackBgmPrefs';
+import {
+  startLookbackBgmPreview,
+  stopLookbackBgmPreview,
+  subscribeLookbackBgmPlayback,
+  useLookbackBgmPreviewTrackId,
+} from '@/lib/client/lookbackBgmPreview';
 import { readMediaPrefs } from '@/lib/client/mediaPrefs';
 import { lookbackBgmSrc, type LookbackBgmTrackId } from '@/lib/lookbackBgm';
 import { isVideoContentType, isVideoFile } from '@/lib/client/mediaKind';
@@ -39,7 +45,6 @@ import { formatKstDateTime } from '@/lib/client/time';
 
 const MAX_CAPTION = 2200;
 const BGM_VOLUME = 0.18;
-const CROSSFADE_MS = 420;
 
 function sameAudioSrc(audio: HTMLAudioElement, src: string) {
   try {
@@ -50,11 +55,6 @@ function sameAudioSrc(audio: HTMLAudioElement, src: string) {
   }
 }
 
-function wait(ms: number) {
-  return new Promise<void>((resolve) => {
-    window.setTimeout(resolve, ms);
-  });
-}
 const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
 const ALLOWED_VIDEO_TYPES = new Set(['video/mp4', 'video/webm']);
 const ALLOWED_TYPES = new Set([...ALLOWED_IMAGE_TYPES, ...ALLOWED_VIDEO_TYPES]);
@@ -114,7 +114,6 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
   const audioARef = useRef<HTMLAudioElement | null>(null);
   const audioBRef = useRef<HTMLAudioElement | null>(null);
   const activeSlotRef = useRef<0 | 1>(0);
-  const bgmOnRef = useRef(false);
   const switchGenRef = useRef(0);
   const appliedTrackRef = useRef<LookbackBgmTrackId | null>(null);
   const objectUrlRef = useRef<string | null>(null);
@@ -130,8 +129,10 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
   const [caption, setCaption] = useState(status.post?.caption ?? '');
   const [privacyOverride, setPrivacyOverride] = useState<boolean | null>(null);
   const isPrivate = privacyOverride ?? Boolean(user?.isPrivate);
-  const [bgmOn, setBgmOn] = useState(false);
   const lookbackBgmTrackId = useLookbackBgmTrackId();
+  const previewTrackId = useLookbackBgmPreviewTrackId();
+  const bgmOn = previewTrackId != null;
+  const previewSource = useId();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -481,18 +482,20 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
   }
 
   useEffect(() => {
-    bgmOnRef.current = bgmOn;
-  }, [bgmOn]);
+    return subscribeLookbackBgmPlayback((claim) => {
+      if (claim.source === previewSource) return;
+      switchGenRef.current += 1;
+      audioARef.current?.pause();
+      audioBRef.current?.pause();
+    });
+  }, [previewSource]);
 
   useEffect(() => {
     if (step !== 'caption' && step !== 'sharing') {
       switchGenRef.current += 1;
       audioARef.current?.pause();
       audioBRef.current?.pause();
-      if (bgmOnRef.current) {
-        bgmOnRef.current = false;
-        setBgmOn(false);
-      }
+      stopLookbackBgmPreview();
       return;
     }
     const src = lookbackBgmSrc(readLookbackBgmTrackId());
@@ -510,8 +513,9 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
       switchGenRef.current += 1;
       audioA?.pause();
       audioB?.pause();
+      stopLookbackBgmPreview();
     };
-  }, [step]);
+  }, [step, previewSource]);
 
   useEffect(() => {
     if (appliedTrackRef.current === lookbackBgmTrackId) return;
@@ -524,97 +528,27 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
   async function switchBgmTrack(nextId: LookbackBgmTrackId, persist: boolean) {
     const src = lookbackBgmSrc(nextId);
     if (persist) writeLookbackBgmTrackId(nextId);
-    const gen = ++switchGenRef.current;
+    switchGenRef.current += 1;
+    audioARef.current?.pause();
+    audioBRef.current?.pause();
     const active = activeBgmAudio();
     if (!active) return;
-
-    if (!bgmOnRef.current) {
-      idleBgmAudio()?.pause();
-      if (!sameAudioSrc(active, src)) {
-        active.src = src;
-        active.load();
-      }
-      applyBgmVolume(active);
-      return;
-    }
-
-    if (sameAudioSrc(active, src) && !active.paused) return;
-
-    const incoming = idleBgmAudio();
-    if (!incoming) {
+    idleBgmAudio()?.pause();
+    if (!sameAudioSrc(active, src)) {
       active.src = src;
-      applyBgmVolume(active);
-      try {
-        await active.play();
-      } catch {
-        setBgmOn(false);
-        bgmOnRef.current = false;
-      }
-      return;
+      active.load();
     }
-
-    incoming.src = src;
-    incoming.currentTime = 0;
-    incoming.loop = true;
-    applyBgmVolume(incoming, 0);
-    try {
-      await incoming.play();
-    } catch {
-      if (gen !== switchGenRef.current) return;
-      return;
-    }
-    if (gen !== switchGenRef.current) {
-      incoming.pause();
-      return;
-    }
-
-    const started = performance.now();
-    while (performance.now() - started < CROSSFADE_MS) {
-      if (gen !== switchGenRef.current) {
-        incoming.pause();
-        return;
-      }
-      const t = Math.min(1, (performance.now() - started) / CROSSFADE_MS);
-      active.volume = BGM_VOLUME * (1 - t);
-      incoming.volume = BGM_VOLUME * t;
-      await wait(32);
-    }
-    if (gen !== switchGenRef.current) {
-      incoming.pause();
-      return;
-    }
-    active.pause();
     applyBgmVolume(active);
-    applyBgmVolume(incoming);
-    activeSlotRef.current = activeSlotRef.current === 0 ? 1 : 0;
   }
 
   function toggleBgm() {
-    const audio = activeBgmAudio();
-    if (!audio) return;
-    if (bgmOn) {
-      switchGenRef.current += 1;
-      audioARef.current?.pause();
-      audioBRef.current?.pause();
-      setBgmOn(false);
-      bgmOnRef.current = false;
+    audioARef.current?.pause();
+    audioBRef.current?.pause();
+    if (previewTrackId) {
+      stopLookbackBgmPreview();
       return;
     }
-    const src = lookbackBgmSrc(lookbackBgmTrackId);
-    if (!sameAudioSrc(audio, src)) {
-      audio.src = src;
-    }
-    applyBgmVolume(audio);
-    void audio
-      .play()
-      .then(() => {
-        setBgmOn(true);
-        bgmOnRef.current = true;
-      })
-      .catch(() => {
-        setBgmOn(false);
-        bgmOnRef.current = false;
-      });
+    void startLookbackBgmPreview(lookbackBgmTrackId, previewSource);
   }
 
   const lockedNoPost = status.locked && !status.post;
@@ -982,6 +916,7 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
                     trackId={lookbackBgmTrackId}
                     testId="upload-bgm-picker"
                     optionTestIdPrefix="upload-bgm-track-"
+                    previewTestIdPrefix="upload-bgm-preview-"
                     className="upload-bgm-picker"
                     menuPlacement="up"
                     onSelect={(id) => {
