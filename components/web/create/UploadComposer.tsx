@@ -7,6 +7,7 @@ import { CaptionSuggestions } from '@/components/web/CaptionSuggestions';
 import { ConfirmReveal } from '@/components/web/ConfirmReveal';
 import { CropStage } from '@/components/web/create/CropStage';
 import { EditStage } from '@/components/web/create/EditStage';
+import { LookbackBgmDropdown } from '@/components/web/LookbackBgmDropdown';
 import { PostMedia } from '@/components/web/PostMedia';
 import {
   apiGet,
@@ -31,11 +32,7 @@ import {
   writeLookbackBgmTrackId,
 } from '@/lib/client/lookbackBgmPrefs';
 import { readMediaPrefs } from '@/lib/client/mediaPrefs';
-import {
-  LOOKBACK_BGM_TRACKS,
-  lookbackBgmSrc,
-  type LookbackBgmTrackId,
-} from '@/lib/lookbackBgm';
+import { lookbackBgmSrc, type LookbackBgmTrackId } from '@/lib/lookbackBgm';
 import { isVideoContentType, isVideoFile } from '@/lib/client/mediaKind';
 import { invalidateAppData } from '@/lib/client/queryCache';
 import { formatKstDateTime } from '@/lib/client/time';
@@ -981,33 +978,17 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
                       {bgmOn ? '정지' : '미리듣기'}
                     </button>
                   </div>
-                  <div
-                    className="lookback-bgm-picker upload-bgm-picker"
-                    role="radiogroup"
-                    aria-label="배경음"
-                    data-testid="upload-bgm-picker"
-                  >
-                    {LOOKBACK_BGM_TRACKS.map((track) => {
-                      const selected = track.id === lookbackBgmTrackId;
-                      return (
-                        <button
-                          key={track.id}
-                          type="button"
-                          role="radio"
-                          aria-checked={selected}
-                          className={selected ? 'active' : ''}
-                          data-testid={`upload-bgm-track-${track.id}`}
-                          onClick={() => {
-                            if (track.id === lookbackBgmTrackId) return;
-                            appliedTrackRef.current = track.id;
-                            void switchBgmTrack(track.id, true);
-                          }}
-                        >
-                          {track.label}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <LookbackBgmDropdown
+                    trackId={lookbackBgmTrackId}
+                    testId="upload-bgm-picker"
+                    optionTestIdPrefix="upload-bgm-track-"
+                    className="upload-bgm-picker"
+                    menuPlacement="up"
+                    onSelect={(id) => {
+                      appliedTrackRef.current = id;
+                      void switchBgmTrack(id, true);
+                    }}
+                  />
                   <audio ref={audioARef} loop preload="none" data-testid="upload-bgm-audio" />
                   <audio ref={audioBRef} loop preload="none" data-testid="upload-bgm-audio-alt" />
                 </div>

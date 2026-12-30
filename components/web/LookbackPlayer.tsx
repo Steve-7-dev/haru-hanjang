@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import { LookbackBgmDropdown } from '@/components/web/LookbackBgmDropdown';
 import {
   readLookbackBgmTrackId,
   useLookbackBgmTrackId,
@@ -9,11 +10,7 @@ import {
 } from '@/lib/client/lookbackBgmPrefs';
 import { withMediaWidth } from '@/lib/client/mediaUrl';
 import { formatLookbackSubtitle } from '@/lib/client/time';
-import {
-  LOOKBACK_BGM_TRACKS,
-  lookbackBgmSrc,
-  type LookbackBgmTrackId,
-} from '@/lib/lookbackBgm';
+import { lookbackBgmSrc, type LookbackBgmTrackId } from '@/lib/lookbackBgm';
 
 export type LookbackSlide = {
   id: string;
@@ -323,33 +320,16 @@ export function LookbackPlayer({ slides }: Props) {
         <audio ref={audioARef} loop preload="none" data-testid="lookback-bgm-audio" />
         <audio ref={audioBRef} loop preload="none" data-testid="lookback-bgm-audio-alt" />
       </div>
-      <div
-        className="lookback-bgm-picker lg"
-        role="radiogroup"
-        aria-label="배경음"
-        data-testid="lookback-bgm-picker"
-      >
-        {LOOKBACK_BGM_TRACKS.map((track) => {
-          const selected = track.id === trackId;
-          return (
-            <button
-              key={track.id}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              className={selected ? 'active' : ''}
-              data-testid={`lookback-bgm-track-${track.id}`}
-              onClick={() => {
-                if (track.id === trackId) return;
-                appliedTrackRef.current = track.id;
-                void switchTrack(track.id, true);
-              }}
-            >
-              {track.label}
-            </button>
-          );
-        })}
-      </div>
+      <LookbackBgmDropdown
+        trackId={trackId}
+        testId="lookback-bgm-picker"
+        optionTestIdPrefix="lookback-bgm-track-"
+        menuPlacement="up"
+        onSelect={(id) => {
+          appliedTrackRef.current = id;
+          void switchTrack(id, true);
+        }}
+      />
       {musicHint ? (
         <p className="lookback-audio-note" data-testid="lookback-bgm-hint">
           {musicHint}
