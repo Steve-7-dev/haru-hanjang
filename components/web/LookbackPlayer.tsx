@@ -1,9 +1,20 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
+import { LookbackBgmDropdown } from '@/components/web/LookbackBgmDropdown';
+import {
+  readLookbackBgmTrackId,
+  useLookbackBgmTrackId,
+  writeLookbackBgmTrackId,
+} from '@/lib/client/lookbackBgmPrefs';
+import {
+  claimLookbackBgmPlayback,
+  subscribeLookbackBgmPlayback,
+} from '@/lib/client/lookbackBgmPreview';
 import { withMediaWidth } from '@/lib/client/mediaUrl';
 import { formatLookbackSubtitle } from '@/lib/client/time';
+import { lookbackBgmSrc, type LookbackBgmTrackId } from '@/lib/lookbackBgm';
 
 export type LookbackSlide = {
   id: string;
@@ -16,11 +27,25 @@ export type LookbackSlide = {
 const SLIDE_MS = 5500;
 /** Kept low so a slideshow does not blast speakers. Playback starts only from a tap. */
 const BGM_VOLUME = 0.18;
-const BGM_SRC = '/audio/lookback-bgm';
+const CROSSFADE_MS = 420;
 
 type Props = {
   slides: LookbackSlide[];
 };
+
+function sameSrc(audio: HTMLAudioElement, src: string) {
+  try {
+    return new URL(audio.src, window.location.origin).pathname + new URL(audio.src, window.location.origin).search === src;
+  } catch {
+    return audio.getAttribute('src') === src;
+  }
+}
+
+function wait(ms: number) {
+  return new Promise<void>((resolve) => {
+    window.setTimeout(resolve, ms);
+  });
+}
 
 export function LookbackPlayer({ slides }: Props) {
   const [index, setIndex] = useState(0);
@@ -29,7 +54,15 @@ export function LookbackPlayer({ slides }: Props) {
   const [musicOn, setMusicOn] = useState(false);
   const [muted, setMuted] = useState(false);
   const [musicHint, setMusicHint] = useState('');
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const trackId = useLookbackBgmTrackId();
+  const audioARef = useRef<HTMLAudioElement | null>(null);
+  const audioBRef = useRef<HTMLAudioElement | null>(null);
+  const activeSlotRef = useRef<0 | 1>(0);
+  const musicOnRef = useRef(false);
+  const mutedRef = useRef(false);
+  const switchGenRef = useRef(0);
+  const appliedTrackRef = useRef<LookbackBgmTrackId | null>(null);
+  const playerSource = useId();
 
   const safeSlides = slides.length > 0 ? slides : [];
   const current = safeSlides[index] ?? null;
@@ -41,13 +74,73 @@ export function LookbackPlayer({ slides }: Props) {
     return current.subtitle || formatLookbackSubtitle(current.dayKey, current.caption);
   }, [current]);
 
+  function audios() {
+    return [audioARef.current, audioBRef.current] as const;
+  }
+
+  function activeAudio() {
+    return audios()[activeSlotRef.current];
+  }
+
+  function idleAudio() {
+    return audios()[activeSlotRef.current === 0 ? 1 : 0];
+  }
+
+  function applyMuteAndVolume(audio: HTMLAudioElement | null, volume = BGM_VOLUME) {
+    if (!audio) return;
+    audio.volume = volume;
+    audio.muted = mutedRef.current;
+  }
+
   useEffect(() => {
-    const audio = audioRef.current;
-    if (audio) audio.volume = BGM_VOLUME;
+    musicOnRef.current = musicOn;
+  }, [musicOn]);
+
+  useEffect(() => {
+    mutedRef.current = muted;
+    for (const audio of audios()) {
+      if (audio) audio.muted = muted;
+    }
+  }, [muted]);
+
+  useEffect(() => {
+    const src = lookbackBgmSrc(readLookbackBgmTrackId());
+    const audio = audioARef.current;
+    applyMuteAndVolume(audioARef.current);
+    applyMuteAndVolume(audioBRef.current);
+    if (audio) {
+      audio.src = src;
+      applyMuteAndVolume(audio);
+    }
+    appliedTrackRef.current = readLookbackBgmTrackId();
+    const audioA = audioARef.current;
+    const audioB = audioBRef.current;
     return () => {
-      audio?.pause();
+      switchGenRef.current += 1;
+      audioA?.pause();
+      audioB?.pause();
     };
   }, []);
+
+  useEffect(() => {
+    if (appliedTrackRef.current === trackId) return;
+    appliedTrackRef.current = trackId;
+    void switchTrack(trackId, false);
+    // switchTrack closes over refs; trackId is the trigger.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [trackId]);
+
+  useEffect(() => {
+    return subscribeLookbackBgmPlayback((claim) => {
+      if (claim.source === playerSource) return;
+      switchGenRef.current += 1;
+      audioARef.current?.pause();
+      audioBRef.current?.pause();
+      if (!musicOnRef.current) return;
+      musicOnRef.current = false;
+      setMusicOn(false);
+    });
+  }, [playerSource]);
 
   useEffect(() => {
     if (!playing || safeSlides.length <= 1) return;
@@ -68,23 +161,102 @@ export function LookbackPlayer({ slides }: Props) {
 
   const panClass = index % 2 === 0 ? 'lookback-ken-a' : 'lookback-ken-b';
 
+  async function switchTrack(nextId: LookbackBgmTrackId, persist: boolean) {
+    const src = lookbackBgmSrc(nextId);
+    if (persist) writeLookbackBgmTrackId(nextId);
+    const gen = ++switchGenRef.current;
+    const active = activeAudio();
+    if (!active) return;
+
+    if (!musicOnRef.current) {
+      idleAudio()?.pause();
+      if (!sameSrc(active, src)) {
+        active.src = src;
+        active.load();
+      }
+      applyMuteAndVolume(active);
+      return;
+    }
+
+    if (sameSrc(active, src) && !active.paused) return;
+
+    const incoming = idleAudio();
+    if (!incoming) {
+      active.src = src;
+      applyMuteAndVolume(active);
+      try {
+        await active.play();
+      } catch {
+        setMusicOn(false);
+        musicOnRef.current = false;
+        setMusicHint('브라우저가 재생을 막았어요. 버튼을 한 번 더 눌러 주세요.');
+      }
+      return;
+    }
+
+    incoming.src = src;
+    incoming.currentTime = 0;
+    incoming.loop = true;
+    applyMuteAndVolume(incoming, 0);
+    try {
+      await incoming.play();
+    } catch {
+      if (gen !== switchGenRef.current) return;
+      setMusicHint('브라우저가 재생을 막았어요. 버튼을 한 번 더 눌러 주세요.');
+      return;
+    }
+    if (gen !== switchGenRef.current) {
+      incoming.pause();
+      return;
+    }
+
+    const started = performance.now();
+    while (performance.now() - started < CROSSFADE_MS) {
+      if (gen !== switchGenRef.current) {
+        incoming.pause();
+        return;
+      }
+      const t = Math.min(1, (performance.now() - started) / CROSSFADE_MS);
+      active.volume = BGM_VOLUME * (1 - t);
+      incoming.volume = BGM_VOLUME * t;
+      await wait(32);
+    }
+    if (gen !== switchGenRef.current) {
+      incoming.pause();
+      return;
+    }
+    active.pause();
+    applyMuteAndVolume(active);
+    applyMuteAndVolume(incoming);
+    activeSlotRef.current = activeSlotRef.current === 0 ? 1 : 0;
+  }
+
   async function toggleMusic() {
-    const audio = audioRef.current;
+    const audio = activeAudio();
     if (!audio) return;
     if (musicOn) {
-      audio.pause();
+      switchGenRef.current += 1;
+      audioARef.current?.pause();
+      audioBRef.current?.pause();
       setMusicOn(false);
+      musicOnRef.current = false;
       setMusicHint('');
       return;
     }
-    audio.volume = BGM_VOLUME;
-    audio.muted = muted;
+    const src = lookbackBgmSrc(trackId);
+    if (!sameSrc(audio, src)) {
+      audio.src = src;
+    }
+    applyMuteAndVolume(audio);
     try {
+      claimLookbackBgmPlayback({ kind: 'main', source: playerSource });
       await audio.play();
       setMusicOn(true);
+      musicOnRef.current = true;
       setMusicHint('');
     } catch {
       setMusicOn(false);
+      musicOnRef.current = false;
       setMusicHint('브라우저가 재생을 막았어요. 버튼을 한 번 더 눌러 주세요.');
     }
   }
@@ -92,8 +264,10 @@ export function LookbackPlayer({ slides }: Props) {
   function toggleMute() {
     const next = !muted;
     setMuted(next);
-    const audio = audioRef.current;
-    if (audio) audio.muted = next;
+    mutedRef.current = next;
+    for (const audio of audios()) {
+      if (audio) audio.muted = next;
+    }
   }
 
   function go(delta: number) {
@@ -103,7 +277,12 @@ export function LookbackPlayer({ slides }: Props) {
   }
 
   return (
-    <div className="lookback-stage" data-testid="lookback-stage">
+    <div
+      className="lookback-stage"
+      data-testid="lookback-stage"
+      data-bgm-track={trackId}
+      data-bgm-playing={musicOn ? 'true' : 'false'}
+    >
       <div className="lookback-frame">
         {outgoing && fadeKey > 0 ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -128,6 +307,18 @@ export function LookbackPlayer({ slides }: Props) {
           <p>{subtitle}</p>
         </div>
       </div>
+
+      <LookbackBgmDropdown
+        trackId={trackId}
+        testId="lookback-bgm-picker"
+        optionTestIdPrefix="lookback-bgm-track-"
+        previewTestIdPrefix="lookback-bgm-preview-"
+        menuPlacement="up"
+        onSelect={(id) => {
+          appliedTrackRef.current = id;
+          void switchTrack(id, true);
+        }}
+      />
 
       <div className="lookback-bar lg" data-testid="lookback-controls">
         <button type="button" onClick={() => go(-1)} aria-label="이전" data-testid="lookback-prev">
@@ -156,7 +347,8 @@ export function LookbackPlayer({ slides }: Props) {
         >
           {musicOn && !muted ? <NoteIcon /> : <NoteOffIcon />}
         </button>
-        <audio ref={audioRef} src={BGM_SRC} loop preload="none" />
+        <audio ref={audioARef} loop preload="none" data-testid="lookback-bgm-audio" />
+        <audio ref={audioBRef} loop preload="none" data-testid="lookback-bgm-audio-alt" />
       </div>
       {musicHint ? (
         <p className="lookback-audio-note" data-testid="lookback-bgm-hint">

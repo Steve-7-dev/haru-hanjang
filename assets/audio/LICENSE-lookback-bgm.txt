@@ -1,9 +1,19 @@
 Lookback background music
-Title: Soft Day
-Source: original synthesis, scripts/generate-lookback-bgm.py
-(sine tones at 110, 220, 330, 440, and 550 Hz, 12 second seamless loop)
 
+All tracks are original synthesis from scripts/generate-lookback-bgm.py.
 No third-party recording, sample, or commercial music library is included.
+
+Tracks
+- Soft Day (default): lookback-bgm.m4a
+  sine tones at 110, 220, 330, 440, and 550 Hz, 12 second seamless loop
+- Calm Piano: lookback-bgm-calm-piano.m4a
+  additive piano voices and a quiet F-major pad, 16 second loop
+- Bright Acoustic: lookback-bgm-bright-acoustic.m4a
+  Karplus-Strong guitar plucks, 16 second loop
+- Chill Lofi: lookback-bgm-chill-lofi.m4a
+  soft keys, bass, muted pulse, and generated noise bed, 16 second loop
+- Music Box: lookback-bgm-music-box.m4a
+  glassy bell tones over a quiet pad, 16 second loop
 
 License: CC0 1.0 Universal
 https://creativecommons.org/publicdomain/zero/1.0/

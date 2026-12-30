@@ -1,12 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 
 import { useAuth } from '@/components/web/AuthProvider';
 import { CaptionSuggestions } from '@/components/web/CaptionSuggestions';
 import { ConfirmReveal } from '@/components/web/ConfirmReveal';
 import { CropStage } from '@/components/web/create/CropStage';
 import { EditStage } from '@/components/web/create/EditStage';
+import { LookbackBgmDropdown } from '@/components/web/LookbackBgmDropdown';
 import { PostMedia } from '@/components/web/PostMedia';
 import {
   apiGet,
@@ -25,12 +26,35 @@ import {
   type CropState,
   type EditState,
 } from '@/lib/client/imageEdit';
+import {
+  readLookbackBgmTrackId,
+  useLookbackBgmTrackId,
+  writeLookbackBgmTrackId,
+} from '@/lib/client/lookbackBgmPrefs';
+import {
+  startLookbackBgmPreview,
+  stopLookbackBgmPreview,
+  subscribeLookbackBgmPlayback,
+  useLookbackBgmPreviewTrackId,
+} from '@/lib/client/lookbackBgmPreview';
 import { readMediaPrefs } from '@/lib/client/mediaPrefs';
+import { lookbackBgmSrc, type LookbackBgmTrackId } from '@/lib/lookbackBgm';
 import { isVideoContentType, isVideoFile } from '@/lib/client/mediaKind';
 import { invalidateAppData } from '@/lib/client/queryCache';
 import { formatKstDateTime } from '@/lib/client/time';
 
 const MAX_CAPTION = 2200;
+const BGM_VOLUME = 0.18;
+
+function sameAudioSrc(audio: HTMLAudioElement, src: string) {
+  try {
+    const current = new URL(audio.src, window.location.origin);
+    return current.pathname + current.search === src;
+  } catch {
+    return audio.getAttribute('src') === src;
+  }
+}
+
 const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
 const ALLOWED_VIDEO_TYPES = new Set(['video/mp4', 'video/webm']);
 const ALLOWED_TYPES = new Set([...ALLOWED_IMAGE_TYPES, ...ALLOWED_VIDEO_TYPES]);
@@ -87,7 +111,11 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
   const { user, setUser } = useAuth();
   const galleryRef = useRef<HTMLInputElement | null>(null);
   const cameraRef = useRef<HTMLInputElement | null>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioARef = useRef<HTMLAudioElement | null>(null);
+  const audioBRef = useRef<HTMLAudioElement | null>(null);
+  const activeSlotRef = useRef<0 | 1>(0);
+  const switchGenRef = useRef(0);
+  const appliedTrackRef = useRef<LookbackBgmTrackId | null>(null);
   const objectUrlRef = useRef<string | null>(null);
 
   const [step, setStep] = useState<Step>('pick');
@@ -101,7 +129,10 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
   const [caption, setCaption] = useState(status.post?.caption ?? '');
   const [privacyOverride, setPrivacyOverride] = useState<boolean | null>(null);
   const isPrivate = privacyOverride ?? Boolean(user?.isPrivate);
-  const [bgmOn, setBgmOn] = useState(false);
+  const lookbackBgmTrackId = useLookbackBgmTrackId();
+  const previewTrackId = useLookbackBgmPreviewTrackId();
+  const bgmOn = previewTrackId != null;
+  const previewSource = useId();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -433,16 +464,91 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
     }
   }
 
-  function toggleBgm() {
-    const audio = audioRef.current;
+  function bgmAudios() {
+    return [audioARef.current, audioBRef.current] as const;
+  }
+
+  function activeBgmAudio() {
+    return bgmAudios()[activeSlotRef.current];
+  }
+
+  function idleBgmAudio() {
+    return bgmAudios()[activeSlotRef.current === 0 ? 1 : 0];
+  }
+
+  function applyBgmVolume(audio: HTMLAudioElement | null, volume = BGM_VOLUME) {
     if (!audio) return;
-    if (bgmOn) {
-      audio.pause();
-      setBgmOn(false);
+    audio.volume = volume;
+  }
+
+  useEffect(() => {
+    return subscribeLookbackBgmPlayback((claim) => {
+      if (claim.source === previewSource) return;
+      switchGenRef.current += 1;
+      audioARef.current?.pause();
+      audioBRef.current?.pause();
+    });
+  }, [previewSource]);
+
+  useEffect(() => {
+    if (step !== 'caption' && step !== 'sharing') {
+      switchGenRef.current += 1;
+      audioARef.current?.pause();
+      audioBRef.current?.pause();
+      stopLookbackBgmPreview();
       return;
     }
-    audio.volume = 0.18;
-    void audio.play().then(() => setBgmOn(true)).catch(() => setBgmOn(false));
+    const src = lookbackBgmSrc(readLookbackBgmTrackId());
+    applyBgmVolume(audioARef.current);
+    applyBgmVolume(audioBRef.current);
+    const audio = audioARef.current;
+    if (audio && !audio.getAttribute('src')) {
+      audio.src = src;
+      applyBgmVolume(audio);
+    }
+    appliedTrackRef.current = readLookbackBgmTrackId();
+    const audioA = audioARef.current;
+    const audioB = audioBRef.current;
+    return () => {
+      switchGenRef.current += 1;
+      audioA?.pause();
+      audioB?.pause();
+      stopLookbackBgmPreview();
+    };
+  }, [step, previewSource]);
+
+  useEffect(() => {
+    if (appliedTrackRef.current === lookbackBgmTrackId) return;
+    appliedTrackRef.current = lookbackBgmTrackId;
+    void switchBgmTrack(lookbackBgmTrackId, false);
+    // switchBgmTrack closes over refs; track id is the trigger.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lookbackBgmTrackId]);
+
+  async function switchBgmTrack(nextId: LookbackBgmTrackId, persist: boolean) {
+    const src = lookbackBgmSrc(nextId);
+    if (persist) writeLookbackBgmTrackId(nextId);
+    switchGenRef.current += 1;
+    audioARef.current?.pause();
+    audioBRef.current?.pause();
+    const active = activeBgmAudio();
+    if (!active) return;
+    idleBgmAudio()?.pause();
+    if (!sameAudioSrc(active, src)) {
+      active.src = src;
+      active.load();
+    }
+    applyBgmVolume(active);
+  }
+
+  function toggleBgm() {
+    audioARef.current?.pause();
+    audioBRef.current?.pause();
+    if (previewTrackId) {
+      stopLookbackBgmPreview();
+      return;
+    }
+    void startLookbackBgmPreview(lookbackBgmTrackId, previewSource);
   }
 
   const lockedNoPost = status.locked && !status.post;
@@ -786,15 +892,40 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
                   maxLength={MAX_CAPTION}
                 />
 
-                <div className="upload-meta-card lg-card" data-testid="upload-bgm">
-                  <div>
-                    <p className="upload-meta-title">Memories BGM</p>
-                    <p className="upload-meta-note">슬라이드쇼 배경음악</p>
+                <div
+                  className="upload-meta-card lg-card upload-bgm-card"
+                  data-testid="upload-bgm"
+                  data-bgm-track={lookbackBgmTrackId}
+                  data-bgm-playing={bgmOn ? 'true' : 'false'}
+                >
+                  <div className="upload-bgm-head">
+                    <div>
+                      <p className="upload-meta-title">Memories BGM</p>
+                      <p className="upload-meta-note">슬라이드쇼 배경음악</p>
+                    </div>
+                    <button
+                      type="button"
+                      className="upload-meta-btn"
+                      onClick={toggleBgm}
+                      data-testid="upload-bgm-preview"
+                    >
+                      {bgmOn ? '정지' : '미리듣기'}
+                    </button>
                   </div>
-                  <button type="button" className="upload-meta-btn" onClick={toggleBgm}>
-                    {bgmOn ? '정지' : '미리듣기'}
-                  </button>
-                  <audio ref={audioRef} src="/audio/lookback-bgm" loop preload="none" />
+                  <LookbackBgmDropdown
+                    trackId={lookbackBgmTrackId}
+                    testId="upload-bgm-picker"
+                    optionTestIdPrefix="upload-bgm-track-"
+                    previewTestIdPrefix="upload-bgm-preview-"
+                    className="upload-bgm-picker"
+                    menuPlacement="up"
+                    onSelect={(id) => {
+                      appliedTrackRef.current = id;
+                      void switchBgmTrack(id, true);
+                    }}
+                  />
+                  <audio ref={audioARef} loop preload="none" data-testid="upload-bgm-audio" />
+                  <audio ref={audioBRef} loop preload="none" data-testid="upload-bgm-audio-alt" />
                 </div>
 
                 <div className="upload-meta-card lg-card" data-testid="upload-visibility">

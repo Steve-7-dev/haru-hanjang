@@ -1,0 +1,180 @@
+'use client';
+
+import { useEffect, useId, useRef, useState } from 'react';
+
+import {
+  stopLookbackBgmPreview,
+  toggleLookbackBgmPreview,
+  useLookbackBgmPreviewTrackId,
+} from '@/lib/client/lookbackBgmPreview';
+import {
+  LOOKBACK_BGM_TRACKS,
+  lookbackBgmTrack,
+  type LookbackBgmTrackId,
+} from '@/lib/lookbackBgm';
+
+type Props = {
+  trackId: LookbackBgmTrackId;
+  onSelect: (id: LookbackBgmTrackId) => void;
+  testId: string;
+  optionTestIdPrefix: string;
+  previewTestIdPrefix: string;
+  className?: string;
+  menuPlacement?: 'up' | 'down';
+};
+
+export function LookbackBgmDropdown({
+  trackId,
+  onSelect,
+  testId,
+  optionTestIdPrefix,
+  previewTestIdPrefix,
+  className,
+  menuPlacement = 'down',
+}: Props) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const listId = useId();
+  const previewSource = useId();
+  const current = lookbackBgmTrack(trackId);
+  const previewTrackId = useLookbackBgmPreviewTrackId();
+
+  function closeMenu() {
+    setOpen(false);
+    stopLookbackBgmPreview();
+  }
+
+  useEffect(() => {
+    if (!open) return;
+    function onPointerDown(event: PointerEvent) {
+      if (!rootRef.current?.contains(event.target as Node)) {
+        setOpen(false);
+        stopLookbackBgmPreview();
+      }
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setOpen(false);
+        stopLookbackBgmPreview();
+      }
+    }
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open, previewSource]);
+
+  useEffect(() => {
+    return () => {
+      stopLookbackBgmPreview();
+    };
+  }, [previewSource]);
+
+  return (
+    <div
+      ref={rootRef}
+      className={`lookback-bgm-dropdown menu-${menuPlacement}${className ? ` ${className}` : ''}`}
+      data-testid={testId}
+      data-preview-track={previewTrackId ?? ''}
+    >
+      <button
+        type="button"
+        className="lookback-bgm-dropdown-trigger lg"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={listId}
+        aria-label={`배경음 ${current.label}`}
+        data-testid={`${testId}-trigger`}
+        onClick={() => {
+          if (open) closeMenu();
+          else setOpen(true);
+        }}
+      >
+        <span>{current.label}</span>
+        <ChevronIcon open={open} />
+      </button>
+      {open ? (
+        <div
+          id={listId}
+          className="lookback-bgm-dropdown-menu lg-menu"
+          role="listbox"
+          aria-label="배경음"
+          data-testid={`${testId}-menu`}
+        >
+          {LOOKBACK_BGM_TRACKS.map((track) => {
+            const selected = track.id === trackId;
+            const previewing = track.id === previewTrackId;
+            return (
+              <div
+                key={track.id}
+                className={`lookback-bgm-dropdown-row${selected ? ' active' : ''}${previewing ? ' previewing' : ''}`}
+                role="option"
+                aria-selected={selected}
+                data-previewing={previewing ? 'true' : 'false'}
+              >
+                <button
+                  type="button"
+                  className="lookback-bgm-dropdown-select"
+                  data-testid={`${optionTestIdPrefix}${track.id}`}
+                  onClick={() => {
+                    closeMenu();
+                    if (track.id !== trackId) onSelect(track.id);
+                  }}
+                >
+                  <span>{track.label}</span>
+                  {selected ? <CheckIcon /> : null}
+                </button>
+                <button
+                  type="button"
+                  className={`lookback-bgm-dropdown-note${previewing ? ' on' : ''}`}
+                  aria-label={`${track.label} 미리듣기`}
+                  aria-pressed={previewing}
+                  data-testid={`${previewTestIdPrefix}${track.id}`}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    void toggleLookbackBgmPreview(track.id, previewSource);
+                  }}
+                >
+                  <span aria-hidden>🎵</span>
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function ChevronIcon({ open }: { open: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden className={open ? 'open' : ''}>
+      <path
+        d="M7 10.5 12 15.5 17 10.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function CheckIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden>
+      <path
+        d="M6.5 12.5 10 16l7.5-8"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
