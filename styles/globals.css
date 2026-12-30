@@ -1617,6 +1617,46 @@ html[data-theme='light'] .profile-menu-panel button:hover {
   font-size: 12px;
 }
 
+.lookback-bgm-picker {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 10px auto 0;
+  padding: 6px;
+  border-radius: 999px;
+}
+
+.lookback-bgm-picker button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: var(--tracking-button);
+  cursor: pointer;
+}
+
+.lookback-bgm-picker button.active {
+  color: var(--ink);
+  background:
+    var(--lg-sheen),
+    var(--lg-bg-pill);
+  box-shadow:
+    inset 0 0 0 1.5px var(--primary),
+    var(--lg-shadow-control);
+}
+
+.lookback-bgm-picker button:active {
+  transform: scale(0.96);
+}
+
 .lookback-empty {
   padding: 48px 12px;
   text-align: center;

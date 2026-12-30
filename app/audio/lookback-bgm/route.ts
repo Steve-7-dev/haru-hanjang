@@ -1,11 +1,18 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
+import { isLookbackBgmTrackId, lookbackBgmFile } from '@/lib/lookbackBgm';
+
 export const runtime = 'nodejs';
 
-/** Serves the original CC0 lookback loop. Playback is started by a user tap. */
+/** Serves original CC0 lookback loops. Playback is started by a user tap. */
 export async function GET(request: Request) {
-  const file = await readFile(path.join(process.cwd(), 'assets/audio/lookback-bgm.m4a'));
+  const track = new URL(request.url).searchParams.get('track');
+  if (track && !isLookbackBgmTrackId(track)) {
+    return new Response('Not found', { status: 404 });
+  }
+  const fileName = lookbackBgmFile(track);
+  const file = await readFile(path.join(process.cwd(), 'assets/audio', fileName));
   const total = file.length;
   const range = request.headers.get('range');
   if (range) {

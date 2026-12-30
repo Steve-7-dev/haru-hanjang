@@ -25,7 +25,9 @@ import {
   type CropState,
   type EditState,
 } from '@/lib/client/imageEdit';
+import { useLookbackBgmTrackId } from '@/lib/client/lookbackBgmPrefs';
 import { readMediaPrefs } from '@/lib/client/mediaPrefs';
+import { lookbackBgmSrc } from '@/lib/lookbackBgm';
 import { isVideoContentType, isVideoFile } from '@/lib/client/mediaKind';
 import { invalidateAppData } from '@/lib/client/queryCache';
 import { formatKstDateTime } from '@/lib/client/time';
@@ -102,6 +104,8 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
   const [privacyOverride, setPrivacyOverride] = useState<boolean | null>(null);
   const isPrivate = privacyOverride ?? Boolean(user?.isPrivate);
   const [bgmOn, setBgmOn] = useState(false);
+  const lookbackBgmTrackId = useLookbackBgmTrackId();
+  const lookbackBgmUrl = lookbackBgmSrc(lookbackBgmTrackId);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -432,6 +436,20 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
       setBusy(false);
     }
   }
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    const next = lookbackBgmUrl;
+    const current = audio.getAttribute('src') || '';
+    if (current === next) return;
+    const resume = bgmOn && !audio.paused;
+    audio.src = next;
+    audio.volume = 0.18;
+    if (resume) {
+      void audio.play().then(() => setBgmOn(true)).catch(() => setBgmOn(false));
+    }
+  }, [lookbackBgmUrl, bgmOn]);
 
   function toggleBgm() {
     const audio = audioRef.current;
@@ -794,7 +812,7 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
                   <button type="button" className="upload-meta-btn" onClick={toggleBgm}>
                     {bgmOn ? '정지' : '미리듣기'}
                   </button>
-                  <audio ref={audioRef} src="/audio/lookback-bgm" loop preload="none" />
+                  <audio ref={audioRef} src={lookbackBgmUrl} loop preload="none" />
                 </div>
 
                 <div className="upload-meta-card lg-card" data-testid="upload-visibility">
