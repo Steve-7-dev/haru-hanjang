@@ -42,6 +42,12 @@ export function LookbackBgmDropdown({
   const previewTrackId = useLookbackBgmPreviewTrackId();
   const previewPointerRef = useRef(false);
 
+  function previewAndSelect(id: LookbackBgmTrackId) {
+    const stopping = previewTrackId === id;
+    if (!stopping && id !== trackId) onSelect(id);
+    void toggleLookbackBgmPreview(id, previewSource);
+  }
+
   useEffect(() => {
     preloadLookbackBgmPreviewTracks();
   }, []);
@@ -157,7 +163,7 @@ export function LookbackBgmDropdown({
                     event.preventDefault();
                     event.stopPropagation();
                     previewPointerRef.current = true;
-                    void toggleLookbackBgmPreview(track.id, previewSource);
+                    previewAndSelect(track.id);
                   }}
                   onClick={(event) => {
                     event.preventDefault();
@@ -166,7 +172,7 @@ export function LookbackBgmDropdown({
                       previewPointerRef.current = false;
                       return;
                     }
-                    void toggleLookbackBgmPreview(track.id, previewSource);
+                    previewAndSelect(track.id);
                   }}
                 >
                   <span aria-hidden>🎵</span>

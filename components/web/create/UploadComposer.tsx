@@ -9,6 +9,7 @@ import { CropStage } from '@/components/web/create/CropStage';
 import { EditStage } from '@/components/web/create/EditStage';
 import { LookbackBgmDropdown } from '@/components/web/LookbackBgmDropdown';
 import { PostMedia } from '@/components/web/PostMedia';
+import { ProfileAvatar } from '@/components/web/ProfileAvatar';
 import {
   apiGet,
   apiPatchJson,
@@ -856,11 +857,15 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
               <div className="upload-caption-stage upload-stage-enter" data-testid="upload-caption-stage">
                 <div className="upload-caption-head">
                   <div className="upload-caption-user">
-                    <span className="upload-avatar" aria-hidden>
-                      {(user?.username || '?').slice(0, 1).toUpperCase()}
+                    <span className="upload-avatar" aria-hidden data-testid="upload-caption-avatar">
+                      <ProfileAvatar
+                        name={user?.nickname || user?.displayName || user?.username || '?'}
+                        uri={user?.avatarUri}
+                        size={36}
+                      />
                     </span>
                     <div>
-                      <p className="upload-caption-username">{user?.username}</p>
+                      <p className="upload-caption-username">{user?.nickname || user?.displayName || user?.username}</p>
                       <p className="upload-meta-note">오늘의 한 장</p>
                     </div>
                   </div>

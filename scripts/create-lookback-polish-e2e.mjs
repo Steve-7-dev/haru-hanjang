@@ -314,17 +314,20 @@ try {
   assert(refreshed.length > 0, 'refresh still lists suggestions');
   await page.keyboard.press('Escape');
 
-  console.log('3) create BGM preview is immediate and stays visually separate from selection');
+  console.log('3) create BGM note selects the track and starts preview');
   await page.getByTestId('upload-bgm-picker').waitFor();
   await openBgm(page, 'upload-bgm-picker');
   await page.waitForTimeout(250);
   const createLatency = await measurePreviewStart(page, 'upload-bgm-preview-calm-piano', 'calm-piano');
   assert(createLatency.visualMs <= 250, `create visual ${createLatency.visualMs}ms`);
   assert(createLatency.audioMs <= 800, `create audio ${createLatency.audioMs}ms`);
-  assert((await page.getByTestId('upload-bgm').getAttribute('data-bgm-track')) === 'soft-day', 'create preview keeps default selected');
+  assert((await page.getByTestId('upload-bgm').getAttribute('data-bgm-track')) === 'calm-piano', 'create note selects piano');
+  assert((await page.evaluate(() => localStorage.getItem('haru-lookback-bgm'))) === 'calm-piano', 'create note stores piano');
+  assert((await page.getByTestId('upload-bgm-picker-menu').count()) === 1, 'create note keeps menu open');
 
   await page.getByTestId('upload-bgm-preview-calm-piano').click();
   await waitForPreview(page, (state) => !state || state.paused, 'create stop piano');
+  assert((await page.getByTestId('upload-bgm').getAttribute('data-bgm-track')) === 'calm-piano', 'create second note tap keeps piano selected');
   await page.getByTestId('upload-bgm-track-calm-piano').click();
   await page.getByTestId('upload-bgm-picker-menu').waitFor({ state: 'detached' });
   await page.getByTestId('caption-suggestions-trigger').click();
@@ -352,8 +355,11 @@ try {
   await waitForPreview(
     page,
     (state) => state && !state.paused && ((state.src || '').includes('music-box') || (state.currentSrc || '').includes('music-box')),
-    'create preview music box while piano selected',
+    'create 오르골 note preview',
   );
+  assert((await page.getByTestId('upload-bgm').getAttribute('data-bgm-track')) === 'music-box', 'create 오르골 note selects 오르골');
+  assert((await page.evaluate(() => localStorage.getItem('haru-lookback-bgm'))) === 'music-box', 'create 오르골 note stores 오르골');
+  assert((await page.getByTestId('upload-bgm-picker-menu').count()) === 1, 'create 오르골 note keeps menu open');
   await page.getByTestId('upload-bgm-track-bright-acoustic').scrollIntoViewIfNeeded();
   const menuCover = await page.evaluate(() => {
     const menu = document.querySelector('[data-testid="upload-bgm-picker-menu"]');
@@ -374,15 +380,14 @@ try {
   assert(menuCover && menuCover.rows === 5, `create BGM menu rows ${JSON.stringify(menuCover)}`);
   assert(menuCover && menuCover.labels.some((label) => label.includes('어쿠스틱')), `missing 어쿠스틱 ${JSON.stringify(menuCover)}`);
   assert(menuCover && menuCover.acousticVisible, `어쿠스틱 not hittable ${JSON.stringify(menuCover)}`);
-  const createSelected = await rowStyle(page, 'upload-bgm-preview-calm-piano');
-  const createPreviewing = await rowStyle(page, 'upload-bgm-preview-music-box');
-  assert(createSelected?.selected === 'true' && createSelected.active, `create selected ${JSON.stringify(createSelected)}`);
-  assert(createPreviewing?.selected === 'false' && !createPreviewing.active, `create preview row ${JSON.stringify(createPreviewing)}`);
-  assert(createPreviewing?.previewing === 'true' && createPreviewing.noteOn, 'create note emphasized');
+  const createPrevious = await rowStyle(page, 'upload-bgm-preview-calm-piano');
+  const createSelected = await rowStyle(page, 'upload-bgm-preview-music-box');
+  assert(createPrevious?.selected === 'false' && !createPrevious.active, `create piano deselected ${JSON.stringify(createPrevious)}`);
+  assert(createSelected?.selected === 'true' && createSelected.active, `create 오르골 selected ${JSON.stringify(createSelected)}`);
+  assert(createSelected?.previewing === 'true' && createSelected.noteOn, 'create 오르골 note emphasized');
   assert(createSelected.rowShadow !== 'none', 'create selected row keeps border');
-  assert(createPreviewing.rowShadow === 'none', `create preview row must not look selected ${createPreviewing.rowShadow}`);
-  assert(createPreviewing.rowBg !== createSelected.rowBg, 'create preview row fill differs from selected');
-  assert(createPreviewing.noteShadow !== 'none', 'create preview note has border');
+  assert(createPrevious.rowShadow === 'none', `create previous row must not look selected ${createPrevious.rowShadow}`);
+  assert(createSelected.noteShadow !== 'none', 'create preview note has border');
   await page.getByTestId('upload-bgm-picker-menu').scrollIntoViewIfNeeded();
   await shot(page, 'dark-create-bgm-select-vs-preview.png');
   await setTheme(page, 'light');
@@ -390,7 +395,7 @@ try {
   await shot(page, 'light-create-bgm-select-vs-preview.png');
   await page.getByTestId('upload-bgm-picker-trigger').click();
 
-  console.log('4) Memories preview latency and selection vs preview');
+  console.log('4) Memories note selects the track and starts preview');
   const seeded = await page.evaluate(async () => {
     const res = await fetch('/api/e2e/seed-lookback', {
       method: 'POST',
@@ -404,20 +409,24 @@ try {
   await page.getByTestId('lookback-bgm-picker').waitFor({ timeout: 15000 });
   await setTheme(page, 'dark');
   await openBgm(page, 'lookback-bgm-picker');
+  await page.getByTestId('lookback-bgm-track-calm-piano').click();
+  await page.getByTestId('lookback-bgm-picker-menu').waitFor({ state: 'detached' });
+  await openBgm(page, 'lookback-bgm-picker');
   await page.waitForTimeout(250);
-  const lookbackLatency = await measurePreviewStart(page, 'lookback-bgm-preview-chill-lofi', 'chill-lofi');
+  const lookbackLatency = await measurePreviewStart(page, 'lookback-bgm-preview-music-box', 'music-box');
   assert(lookbackLatency.visualMs <= 250, `lookback visual ${lookbackLatency.visualMs}ms`);
   assert(lookbackLatency.audioMs <= 800, `lookback audio ${lookbackLatency.audioMs}ms`);
-  assert((await page.getByTestId('lookback-stage').getAttribute('data-bgm-track')) === 'calm-piano', 'lookback preview keeps piano selected');
+  assert((await page.getByTestId('lookback-stage').getAttribute('data-bgm-track')) === 'music-box', 'lookback 오르골 note selects 오르골');
+  assert((await page.evaluate(() => localStorage.getItem('haru-lookback-bgm'))) === 'music-box', 'lookback 오르골 note stores 오르골');
+  assert((await page.getByTestId('lookback-bgm-picker-menu').count()) === 1, 'lookback note keeps menu open');
 
-  const lookbackSelected = await rowStyle(page, 'lookback-bgm-preview-calm-piano');
-  const lookbackPreviewing = await rowStyle(page, 'lookback-bgm-preview-chill-lofi');
-  assert(lookbackSelected?.selected === 'true' && lookbackSelected.active, `lookback selected ${JSON.stringify(lookbackSelected)}`);
-  assert(lookbackPreviewing?.selected === 'false' && !lookbackPreviewing.active, `lookback preview ${JSON.stringify(lookbackPreviewing)}`);
-  assert(lookbackPreviewing?.noteOn, 'lookback preview note on');
+  const lookbackPrevious = await rowStyle(page, 'lookback-bgm-preview-calm-piano');
+  const lookbackSelected = await rowStyle(page, 'lookback-bgm-preview-music-box');
+  assert(lookbackPrevious?.selected === 'false' && !lookbackPrevious.active, `lookback previous deselected ${JSON.stringify(lookbackPrevious)}`);
+  assert(lookbackSelected?.selected === 'true' && lookbackSelected.active, `lookback 오르골 selected ${JSON.stringify(lookbackSelected)}`);
+  assert(lookbackSelected?.previewing === 'true' && lookbackSelected.noteOn, 'lookback 오르골 note on');
   assert(lookbackSelected.rowShadow !== 'none', 'lookback selected border');
-  assert(lookbackPreviewing.rowShadow === 'none', `lookback preview row must not look selected ${lookbackPreviewing.rowShadow}`);
-  assert(lookbackPreviewing.rowBg !== lookbackSelected.rowBg, 'lookback preview row fill differs from selected');
+  assert(lookbackPrevious.rowShadow === 'none', `lookback previous row must not look selected ${lookbackPrevious.rowShadow}`);
   await shot(page, 'dark-lookback-bgm-select-vs-preview.png');
   await setTheme(page, 'light');
   await page.waitForTimeout(250);

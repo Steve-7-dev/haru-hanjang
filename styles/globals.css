@@ -2948,10 +2948,13 @@ html[data-theme='light'] .upload-step-dots span.on {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-weight: 700;
-  font-size: 14px;
-  color: #fff;
-  background: linear-gradient(135deg, var(--btn-primary-from), var(--btn-primary-to));
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.upload-avatar .profile-avatar-img,
+.upload-avatar .profile-avatar-fallback {
+  border-width: 0;
 }
 
 .upload-caption-username {
