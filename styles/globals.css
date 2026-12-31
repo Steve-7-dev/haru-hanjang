@@ -1625,6 +1625,10 @@ html[data-theme='light'] .profile-menu-panel button:hover {
   z-index: 12;
 }
 
+.lookback-bgm-dropdown.is-open {
+  z-index: 46;
+}
+
 .lookback-bgm-dropdown-trigger {
   display: inline-flex;
   align-items: center;
@@ -1643,8 +1647,11 @@ html[data-theme='light'] .profile-menu-panel button:hover {
 }
 
 .lookback-bgm-dropdown-trigger svg {
+  display: block;
+  flex-shrink: 0;
   width: 18px;
   height: 18px;
+  overflow: visible;
   color: var(--muted);
   transition: transform 160ms ease;
 }
@@ -1656,7 +1663,7 @@ html[data-theme='light'] .profile-menu-panel button:hover {
 .lookback-bgm-dropdown-menu {
   position: absolute;
   left: 50%;
-  z-index: 8;
+  z-index: 47;
   min-width: 220px;
   padding: 6px;
   border: 1px solid var(--lg-border);
@@ -1862,6 +1869,15 @@ html[data-theme='light'] .lookback-bgm-dropdown-note {
   z-index: 11;
 }
 
+.caption-suggest-dropdown.is-open {
+  z-index: 46;
+}
+
+.caption-suggest-dropdown.has-menu-space {
+  /* Keep the open menu from covering the BGM trigger below it. */
+  margin-bottom: 160px;
+}
+
 .caption-suggest-trigger {
   display: flex;
   align-items: center;
@@ -1888,9 +1904,11 @@ html[data-theme='light'] .lookback-bgm-dropdown-note {
 }
 
 .caption-suggest-trigger svg {
+  display: block;
+  flex-shrink: 0;
   width: 18px;
   height: 18px;
-  flex-shrink: 0;
+  overflow: visible;
   color: var(--muted);
   transition: transform 160ms ease;
 }
@@ -1909,7 +1927,7 @@ html[data-theme='light'] .lookback-bgm-dropdown-note {
   left: 0;
   right: 0;
   top: calc(100% + 6px);
-  z-index: 8;
+  z-index: 47;
   padding: 6px;
   border: 1px solid var(--lg-border);
   border-radius: 18px;
@@ -2340,6 +2358,10 @@ html[data-theme='light'] .caption-suggest-menu {
   overflow: visible;
 }
 
+.upload-bgm-card:has(.lookback-bgm-dropdown.is-open) {
+  z-index: 46;
+}
+
 .upload-bgm-head {
   display: flex;
   align-items: center;
@@ -2613,24 +2635,30 @@ html[data-theme='light'] .upload-delete-text {
 }
 
 .upload-step-dots span {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   border-radius: 999px;
-  background: #8e8e98;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
-  transition: background 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+  background: #d0d0d6;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.38);
+  transition:
+    width 180ms ease,
+    background 180ms ease,
+    transform 180ms ease,
+    box-shadow 180ms ease;
 }
 
 html[data-theme='light'] .upload-step-dots span {
-  background: #7a7a84;
-  box-shadow: inset 0 0 0 1px rgba(17, 17, 17, 0.18);
+  background: #4e4e58;
+  box-shadow: inset 0 0 0 1px rgba(17, 17, 17, 0.28);
 }
 
 .upload-step-dots span.on,
 html[data-theme='light'] .upload-step-dots span.on {
+  width: 18px;
+  height: 8px;
   background: var(--primary);
   box-shadow: none;
-  transform: scale(1.2);
+  transform: none;
 }
 
 .upload-stage-enter {
@@ -3437,6 +3465,7 @@ html[data-theme='light'] .settings-hours button.on {
   .lookback-bgm-dropdown-note,
   .lookback-bgm-dropdown-note:active,
   .lookback-bgm-dropdown-note.on span,
+  .upload-step-dots span,
   .profile-action-btn,
   .profile-action-btn:active,
   .memories-card,

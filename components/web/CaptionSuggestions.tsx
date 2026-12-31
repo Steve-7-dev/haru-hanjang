@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 
 import { apiPostJson } from '@/lib/client/api';
+import { announceGlassDropdown, subscribeGlassDropdown } from '@/lib/client/glassDropdown';
 import { photoMetaFromFile } from '@/lib/client/photoMeta';
 import { appendCaptionSuggestion, type CaptionSource, type PhotoMeta } from '@/lib/captionSuggest';
 import { MAX_CAPTION_LEN } from '@/lib/validation';
@@ -33,8 +34,10 @@ export function CaptionSuggestions({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [open, setOpen] = useState(false);
+  const [menuSpace, setMenuSpace] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const listId = useId();
+  const dropdownId = 'caption-suggestions';
   const fileKey = file ? `${file.name}:${file.size}:${file.lastModified}` : '';
   const triggerLabel =
     busy && items.length === 0 ? '고르는 중…' : items[0] || '추천 고르기';
@@ -70,6 +73,29 @@ export function CaptionSuggestions({
   }, [file, fileKey, variant]);
 
   useEffect(() => {
+    return subscribeGlassDropdown(dropdownId, () => setOpen(false));
+  }, [dropdownId]);
+
+  useEffect(() => {
+    if (open) {
+      setMenuSpace(true);
+      return;
+    }
+    if (!menuSpace) return;
+    const release = () => setMenuSpace(false);
+    const timer = window.setTimeout(release, 400);
+    window.addEventListener('pointerup', release);
+    window.addEventListener('pointercancel', release);
+    window.addEventListener('keyup', release);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('pointerup', release);
+      window.removeEventListener('pointercancel', release);
+      window.removeEventListener('keyup', release);
+    };
+  }, [open, menuSpace]);
+
+  useEffect(() => {
     if (!open) return;
     function onPointerDown(event: PointerEvent) {
       if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
@@ -98,7 +124,10 @@ export function CaptionSuggestions({
           다시 추천
         </button>
       </div>
-      <div className="caption-suggest-dropdown">
+      <div
+        className={`caption-suggest-dropdown${open ? ' is-open' : ''}${menuSpace ? ' has-menu-space' : ''}`}
+        data-open={open ? 'true' : 'false'}
+      >
         <button
           type="button"
           className="caption-suggest-trigger lg"
@@ -108,7 +137,14 @@ export function CaptionSuggestions({
           aria-label="오늘의 한 줄 추천"
           data-testid="caption-suggestions-trigger"
           disabled={busy && items.length === 0}
-          onClick={() => setOpen((value) => !value)}
+          onClick={() => {
+            if (open) {
+              setOpen(false);
+              return;
+            }
+            announceGlassDropdown(dropdownId);
+            setOpen(true);
+          }}
         >
           <span>{triggerLabel}</span>
           <ChevronIcon open={open} />
@@ -160,7 +196,7 @@ export function CaptionSuggestions({
 
 function ChevronIcon({ open }: { open: boolean }) {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden className={open ? 'open' : ''}>
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden className={open ? 'open' : ''}>
       <path
         d="M7 10.5 12 15.5 17 10.5"
         fill="none"

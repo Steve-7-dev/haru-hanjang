@@ -226,7 +226,20 @@ try {
     assert(active, `${theme} active dot`);
     for (const dot of inactive) {
       const ratio = contrast(parseRgb(dot.color), parseRgb(dot.bg));
-      assert(ratio >= 3, `${theme} inactive contrast ${ratio.toFixed(2)} ${dot.color} on ${dot.bg}`);
+      assert(ratio >= 4.5, `${theme} inactive contrast ${ratio.toFixed(2)} ${dot.color} on ${dot.bg}`);
+    }
+    const boxes = await page.evaluate(() =>
+      [...document.querySelectorAll('.upload-step-dots span')].map((node) => {
+        const box = node.getBoundingClientRect();
+        return { on: node.classList.contains('on'), w: box.width, h: box.height };
+      }),
+    );
+    for (const box of boxes) {
+      if (box.on) {
+        assert(box.w >= 16 && box.w > box.h + 6, `${theme} active pill ${box.w}x${box.h}`);
+      } else {
+        assert(box.w >= 7.5 && box.h >= 7.5, `${theme} inactive size ${box.w}x${box.h}`);
+      }
     }
     const activeRgb = parseRgb(active.color);
     if (theme === 'dark') {
@@ -257,6 +270,24 @@ try {
 
   await trigger.click();
   await page.getByTestId('caption-suggestions-menu').waitFor();
+  await page.waitForTimeout(220);
+  const chevron = await trigger.locator('svg').evaluate((svg) => {
+    const box = svg.getBoundingClientRect();
+    const path = svg.querySelector('path');
+    const style = getComputedStyle(svg);
+    return {
+      w: box.width,
+      h: box.height,
+      d: path?.getAttribute('d') || '',
+      stroke: path ? getComputedStyle(path).stroke : '',
+      display: style.display,
+      transform: style.transform,
+    };
+  });
+  assert(Math.abs(chevron.w - 18) <= 1 && Math.abs(chevron.h - 18) <= 1, `caption chevron size ${chevron.w}x${chevron.h}`);
+  assert(chevron.d === 'M7 10.5 12 15.5 17 10.5', `caption chevron path ${chevron.d}`);
+  assert(chevron.display === 'block', `caption chevron display ${chevron.display}`);
+  assert(chevron.transform === 'matrix(-1, 0, 0, -1, 0, 0)', `caption chevron transform ${chevron.transform}`);
   const first = (await page.getByTestId('caption-suggestion-0').innerText()).trim();
   assert(first.length > 0, 'first suggestion');
   await shot(page, 'dark-new-post-line-dropdown.png');
@@ -296,13 +327,53 @@ try {
   await waitForPreview(page, (state) => !state || state.paused, 'create stop piano');
   await page.getByTestId('upload-bgm-track-calm-piano').click();
   await page.getByTestId('upload-bgm-picker-menu').waitFor({ state: 'detached' });
-  await openBgm(page, 'upload-bgm-picker');
+  await page.getByTestId('caption-suggestions-trigger').click();
+  await page.getByTestId('caption-suggestions-menu').waitFor();
+  await page.getByTestId('upload-bgm-picker-trigger').scrollIntoViewIfNeeded();
+  const bgmReachable = await page.evaluate(() => {
+    const trigger = document.querySelector('[data-testid="upload-bgm-picker-trigger"]');
+    if (!trigger) return false;
+    const box = trigger.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    return Boolean(hit && (trigger === hit || trigger.contains(hit)));
+  });
+  assert(bgmReachable, 'BGM trigger stays reachable while line dropdown is open');
+  await page.getByTestId('upload-bgm-picker-trigger').click();
+  await page.getByTestId('upload-bgm-picker-menu').waitFor();
+  assert((await page.getByTestId('caption-suggestions-menu').count()) === 0, 'opening BGM closes line dropdown');
+  await page.getByTestId('upload-bgm-picker-trigger').click();
+  await page.getByTestId('upload-bgm-picker-menu').waitFor({ state: 'detached' });
+  await page.getByTestId('caption-suggestions-trigger').click();
+  await page.getByTestId('caption-suggestions-menu').waitFor();
+  await page.getByTestId('upload-bgm-picker-trigger').click();
+  await page.getByTestId('upload-bgm-picker-menu').waitFor();
+  assert((await page.getByTestId('caption-suggestions-menu').count()) === 0, 'reopening BGM closes line dropdown');
   await page.getByTestId('upload-bgm-preview-music-box').click();
   await waitForPreview(
     page,
     (state) => state && !state.paused && ((state.src || '').includes('music-box') || (state.currentSrc || '').includes('music-box')),
     'create preview music box while piano selected',
   );
+  await page.getByTestId('upload-bgm-track-bright-acoustic').scrollIntoViewIfNeeded();
+  const menuCover = await page.evaluate(() => {
+    const menu = document.querySelector('[data-testid="upload-bgm-picker-menu"]');
+    const acoustic = document.querySelector('[data-testid="upload-bgm-track-bright-acoustic"]');
+    if (!menu || !acoustic) return null;
+    const acousticBox = acoustic.getBoundingClientRect();
+    const topEl = document.elementFromPoint(
+      acousticBox.left + acousticBox.width / 2,
+      acousticBox.top + acousticBox.height / 2,
+    );
+    const labels = [...menu.querySelectorAll('[role="option"]')].map((row) => row.textContent || '');
+    return {
+      rows: menu.querySelectorAll('[role="option"]').length,
+      labels,
+      acousticVisible: Boolean(topEl && (acoustic === topEl || acoustic.contains(topEl))),
+    };
+  });
+  assert(menuCover && menuCover.rows === 5, `create BGM menu rows ${JSON.stringify(menuCover)}`);
+  assert(menuCover && menuCover.labels.some((label) => label.includes('어쿠스틱')), `missing 어쿠스틱 ${JSON.stringify(menuCover)}`);
+  assert(menuCover && menuCover.acousticVisible, `어쿠스틱 not hittable ${JSON.stringify(menuCover)}`);
   const createSelected = await rowStyle(page, 'upload-bgm-preview-calm-piano');
   const createPreviewing = await rowStyle(page, 'upload-bgm-preview-music-box');
   assert(createSelected?.selected === 'true' && createSelected.active, `create selected ${JSON.stringify(createSelected)}`);
@@ -312,8 +383,10 @@ try {
   assert(createPreviewing.rowShadow === 'none', `create preview row must not look selected ${createPreviewing.rowShadow}`);
   assert(createPreviewing.rowBg !== createSelected.rowBg, 'create preview row fill differs from selected');
   assert(createPreviewing.noteShadow !== 'none', 'create preview note has border');
+  await page.getByTestId('upload-bgm-picker-menu').scrollIntoViewIfNeeded();
   await shot(page, 'dark-create-bgm-select-vs-preview.png');
   await setTheme(page, 'light');
+  await page.getByTestId('upload-bgm-picker-menu').scrollIntoViewIfNeeded();
   await shot(page, 'light-create-bgm-select-vs-preview.png');
   await page.getByTestId('upload-bgm-picker-trigger').click();
 
@@ -347,6 +420,7 @@ try {
   assert(lookbackPreviewing.rowBg !== lookbackSelected.rowBg, 'lookback preview row fill differs from selected');
   await shot(page, 'dark-lookback-bgm-select-vs-preview.png');
   await setTheme(page, 'light');
+  await page.waitForTimeout(250);
   await shot(page, 'light-lookback-bgm-select-vs-preview.png');
 
   console.log(

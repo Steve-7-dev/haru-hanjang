@@ -8,6 +8,7 @@ import {
   toggleLookbackBgmPreview,
   useLookbackBgmPreviewTrackId,
 } from '@/lib/client/lookbackBgmPreview';
+import { announceGlassDropdown, subscribeGlassDropdown } from '@/lib/client/glassDropdown';
 import {
   LOOKBACK_BGM_TRACKS,
   lookbackBgmTrack,
@@ -50,6 +51,18 @@ export function LookbackBgmDropdown({
     stopLookbackBgmPreview();
   }
 
+  function openMenu() {
+    announceGlassDropdown(testId);
+    setOpen(true);
+  }
+
+  useEffect(() => {
+    return subscribeGlassDropdown(testId, () => {
+      setOpen(false);
+      stopLookbackBgmPreview();
+    });
+  }, [testId]);
+
   useEffect(() => {
     if (!open) return;
     function onPointerDown(event: PointerEvent) {
@@ -81,8 +94,9 @@ export function LookbackBgmDropdown({
   return (
     <div
       ref={rootRef}
-      className={`lookback-bgm-dropdown menu-${menuPlacement}${className ? ` ${className}` : ''}`}
+      className={`lookback-bgm-dropdown menu-${menuPlacement}${open ? ' is-open' : ''}${className ? ` ${className}` : ''}`}
       data-testid={testId}
+      data-open={open ? 'true' : 'false'}
       data-preview-track={previewTrackId ?? ''}
     >
       <button
@@ -95,7 +109,7 @@ export function LookbackBgmDropdown({
         data-testid={`${testId}-trigger`}
         onClick={() => {
           if (open) closeMenu();
-          else setOpen(true);
+          else openMenu();
         }}
       >
         <span>{current.label}</span>
@@ -168,7 +182,7 @@ export function LookbackBgmDropdown({
 
 function ChevronIcon({ open }: { open: boolean }) {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden className={open ? 'open' : ''}>
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden className={open ? 'open' : ''}>
       <path
         d="M7 10.5 12 15.5 17 10.5"
         fill="none"
