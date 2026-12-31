@@ -722,12 +722,12 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
               <div className={`upload-caption-box${captionDirty ? ' is-dirty' : ''}`}>
                 <textarea
                   className="auth-input upload-caption"
-                  placeholder="캡션 작성…"
+                  placeholder="오늘의 한 줄 작성…"
                   value={caption}
                   onChange={(e) => setCaption(e.target.value.slice(0, MAX_CAPTION))}
                   disabled={busy}
                   maxLength={MAX_CAPTION}
-                  aria-label="캡션"
+                  aria-label="오늘의 한 줄"
                 />
                 {captionDirty ? (
                   <button
@@ -875,12 +875,12 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
                 </div>
                 <textarea
                   className="auth-input upload-caption"
-                  placeholder="캡션 작성…"
+                  placeholder="오늘의 한 줄 작성…"
                   value={caption}
                   onChange={(e) => setCaption(e.target.value.slice(0, MAX_CAPTION))}
                   disabled={busy || step === 'sharing'}
                   maxLength={MAX_CAPTION}
-                  aria-label="캡션"
+                  aria-label="오늘의 한 줄"
                 />
                 <p className="upload-char-count" data-testid="upload-char-count">
                   {caption.length}/{MAX_CAPTION}
@@ -1027,7 +1027,7 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
               오늘의 한 장을 저장할까요?
             </p>
             <p id="upload-share-confirm-desc" className="upload-dialog-copy">
-              아직 나만 볼 수 있어요. 확정하면 피드에 공개되고, 그 전까지는 캡션과 사진을 바꿀 수 있어요.
+              아직 나만 볼 수 있어요. 확정하면 피드에 공개되고, 그 전까지는 오늘의 한 줄과 사진을 바꿀 수 있어요.
             </p>
             <button
               className="auth-btn"

@@ -155,7 +155,7 @@ try {
   assert(!(await page.getByTestId('upload-caption-edit').count()), '수정 하기 hidden until caption is dirty');
   await shot(page, 'manage_unconfirmed_default.png');
 
-  await page.getByLabel('캡션').fill('일요일. 느린 겨울의 주말. 캡션을 고쳤어요.');
+  await page.getByLabel('오늘의 한 줄', { exact: true }).fill('일요일. 느린 겨울의 주말. 캡션을 고쳤어요.');
   await page.getByTestId('upload-caption-edit').waitFor({ state: 'visible' });
   assert((await page.getByTestId('upload-caption-edit').innerText()).trim() === '수정 하기', '수정 하기 label');
   await shot(page, 'manage_unconfirmed_caption_edited_v3.png');
@@ -187,7 +187,7 @@ try {
   await page.getByTestId('upload-pick-stage').waitFor({ timeout: 10000 });
   await page.goto(`${BASE}/create`, { waitUntil: 'networkidle' });
   await page.getByTestId('upload-manage').waitFor({ timeout: 15000 });
-  await page.getByLabel('캡션').fill('일요일. 느린 겨울의 주말. 캡션을 고쳤어요.');
+  await page.getByLabel('오늘의 한 줄', { exact: true }).fill('일요일. 느린 겨울의 주말. 캡션을 고쳤어요.');
   await page.getByTestId('upload-caption-edit').waitFor({ state: 'visible' });
 
   await page.getByTestId('upload-caption-edit').click();
@@ -203,10 +203,10 @@ try {
   await page.reload({ waitUntil: 'networkidle' });
   await page.getByTestId('upload-manage').waitFor({ timeout: 15000 });
   await shot(page, 'manage_unconfirmed_light.png');
-  await page.getByLabel('캡션').fill('라이트 모드에서 캡션을 고쳤어요.');
+  await page.getByLabel('오늘의 한 줄', { exact: true }).fill('라이트 모드에서 캡션을 고쳤어요.');
   await page.getByTestId('upload-caption-edit').waitFor({ state: 'visible' });
   await shot(page, 'manage_unconfirmed_light_caption_edited_v2.png');
-  await page.getByLabel('캡션').fill('일요일. 느린 겨울의 주말. 캡션을 고쳤어요.');
+  await page.getByLabel('오늘의 한 줄', { exact: true }).fill('일요일. 느린 겨울의 주말. 캡션을 고쳤어요.');
 
   await page.evaluate(() => {
     window.localStorage.setItem('haru-theme', 'dark');

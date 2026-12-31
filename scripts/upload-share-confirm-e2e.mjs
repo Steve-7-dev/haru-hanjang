@@ -50,7 +50,7 @@ async function reachCaption(page, jpegPath) {
   await page.getByTestId('upload-edit-stage').waitFor({ timeout: 10000 });
   await page.getByTestId('upload-next').click();
   await page.getByTestId('upload-caption-stage').waitFor({ timeout: 15000 });
-  await page.getByLabel('캡션').fill('저장 확인 모달 E2E');
+  await page.getByLabel('오늘의 한 줄', { exact: true }).fill('저장 확인 모달 E2E');
 }
 
 const browser = await chromium.launch({ headless: true });
@@ -99,7 +99,7 @@ try {
   await page.getByTestId('upload-share-cancel').click();
   await page.getByTestId('upload-share-confirm-dialog').waitFor({ state: 'hidden', timeout: 5000 });
   await page.getByTestId('upload-caption-stage').waitFor({ timeout: 5000 });
-  const captionValue = await page.getByLabel('캡션').inputValue();
+  const captionValue = await page.getByLabel('오늘의 한 줄', { exact: true }).inputValue();
   if (captionValue !== '저장 확인 모달 E2E') throw new Error('Compose state lost after cancel');
   if (postCalls !== 0) throw new Error(`Upload fired on cancel (calls=${postCalls})`);
   await page.screenshot({ path: path.join(ART, '02-cancel.png'), fullPage: false });

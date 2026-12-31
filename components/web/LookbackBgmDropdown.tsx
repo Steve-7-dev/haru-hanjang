@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 
 import {
+  preloadLookbackBgmPreviewTracks,
   stopLookbackBgmPreview,
   toggleLookbackBgmPreview,
   useLookbackBgmPreviewTrackId,
@@ -38,6 +39,11 @@ export function LookbackBgmDropdown({
   const previewSource = useId();
   const current = lookbackBgmTrack(trackId);
   const previewTrackId = useLookbackBgmPreviewTrackId();
+  const previewPointerRef = useRef(false);
+
+  useEffect(() => {
+    preloadLookbackBgmPreviewTracks();
+  }, []);
 
   function closeMenu() {
     setOpen(false);
@@ -132,9 +138,20 @@ export function LookbackBgmDropdown({
                   aria-label={`${track.label} 미리듣기`}
                   aria-pressed={previewing}
                   data-testid={`${previewTestIdPrefix}${track.id}`}
+                  onPointerDown={(event) => {
+                    if (event.button !== 0) return;
+                    event.preventDefault();
+                    event.stopPropagation();
+                    previewPointerRef.current = true;
+                    void toggleLookbackBgmPreview(track.id, previewSource);
+                  }}
                   onClick={(event) => {
                     event.preventDefault();
                     event.stopPropagation();
+                    if (previewPointerRef.current) {
+                      previewPointerRef.current = false;
+                      return;
+                    }
                     void toggleLookbackBgmPreview(track.id, previewSource);
                   }}
                 >

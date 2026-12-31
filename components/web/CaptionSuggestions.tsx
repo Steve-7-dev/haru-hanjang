@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 
 import { apiPostJson } from '@/lib/client/api';
 import { photoMetaFromFile } from '@/lib/client/photoMeta';
@@ -32,7 +32,12 @@ export function CaptionSuggestions({
   const [source, setSource] = useState<CaptionSource | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const listId = useId();
   const fileKey = file ? `${file.name}:${file.size}:${file.lastModified}` : '';
+  const triggerLabel =
+    busy && items.length === 0 ? '고르는 중…' : items[0] || '추천 고르기';
 
   useEffect(() => {
     let cancel = false;
@@ -64,10 +69,26 @@ export function CaptionSuggestions({
     };
   }, [file, fileKey, variant]);
 
+  useEffect(() => {
+    if (!open) return;
+    function onPointerDown(event: PointerEvent) {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') setOpen(false);
+    }
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
+
   return (
-    <div className="caption-suggest" data-testid="caption-suggestions">
+    <div className="caption-suggest" data-testid="caption-suggestions" ref={rootRef}>
       <div className="caption-suggest-head">
-        <p className="caption-suggest-label">캡션 추천</p>
+        <p className="caption-suggest-label">오늘의 한 줄 추천</p>
         <button
           type="button"
           className="caption-refresh"
@@ -77,26 +98,55 @@ export function CaptionSuggestions({
           다시 추천
         </button>
       </div>
-      {busy && items.length === 0 ? <p className="caption-suggest-note">고르는 중…</p> : null}
-      <div className="caption-chips">
-        {items.map((line) => {
-          const next = appendCaptionSuggestion(caption, line, maxLength);
-          const active =
-            caption === line ||
-            caption.endsWith(` ${line}`) ||
-            caption.endsWith(`\n${line}`) ||
-            caption.endsWith(`\r\n${line}`);
-          return (
-            <button
-              key={line}
-              type="button"
-              className={`caption-chip lg-card${active ? ' active' : ''}`}
-              onClick={() => onApply(next)}
-            >
-              {line}
-            </button>
-          );
-        })}
+      <div className="caption-suggest-dropdown">
+        <button
+          type="button"
+          className="caption-suggest-trigger lg"
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          aria-controls={listId}
+          aria-label="오늘의 한 줄 추천"
+          data-testid="caption-suggestions-trigger"
+          disabled={busy && items.length === 0}
+          onClick={() => setOpen((value) => !value)}
+        >
+          <span>{triggerLabel}</span>
+          <ChevronIcon open={open} />
+        </button>
+        {open ? (
+          <div
+            id={listId}
+            className="caption-suggest-menu lg-menu"
+            role="listbox"
+            aria-label="오늘의 한 줄 추천"
+            data-testid="caption-suggestions-menu"
+          >
+            {items.map((line, index) => {
+              const next = appendCaptionSuggestion(caption, line, maxLength);
+              const active =
+                caption === line ||
+                caption.endsWith(` ${line}`) ||
+                caption.endsWith(`\n${line}`) ||
+                caption.endsWith(`\r\n${line}`);
+              return (
+                <button
+                  key={line}
+                  type="button"
+                  role="option"
+                  aria-selected={active}
+                  className={`caption-suggest-option${active ? ' active' : ''}`}
+                  data-testid={`caption-suggestion-${index}`}
+                  onClick={() => {
+                    onApply(next);
+                    setOpen(false);
+                  }}
+                >
+                  {line}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
       </div>
       {source ? (
         <p className="caption-suggest-note">
@@ -105,5 +155,20 @@ export function CaptionSuggestions({
       ) : null}
       {error ? <p className="auth-error">{error}</p> : null}
     </div>
+  );
+}
+
+function ChevronIcon({ open }: { open: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden className={open ? 'open' : ''}>
+      <path
+        d="M7 10.5 12 15.5 17 10.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }
