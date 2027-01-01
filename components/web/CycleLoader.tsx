@@ -27,7 +27,14 @@ export function CycleLoader({
         {STAGES.map(({ id, src }) => (
           <div key={id} className={`cycle-loader-frame cycle-loader-frame-${id}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="cycle-loader-logo" src={src} alt="" decoding="async" data-cycle-icon={id} />
+            <img
+              className="cycle-loader-logo"
+              src={src}
+              alt=""
+              decoding="async"
+              fetchPriority="low"
+              data-cycle-icon={id}
+            />
           </div>
         ))}
       </div>

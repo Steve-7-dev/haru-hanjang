@@ -28,14 +28,16 @@ export function AuthProvider({
   children,
   initialUser = null,
   initialReady = false,
+  initialVerificationRequired = false,
 }: {
   children: ReactNode;
   initialUser?: ApiUser | null;
   initialReady?: boolean;
+  initialVerificationRequired?: boolean;
 }) {
   const [user, setUser] = useState<ApiUser | null>(initialUser);
   const [loading, setLoading] = useState(!initialReady);
-  const [verificationRequired, setVerificationRequired] = useState(false);
+  const [verificationRequired, setVerificationRequired] = useState(initialVerificationRequired);
 
   const refresh = useCallback(async () => {
     try {
@@ -52,12 +54,7 @@ export function AuthProvider({
   }, []);
 
   useEffect(() => {
-    if (initialReady) {
-      void apiGet<{ verificationRequired?: boolean }>('/api/auth/me')
-        .then((data) => setVerificationRequired(Boolean(data.verificationRequired)))
-        .catch(() => undefined);
-      return;
-    }
+    if (initialReady) return;
     void refresh();
   }, [initialReady, refresh]);
 

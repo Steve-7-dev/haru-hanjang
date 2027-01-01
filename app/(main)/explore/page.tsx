@@ -83,14 +83,15 @@ export default function ExplorePage() {
       ) : (
         <div className="page">
           <div className="grid" data-testid="explore-grid">
-            {posts.map((p) => (
+            {posts.map((p, index) => (
               <Link key={p.id} href={`/comments/${p.id}`} aria-label={`${p.author?.username ?? '게시물'} 보기`}>
                 <PostMedia
                   src={p.imageUri}
                   contentType={p.contentType}
                   className="post-img"
                   widthHint={256}
-                  loading="lazy"
+                  loading={index < 6 ? 'eager' : 'lazy'}
+                  fetchPriority={index < 2 ? 'high' : 'auto'}
                 />
               </Link>
             ))}

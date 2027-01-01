@@ -3,10 +3,10 @@ import { sql } from '@/lib/server/db';
 import {
   isResizableImage,
   parseThumbWidth,
-  resizeThumbBytes,
 } from '@/lib/server/imageResize';
 import { kstDayKey } from '@/lib/server/kst';
 import { bytesResponse, mediaEtag, notModified } from '@/lib/server/mediaResponse';
+import { loadOrCreateThumb, readStoredThumb } from '@/lib/server/mediaThumbs';
 import { getSessionUser } from '@/lib/server/session';
 import { viewerHasConfirmedToday } from '@/lib/server/today';
 
@@ -74,6 +74,11 @@ export async function GET(request: Request, ctx: Ctx) {
   const cached = notModified(request, etag);
   if (cached) return cached;
 
+  if (useThumb && width) {
+    const stored = await readStoredThumb(id, width, byteLen);
+    if (stored) return bytesResponse(stored.bytes, stored.contentType, etag);
+  }
+
   const blobRows = await sql<{ bytes: Buffer | Uint8Array }>(
     `SELECT bytes FROM media WHERE id = $1 LIMIT 1`,
     [id],
@@ -86,7 +91,7 @@ export async function GET(request: Request, ctx: Ctx) {
 
   if (useThumb && width) {
     try {
-      const thumb = await resizeThumbBytes(`${id}:${width}:${byteLen}`, buf, width);
+      const thumb = await loadOrCreateThumb(id, buf, byteLen, width);
       return bytesResponse(thumb.bytes, thumb.contentType, etag);
     } catch {
       /* fall through to original if resize fails (tiny/corrupt fixtures) */

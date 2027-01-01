@@ -6,11 +6,13 @@ export function ProfileAvatar({
   uri,
   size = 86,
   className = '',
+  loading = 'lazy',
 }: {
   name: string;
   uri?: string | null;
   size?: number;
   className?: string;
+  loading?: 'lazy' | 'eager';
 }) {
   const initial = (name || '?').trim().slice(0, 1).toUpperCase() || '?';
   if (uri) {
@@ -23,7 +25,7 @@ export function ProfileAvatar({
         alt=""
         width={size}
         height={size}
-        loading="lazy"
+        loading={loading}
         decoding="async"
         style={{ width: size, height: size }}
       />

@@ -18,9 +18,11 @@ export async function GET() {
   if (me instanceof Response) return me;
 
   const today = kstDayKey();
-  const ownToday = await getTodayPost(me.id, today);
-  const viewerConfirmed =
-    Boolean(ownToday?.confirmed_at) || (await viewerHasConfirmedToday(me.id, today));
+  const [ownToday, confirmedToday] = await Promise.all([
+    getTodayPost(me.id, today),
+    viewerHasConfirmedToday(me.id, today),
+  ]);
+  const viewerConfirmed = Boolean(ownToday?.confirmed_at) || confirmedToday;
 
   const rows = await sql<FeedPostRow>(
     `${FEED_POST_SELECT}

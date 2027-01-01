@@ -2,6 +2,7 @@ import { newId } from '@/lib/server/crypto';
 import { sql } from '@/lib/server/db';
 import { detectImageMime } from '@/lib/server/imageBytes';
 import { resizeAvatarBytes } from '@/lib/server/imageResize';
+import { warmMediaThumbs } from '@/lib/server/mediaThumbs';
 import { assertCanStoreImage } from '@/lib/server/limits';
 import { clientIp, hitRateLimit } from '@/lib/server/rateLimit';
 import { getSessionUser, publicUser, requireUser } from '@/lib/server/session';
@@ -92,6 +93,7 @@ export async function POST(request: Request) {
   if (previous && previous !== mediaId) {
     await sql(`DELETE FROM media WHERE id = $1 AND owner_id = $2`, [previous, me.id]);
   }
+  await warmMediaThumbs(mediaId, storedBytes, contentType);
 
   const fresh = await getSessionUser();
   if (!fresh) return Response.json({ error: '로그인이 필요해요.' }, { status: 401 });

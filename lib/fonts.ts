@@ -14,8 +14,10 @@ export const fontScript = Grand_Hotel({
 });
 
 /**
- * App sans: Nanum Square Round (Hangul), self-hosted via next/font/local.
- * Weights map to nearest faces (no 500/600 masters).
+ * App sans: Nanum Square Round Regular only on the critical path.
+ * Bold / ExtraBold faces are declared in hangul-faces.css and load when used,
+ * so first paint does not preload ~450KB of unused Hangul weights.
+ * Family name stays `fontSans` so those faces join this next/font family.
  */
 export const fontSans = localFont({
   src: [
@@ -27,21 +29,6 @@ export const fontSans = localFont({
     {
       path: '../assets/fonts/web/NanumSquareRoundR.woff2',
       weight: '500',
-      style: 'normal',
-    },
-    {
-      path: '../assets/fonts/web/NanumSquareRoundB.woff2',
-      weight: '600',
-      style: 'normal',
-    },
-    {
-      path: '../assets/fonts/web/NanumSquareRoundB.woff2',
-      weight: '700',
-      style: 'normal',
-    },
-    {
-      path: '../assets/fonts/web/NanumSquareRoundEB.woff2',
-      weight: '800',
       style: 'normal',
     },
   ],

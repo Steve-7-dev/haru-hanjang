@@ -1,10 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-import {
-  LOOKBACK_BGM_TRACKS,
-  lookbackBgmSrc,
-  type LookbackBgmTrackId,
-} from '@/lib/lookbackBgm';
+import { lookbackBgmSrc, type LookbackBgmTrackId } from '@/lib/lookbackBgm';
 
 export const LOOKBACK_BGM_PREVIEW_VOLUME = 0.18;
 export const LOOKBACK_BGM_PLAYBACK_EVENT = 'haru-lookback-bgm-playback';
@@ -60,10 +56,7 @@ function pauseCachedPreviews() {
 }
 
 export function preloadLookbackBgmPreviewTracks() {
-  if (typeof window === 'undefined') return;
-  for (const track of LOOKBACK_BGM_TRACKS) {
-    cachedAudio(track.id);
-  }
+  // Preview audio is created on first play so Memories/create do not fetch ~640KB of BGM up front.
 }
 
 export function claimLookbackBgmPlayback(claim: LookbackBgmPlaybackClaim) {
@@ -111,7 +104,6 @@ export function stopLookbackBgmPreview(source?: string) {
 export async function startLookbackBgmPreview(id: LookbackBgmTrackId, source: string) {
   if (typeof window === 'undefined') return;
   claimLookbackBgmPlayback({ kind: 'preview', source });
-  preloadLookbackBgmPreviewTracks();
   const audio = cachedAudio(id);
   const gen = ++playGen;
   previewTrackId = id;
