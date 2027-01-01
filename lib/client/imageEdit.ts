@@ -1,9 +1,25 @@
 export type AspectMode = '1:1' | '4:5' | 'original';
 
+/** Feed, profile, and caption thumbs all render square, so crop locks to 1:1. */
+export const FEED_CROP_RATIO = 1;
+
 export type CropState = {
+  /** Multiplier vs cover-fit of the rotated photo. 1 = cover; min = full photo fits. */
   scale: number;
+  /** Image-center offset from the frame center, in view pixels. */
   offsetX: number;
   offsetY: number;
+  /** Degrees, including free two-finger rotate. */
+  rotate: number;
+  viewW?: number;
+  viewH?: number;
+};
+
+export const DEFAULT_CROP: CropState = {
+  scale: 1,
+  offsetX: 0,
+  offsetY: 0,
+  rotate: 0,
 };
 
 export type EditState = {
@@ -39,17 +55,18 @@ export const DEFAULT_EDIT: EditState = {
   rotate: 0,
 };
 
-export function aspectRatioValue(mode: AspectMode, imgW = 1, imgH = 1): number {
-  if (mode === '1:1') return 1;
-  if (mode === '4:5') return 4 / 5;
-  const r = imgW / Math.max(1, imgH);
-  // Clamp to IG-ish supported band ~1.91:1 .. 4:5
-  return Math.min(1.91, Math.max(4 / 5, r));
+export function aspectRatioValue(_mode?: AspectMode, _imgW = 1, _imgH = 1): number {
+  return FEED_CROP_RATIO;
 }
 
-export function aspectCss(mode: AspectMode, imgW = 1, imgH = 1): string {
-  const r = aspectRatioValue(mode, imgW, imgH);
-  return `${r} / 1`;
+export function aspectCss(_mode?: AspectMode, _imgW = 1, _imgH = 1): string {
+  return `${FEED_CROP_RATIO} / 1`;
+}
+
+export function normalizeRotate(deg: number): number {
+  if (!Number.isFinite(deg)) return 0;
+  const wrapped = ((((deg % 360) + 540) % 360) - 180);
+  return wrapped === -180 ? 180 : wrapped;
 }
 
 function mixFilterCss(base: string, strength: number): string {
@@ -105,7 +122,85 @@ export function loadImageFromUrl(src: string): Promise<HTMLImageElement> {
   });
 }
 
-/** Cover-fit math for crop viewport. */
+export function rotatedAabb(w: number, h: number, deg: number) {
+  const r = (normalizeRotate(deg) * Math.PI) / 180;
+  const c = Math.abs(Math.cos(r));
+  const s = Math.abs(Math.sin(r));
+  return { w: w * c + h * s, h: w * s + h * c };
+}
+
+export function coverBaseScale(
+  imgW: number,
+  imgH: number,
+  viewW: number,
+  viewH: number,
+  rotate = 0,
+): number {
+  const box = rotatedAabb(imgW, imgH, rotate);
+  return Math.max(viewW / Math.max(1, box.w), viewH / Math.max(1, box.h));
+}
+
+export function containBaseScale(
+  imgW: number,
+  imgH: number,
+  viewW: number,
+  viewH: number,
+  rotate = 0,
+): number {
+  const box = rotatedAabb(imgW, imgH, rotate);
+  return Math.min(viewW / Math.max(1, box.w), viewH / Math.max(1, box.h));
+}
+
+/** Smallest relative scale that still fits the whole rotated photo in the frame. */
+export function minCropScale(
+  imgW: number,
+  imgH: number,
+  viewW: number,
+  viewH: number,
+  rotate = 0,
+): number {
+  const cover = coverBaseScale(imgW, imgH, viewW, viewH, rotate);
+  const contain = containBaseScale(imgW, imgH, viewW, viewH, rotate);
+  return Math.min(1, contain / Math.max(cover, 1e-6));
+}
+
+export type CropLayout = {
+  drawW: number;
+  drawH: number;
+  cx: number;
+  cy: number;
+  rotate: number;
+  aabbW: number;
+  aabbH: number;
+  absScale: number;
+};
+
+/** Cover/contain layout with free rotation. Offsets are center-relative view pixels. */
+export function cropLayout(
+  imgW: number,
+  imgH: number,
+  viewW: number,
+  viewH: number,
+  crop: CropState,
+): CropLayout {
+  const rotate = normalizeRotate(crop.rotate || 0);
+  const absScale = coverBaseScale(imgW, imgH, viewW, viewH, rotate) * crop.scale;
+  const drawW = imgW * absScale;
+  const drawH = imgH * absScale;
+  const aabb = rotatedAabb(drawW, drawH, rotate);
+  return {
+    drawW,
+    drawH,
+    cx: viewW / 2 + crop.offsetX,
+    cy: viewH / 2 + crop.offsetY,
+    rotate,
+    aabbW: aabb.w,
+    aabbH: aabb.h,
+    absScale,
+  };
+}
+
+/** @deprecated Use cropLayout. Kept so older call sites still typecheck during the crop rewrite. */
 export function coverLayout(
   imgW: number,
   imgH: number,
@@ -113,15 +208,16 @@ export function coverLayout(
   viewH: number,
   crop: CropState,
 ) {
-  const base = Math.max(viewW / imgW, viewH / imgH);
-  const scale = base * crop.scale;
-  const drawW = imgW * scale;
-  const drawH = imgH * scale;
-  const minX = viewW - drawW;
-  const minY = viewH - drawH;
-  const x = clamp(crop.offsetX, minX, 0);
-  const y = clamp(crop.offsetY, minY, 0);
-  return { drawW, drawH, x, y, scale, minX, minY };
+  const layout = cropLayout(imgW, imgH, viewW, viewH, crop);
+  return {
+    drawW: layout.drawW,
+    drawH: layout.drawH,
+    x: layout.cx - layout.drawW / 2,
+    y: layout.cy - layout.drawH / 2,
+    scale: layout.absScale,
+    minX: viewW / 2 - layout.aabbW / 2,
+    minY: viewH / 2 - layout.aabbH / 2,
+  };
 }
 
 function clamp(n: number, min: number, max: number) {
@@ -184,11 +280,19 @@ export function clampCrop(
   viewH: number,
   crop: CropState,
 ): CropState {
-  const layout = coverLayout(imgW, imgH, viewW, viewH, crop);
+  const rotate = normalizeRotate(crop.rotate || 0);
+  const minScale = minCropScale(imgW, imgH, viewW, viewH, rotate);
+  const scale = clamp(Number.isFinite(crop.scale) ? crop.scale : 1, minScale, 3);
+  const layout = cropLayout(imgW, imgH, viewW, viewH, { ...crop, scale, rotate });
+  const maxX = Math.abs(layout.aabbW - viewW) / 2;
+  const maxY = Math.abs(layout.aabbH - viewH) / 2;
   return {
-    scale: Math.min(3, Math.max(1, crop.scale)),
-    offsetX: clamp(crop.offsetX, layout.minX, 0),
-    offsetY: clamp(crop.offsetY, layout.minY, 0),
+    scale,
+    offsetX: clamp(Number.isFinite(crop.offsetX) ? crop.offsetX : 0, -maxX, maxX),
+    offsetY: clamp(Number.isFinite(crop.offsetY) ? crop.offsetY : 0, -maxY, maxY),
+    rotate,
+    viewW,
+    viewH,
   };
 }
 
@@ -201,58 +305,83 @@ function drawVignette(ctx: CanvasRenderingContext2D, w: number, h: number, amoun
   ctx.fillRect(0, 0, w, h);
 }
 
+function drawCoverBackground(
+  ctx: CanvasRenderingContext2D,
+  image: HTMLImageElement,
+  outW: number,
+  outH: number,
+) {
+  ctx.fillStyle = '#141414';
+  ctx.fillRect(0, 0, outW, outH);
+  const imgW = image.naturalWidth;
+  const imgH = image.naturalHeight;
+  const bgScale = Math.max(outW / imgW, outH / imgH) * 1.18;
+  const bgW = imgW * bgScale;
+  const bgH = imgH * bgScale;
+  ctx.save();
+  ctx.filter = 'blur(28px) brightness(0.52)';
+  ctx.drawImage(image, (outW - bgW) / 2, (outH - bgH) / 2, bgW, bgH);
+  ctx.restore();
+}
+
+function drawCroppedPhoto(
+  ctx: CanvasRenderingContext2D,
+  image: HTMLImageElement,
+  layout: CropLayout,
+  k: number,
+  edit: EditState,
+) {
+  const drawW = layout.drawW * k;
+  const drawH = layout.drawH * k;
+  ctx.save();
+  ctx.translate(layout.cx * k, layout.cy * k);
+  ctx.rotate((layout.rotate * Math.PI) / 180);
+  const strength = Math.min(1, Math.max(0, edit.filterStrength));
+  if (strength < 0.999 && edit.filterId !== 'original') {
+    ctx.filter = adjustCss({ ...edit, filterId: 'original' });
+    ctx.drawImage(image, -drawW / 2, -drawH / 2, drawW, drawH);
+    ctx.filter = 'none';
+    ctx.globalAlpha = strength;
+    ctx.filter = filterCss({ ...edit, filterStrength: 1 });
+    ctx.drawImage(image, -drawW / 2, -drawH / 2, drawW, drawH);
+    ctx.globalAlpha = 1;
+    ctx.filter = 'none';
+  } else {
+    ctx.filter = filterCss(edit);
+    ctx.drawImage(image, -drawW / 2, -drawH / 2, drawW, drawH);
+    ctx.filter = 'none';
+  }
+  ctx.restore();
+}
+
 /**
  * Rasterize the cropped+filtered image into a JPEG (or PNG) File.
+ * Shrink, rotation, letterbox fill, and filters bake exactly as the crop preview.
  */
 export async function exportEditedImage(opts: {
   image: HTMLImageElement;
-  aspect: AspectMode;
+  aspect?: AspectMode;
   crop: CropState;
   edit: EditState;
   mimeType?: string;
   fileName?: string;
 }): Promise<File> {
-  const ratio = aspectRatioValue(opts.aspect, opts.image.naturalWidth, opts.image.naturalHeight);
-  const rot = ((opts.edit.rotate % 360) + 360) % 360;
-  const swapped = rot === 90 || rot === 270;
   const outW = 1080;
-  const outH = Math.round(outW / ratio);
+  const outH = Math.round(outW / FEED_CROP_RATIO);
   const canvas = document.createElement('canvas');
   canvas.width = outW;
   canvas.height = outH;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('편집을 적용하지 못했어요.');
 
-  const layout = coverLayout(opts.image.naturalWidth, opts.image.naturalHeight, outW, outH, opts.crop);
+  const viewW = opts.crop.viewW && opts.crop.viewW > 1 ? opts.crop.viewW : outW;
+  const viewH = opts.crop.viewH && opts.crop.viewH > 1 ? opts.crop.viewH : outH;
+  const crop = clampCrop(opts.image.naturalWidth, opts.image.naturalHeight, viewW, viewH, opts.crop);
+  const layout = cropLayout(opts.image.naturalWidth, opts.image.naturalHeight, viewW, viewH, crop);
+  const k = outW / viewW;
 
-  // Optional rotate around center of output
-  ctx.save();
-  if (rot !== 0) {
-    ctx.translate(outW / 2, outH / 2);
-    ctx.rotate((rot * Math.PI) / 180);
-    // After rotate, draw into a temp oriented box; for 90/270 the cover layout still uses outW/outH
-    // which matches portrait/square export — acceptable for MVP rotate.
-    ctx.translate(swapped ? -outH / 2 : -outW / 2, swapped ? -outW / 2 : -outH / 2);
-  }
-
-  const strength = Math.min(1, Math.max(0, opts.edit.filterStrength));
-  if (strength < 0.999 && opts.edit.filterId !== 'original') {
-    // Draw adjusted original
-    ctx.filter = adjustCss({ ...opts.edit, filterId: 'original' });
-    ctx.drawImage(opts.image, layout.x, layout.y, layout.drawW, layout.drawH);
-    ctx.filter = 'none';
-    ctx.globalAlpha = strength;
-    ctx.filter = filterCss({ ...opts.edit, filterStrength: 1 });
-    ctx.drawImage(opts.image, layout.x, layout.y, layout.drawW, layout.drawH);
-    ctx.globalAlpha = 1;
-    ctx.filter = 'none';
-  } else {
-    ctx.filter = filterCss(opts.edit);
-    ctx.drawImage(opts.image, layout.x, layout.y, layout.drawW, layout.drawH);
-    ctx.filter = 'none';
-  }
-  ctx.restore();
-
+  drawCoverBackground(ctx, opts.image, outW, outH);
+  drawCroppedPhoto(ctx, opts.image, layout, k, opts.edit);
   drawVignette(ctx, outW, outH, opts.edit.vignette);
 
   const type = opts.mimeType && opts.mimeType !== 'image/gif' ? opts.mimeType : 'image/jpeg';

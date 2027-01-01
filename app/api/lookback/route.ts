@@ -3,11 +3,11 @@ import {
   formatKstDateTime,
   formatKstDayHeader,
   formatLookbackSubtitle,
+  isDayKey,
   kstDayKey,
+  kstMonthAgoDayKey,
   kstMonthStartDayKey,
   kstWeekStartDayKey,
-  monthDayKeys,
-  shiftDayKey,
 } from '@/lib/server/kst';
 import { requireUser } from '@/lib/server/session';
 
@@ -49,6 +49,20 @@ function mapSlide(p: LookbackRow) {
   };
 }
 
+async function firstOwnImageDay(userId: string): Promise<string | null> {
+  const rows = await sql<{ day_key: string }>(
+    `SELECT p.day_key
+     FROM posts p
+     JOIN media m ON m.id = p.media_id
+     WHERE p.author_id = $1
+       AND m.content_type LIKE 'image/%'
+     ORDER BY p.day_key ASC
+     LIMIT 1`,
+    [userId],
+  );
+  return rows[0]?.day_key ?? null;
+}
+
 async function loadOwnImages(userId: string, fromDay: string | null, toDay: string) {
   const params: unknown[] = [userId];
   let where = `p.author_id = $1`;
@@ -71,77 +85,6 @@ async function loadOwnImages(userId: string, fromDay: string | null, toDay: stri
   );
 }
 
-function yearAgoDayKey(today: string): string {
-  const [y, m, d] = today.split('-').map(Number);
-  const year = (y || 2026) - 1;
-  const last = new Date(Date.UTC(year, m || 1, 0, 12)).getUTCDate();
-  const day = Math.min(d || 1, last);
-  return `${year}-${String(m).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-}
-
-function monthAgoDayKey(today: string): string {
-  const [y, m, d] = today.split('-').map(Number);
-  let year = y || 2026;
-  let month = (m || 1) - 1;
-  if (month < 1) {
-    month = 12;
-    year -= 1;
-  }
-  const last = new Date(Date.UTC(year, month, 0, 12)).getUTCDate();
-  const day = Math.min(d || 1, last);
-  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-}
-
-async function findOnThisDay(userId: string, today: string) {
-  const yearAgo = yearAgoDayKey(today);
-  const monthAgo = monthAgoDayKey(today);
-  const weekAgo = shiftDayKey(today, -7);
-  const preferred = [
-    { dayKey: yearAgo, label: '1년 전 오늘' },
-    { dayKey: monthAgo, label: '한 달 전 오늘' },
-    { dayKey: weekAgo, label: '일주일 전 오늘' },
-  ];
-
-  const exact = await sql<LookbackRow>(
-    `SELECT p.id, p.author_id, p.day_key, p.media_id, p.caption,
-            p.created_at::text, p.updated_at::text, p.confirmed_at::text AS confirmed_at
-     FROM posts p
-     JOIN media m ON m.id = p.media_id
-     WHERE p.author_id = $1
-       AND p.day_key IN ($2, $3, $4)
-       AND m.content_type LIKE 'image/%'`,
-    [userId, yearAgo, monthAgo, weekAgo],
-  );
-  const byDay = new Map(exact.map((row) => [row.day_key, row]));
-  for (const candidate of preferred) {
-    const row = byDay.get(candidate.dayKey);
-    if (row) {
-      return { match: 'exact' as const, label: candidate.label, post: mapSlide(row) };
-    }
-  }
-
-  const nearest = await sql<LookbackRow>(
-    `SELECT p.id, p.author_id, p.day_key, p.media_id, p.caption,
-            p.created_at::text, p.updated_at::text, p.confirmed_at::text AS confirmed_at
-     FROM posts p
-     JOIN media m ON m.id = p.media_id
-     WHERE p.author_id = $1
-       AND p.day_key < $2
-       AND m.content_type LIKE 'image/%'
-     ORDER BY ABS(p.day_key::date - $3::date) ASC, p.day_key DESC
-     LIMIT 1`,
-    [userId, today, yearAgo],
-  );
-  if (!nearest[0]) {
-    return { match: 'none' as const, label: '1년 전 오늘', post: null };
-  }
-  return {
-    match: 'nearest' as const,
-    label: '가장 가까운 그날',
-    post: mapSlide(nearest[0]),
-  };
-}
-
 export async function GET(request: Request) {
   const me = await requireUser();
   if (me instanceof Response) return me;
@@ -150,32 +93,32 @@ export async function GET(request: Request) {
   const mode = url.searchParams.get('mode');
   const today = kstDayKey();
 
-  if (mode === 'onthisday') {
-    const found = await findOnThisDay(me.id, today);
+  if (mode === 'bounds') {
+    const firstDayKey = await firstOwnImageDay(me.id);
     return Response.json(
-      { todayDayKey: today, ...found },
+      { todayDayKey: today, firstDayKey },
       { headers: { 'cache-control': 'private, no-store' } },
     );
   }
 
-  if (mode === 'recap') {
-    const monthParam = url.searchParams.get('month');
-    let year = Number(today.slice(0, 4));
-    let month = Number(today.slice(5, 7));
-    if (monthParam && /^\d{4}-\d{2}$/.test(monthParam)) {
-      year = Number(monthParam.slice(0, 4));
-      month = Number(monthParam.slice(5, 7));
+  const fromParam = url.searchParams.get('from');
+  const toParam = url.searchParams.get('to');
+  if (fromParam || toParam) {
+    if (!fromParam || !toParam || !isDayKey(fromParam) || !isDayKey(toParam)) {
+      return Response.json({ error: '시작일과 종료일을 확인해 주세요.' }, { status: 400 });
     }
-    const keys = monthDayKeys(year, month);
-    const fromDay = keys[0];
-    const toDay = keys[keys.length - 1] > today ? today : keys[keys.length - 1];
-    const rows = fromDay <= toDay ? await loadOwnImages(me.id, fromDay, toDay) : [];
+    if (fromParam > toParam) {
+      return Response.json({ error: '시작일이 종료일보다 늦을 수 없어요.' }, { status: 400 });
+    }
+    if (toParam > today || fromParam > today) {
+      // KST day keys compare as YYYY-MM-DD. Today is inclusive.
+      return Response.json({ error: '종료일은 오늘 이후로 둘 수 없어요.' }, { status: 400 });
+    }
+    const rows = await loadOwnImages(me.id, fromParam, toParam);
     return Response.json(
       {
-        mode: 'recap',
-        month: `${year}-${String(month).padStart(2, '0')}`,
-        fromDay,
-        toDay,
+        fromDay: fromParam,
+        toDay: toParam,
         count: rows.length,
         posts: rows.map(mapSlide),
       },
@@ -183,14 +126,28 @@ export async function GET(request: Request) {
     );
   }
 
-  const period = parsePeriod(url.searchParams.get('period'));
-  const fromDay =
-    period === 'week' ? kstWeekStartDayKey() : period === 'month' ? kstMonthStartDayKey() : null;
-  const rows = await loadOwnImages(me.id, fromDay, today);
+  const periodParam = url.searchParams.get('period');
+  if (periodParam) {
+    const period = parsePeriod(periodParam);
+    const fromDay =
+      period === 'week' ? kstWeekStartDayKey() : period === 'month' ? kstMonthStartDayKey() : null;
+    const rows = await loadOwnImages(me.id, fromDay, today);
+    return Response.json(
+      {
+        period,
+        fromDay,
+        toDay: today,
+        count: rows.length,
+        posts: rows.map(mapSlide),
+      },
+      { headers: { 'cache-control': 'private, no-store' } },
+    );
+  }
 
+  const fromDay = kstMonthAgoDayKey(today);
+  const rows = await loadOwnImages(me.id, fromDay, today);
   return Response.json(
     {
-      period,
       fromDay,
       toDay: today,
       count: rows.length,

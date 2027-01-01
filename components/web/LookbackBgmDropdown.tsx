@@ -23,6 +23,7 @@ type Props = {
   previewTestIdPrefix: string;
   className?: string;
   menuPlacement?: 'up' | 'down';
+  compact?: boolean;
 };
 
 export function LookbackBgmDropdown({
@@ -33,6 +34,7 @@ export function LookbackBgmDropdown({
   previewTestIdPrefix,
   className,
   menuPlacement = 'down',
+  compact = false,
 }: Props) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -100,7 +102,7 @@ export function LookbackBgmDropdown({
   return (
     <div
       ref={rootRef}
-      className={`lookback-bgm-dropdown menu-${menuPlacement}${open ? ' is-open' : ''}${className ? ` ${className}` : ''}`}
+      className={`lookback-bgm-dropdown menu-${menuPlacement}${compact ? ' is-compact' : ''}${open ? ' is-open' : ''}${className ? ` ${className}` : ''}`}
       data-testid={testId}
       data-open={open ? 'true' : 'false'}
       data-preview-track={previewTrackId ?? ''}
@@ -118,6 +120,7 @@ export function LookbackBgmDropdown({
           else openMenu();
         }}
       >
+        {compact ? <NoteGlyph /> : null}
         <span>{current.label}</span>
         <ChevronIcon open={open} />
       </button>
@@ -183,6 +186,22 @@ export function LookbackBgmDropdown({
         </div>
       ) : null}
     </div>
+  );
+}
+
+function NoteGlyph() {
+  return (
+    <svg className="lookback-bgm-dropdown-glyph" viewBox="0 0 24 24" width="16" height="16" aria-hidden>
+      <path
+        d="M9.5 16.5a2.2 2.2 0 1 1-1.6-2.1V7.8l8-1.6v7.2"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="15.2" cy="14.6" r="2.1" fill="none" stroke="currentColor" strokeWidth="1.8" />
+    </svg>
   );
 }
 

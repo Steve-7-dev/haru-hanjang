@@ -2,84 +2,98 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
+import { LookbackBgmDropdown } from '@/components/web/LookbackBgmDropdown';
 import { LookbackPlayer, type LookbackSlide } from '@/components/web/LookbackPlayer';
+import { LookbackRangeDropdown, type LookbackPreset } from '@/components/web/LookbackRangeDropdown';
 import { useAuth } from '@/components/web/AuthProvider';
+import { BrandHomeButton } from '@/components/web/BrandHomeButton';
 import { BrandWordmark } from '@/components/web/BrandWordmark';
 import { CycleLoader, PageLoader } from '@/components/web/CycleLoader';
 import { apiGet } from '@/lib/client/api';
-import { clientKstYearMonth } from '@/lib/client/calendar';
-import { withMediaWidth } from '@/lib/client/mediaUrl';
+import {
+  clientKstDayKey,
+  clientMonthAgoDayKey,
+  defaultLookbackRange,
+  isAfterKstToday,
+  isDayKey,
+  shiftDayKey,
+} from '@/lib/client/calendar';
+import {
+  useLookbackBgmTrackId,
+  writeLookbackBgmTrackId,
+} from '@/lib/client/lookbackBgmPrefs';
 import { readCache, writeCache } from '@/lib/client/queryCache';
-import { formatKstDayHeader } from '@/lib/client/time';
 
-type Period = 'week' | 'month' | 'all';
+function rangeError(start: string, end: string, today: string): string | null {
+  if (!isDayKey(start) || !isDayKey(end) || !isDayKey(today)) return '시작일과 종료일을 확인해 주세요.';
+  if (start > end) return '시작일이 종료일보다 늦을 수 없어요.';
+  if (isAfterKstToday(end, today) || isAfterKstToday(start, today)) {
+    return '종료일은 오늘 이후로 둘 수 없어요.';
+  }
+  return null;
+}
 
-const PERIODS: { id: Period; label: string }[] = [
-  { id: 'week', label: '이번 주' },
-  { id: 'month', label: '이번 달' },
-  { id: 'all', label: '전체' },
-];
-
-type OnThisDay = {
-  match: 'exact' | 'nearest' | 'none';
-  label: string;
-  post: LookbackSlide | null;
-};
+function compactDay(dayKey: string): string {
+  const [year, month, day] = dayKey.split('-');
+  if (!year || !month || !day) return dayKey;
+  return `${year.slice(-2)}.${month}.${day}`;
+}
 
 export default function LookbackPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
-  const now = clientKstYearMonth();
-  const [period, setPeriod] = useState<Period>('month');
+  const today = useMemo(() => clientKstDayKey(), []);
+  const initialRange = useMemo(() => defaultLookbackRange(today), [today]);
+  const [start, setStart] = useState(initialRange.start);
+  const [end, setEnd] = useState(initialRange.end);
+  const [preset, setPreset] = useState<LookbackPreset>('month');
+  const [firstDayKey, setFirstDayKey] = useState<string | null>(null);
   const [slides, setSlides] = useState<LookbackSlide[]>([]);
-  const [onThisDay, setOnThisDay] = useState<OnThisDay | null>(null);
-  const [recapMonth, setRecapMonth] = useState(
-    `${now.year}-${String(now.month).padStart(2, '0')}`,
-  );
-  const [recap, setRecap] = useState<LookbackSlide[]>([]);
-  const [recapOpen, setRecapOpen] = useState(false);
   const [error, setError] = useState('');
+  const [rangeHint, setRangeHint] = useState('');
   const [busy, setBusy] = useState(true);
+  const trackId = useLookbackBgmTrackId();
 
-  const load = useCallback(async (p: Period, month: string) => {
-    const cacheKey = `lookback:${p}:${month}`;
-    const cached = readCache<{
-      slides: LookbackSlide[];
-      onThisDay: OnThisDay;
-      recap: LookbackSlide[];
-    }>(cacheKey);
+  const loadBounds = useCallback(async () => {
+    try {
+      const data = await apiGet<{ firstDayKey: string | null }>('/api/lookback?mode=bounds');
+      setFirstDayKey(data.firstDayKey);
+    } catch {
+      setFirstDayKey(null);
+    }
+  }, []);
+
+  const loadRange = useCallback(async (from: string, to: string) => {
+    const invalid = rangeError(from, to, today);
+    if (invalid) {
+      setRangeHint(invalid);
+      return;
+    }
+    setRangeHint('');
+    const cacheKey = `lookback:range:${from}:${to}`;
+    const cached = readCache<LookbackSlide[]>(cacheKey);
     if (cached) {
-      setSlides(cached.slides);
-      setOnThisDay(cached.onThisDay);
-      setRecap(cached.recap);
+      setSlides(cached);
       setBusy(false);
     } else {
       setBusy(true);
     }
     setError('');
     try {
-      const [periodData, dayData, recapData] = await Promise.all([
-        apiGet<{ posts: LookbackSlide[] }>(`/api/lookback?period=${p}`),
-        apiGet<OnThisDay>('/api/lookback?mode=onthisday'),
-        apiGet<{ posts: LookbackSlide[] }>(`/api/lookback?mode=recap&month=${month}`),
-      ]);
-      writeCache(cacheKey, {
-        slides: periodData.posts,
-        onThisDay: dayData,
-        recap: recapData.posts,
-      });
-      setSlides(periodData.posts);
-      setOnThisDay(dayData);
-      setRecap(recapData.posts);
+      const data = await apiGet<{ posts: LookbackSlide[] }>(
+        `/api/lookback?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
+      );
+      writeCache(cacheKey, data.posts);
+      setSlides(data.posts);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Memories를 불러오지 못했어요.');
       setSlides([]);
     } finally {
       setBusy(false);
     }
-  }, []);
+  }, [today]);
 
   useEffect(() => {
     if (loading) return;
@@ -87,25 +101,56 @@ export default function LookbackPage() {
       router.replace('/login');
       return;
     }
-    void load(period, recapMonth);
-  }, [loading, user, router, period, recapMonth, load]);
+    void loadBounds();
+  }, [loading, user, router, loadBounds]);
 
-  function shiftRecap(delta: number) {
-    const [y, m] = recapMonth.split('-').map(Number);
-    let year = y;
-    let month = m + delta;
-    if (month < 1) {
-      month = 12;
-      year -= 1;
-    } else if (month > 12) {
-      month = 1;
-      year += 1;
+  useEffect(() => {
+    if (loading || !user) return;
+    void loadRange(start, end);
+  }, [loading, user, start, end, loadRange]);
+
+  async function applyPreset(next: Exclude<LookbackPreset, 'custom'>) {
+    const nextEnd = today;
+    let nextStart = clientMonthAgoDayKey(today);
+    if (next === 'week') nextStart = shiftDayKey(today, -7);
+    if (next === 'all') {
+      let first = firstDayKey;
+      if (!first) {
+        try {
+          const data = await apiGet<{ firstDayKey: string | null }>('/api/lookback?mode=bounds');
+          first = data.firstDayKey;
+          setFirstDayKey(first);
+        } catch {
+          first = null;
+        }
+      }
+      nextStart = first && first <= today ? first : today;
     }
-    const next = `${year}-${String(month).padStart(2, '0')}`;
-    const current = `${now.year}-${String(now.month).padStart(2, '0')}`;
-    if (next > current) return;
-    setRecapMonth(next);
-    setRecapOpen(false);
+    setPreset(next);
+    setStart(nextStart);
+    setEnd(nextEnd);
+  }
+
+  function onStartChange(next: string) {
+    const invalid = rangeError(next, end, today);
+    if (invalid) {
+      setRangeHint(invalid);
+      return;
+    }
+    setRangeHint('');
+    setPreset('custom');
+    setStart(next);
+  }
+
+  function onEndChange(next: string) {
+    const invalid = rangeError(start, next, today);
+    if (invalid) {
+      setRangeHint(invalid);
+      return;
+    }
+    setRangeHint('');
+    setPreset('custom');
+    setEnd(next);
   }
 
   if (!loading && !user) {
@@ -116,9 +161,6 @@ export default function LookbackPage() {
     return <CycleLoader />;
   }
 
-  const recapLabel = `${Number(recapMonth.slice(0, 4))}년 ${Number(recapMonth.slice(5, 7))}월`;
-  const canNextRecap = recapMonth < `${now.year}-${String(now.month).padStart(2, '0')}`;
-
   return (
     <>
       <header className="topbar lg-bar">
@@ -128,108 +170,76 @@ export default function LookbackPage() {
         <BrandWordmark as="h1" className="topbar-brand memories-wordmark" data-testid="lookback-title">
           Memories
         </BrandWordmark>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="lookback-mark" src="/brand-mark.png" alt="" width={28} height={28} />
+        <BrandHomeButton className="lookback-mark-btn" imgClassName="lookback-mark" size={28} />
       </header>
 
       <div className="page lookback-page">
         {error ? <p className="auth-error">{error}</p> : null}
 
-        <section className="onthisday-card lg lg-card" data-testid="memories-on-this-day">
-          <p className="onthisday-kicker">{onThisDay?.label || '1년 전 오늘'}</p>
-          {busy ? (
-            <CycleLoader size="compact" />
-          ) : onThisDay?.post ? (
-            <Link href={`/comments/${onThisDay.post.id}`} className="onthisday-body">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={withMediaWidth(onThisDay.post.imageUri, 640)}
-                alt=""
-                className="onthisday-photo"
-                loading="lazy"
-                decoding="async"
-              />
-              <div>
-                <strong>{formatKstDayHeader(onThisDay.post.dayKey)}</strong>
-                {onThisDay.post.caption.trim() ? <p>{onThisDay.post.caption}</p> : null}
-                {onThisDay.match === 'nearest' ? (
-                  <span className="onthisday-note">그날 기록이 없어 가장 가까운 과거를 가져왔어요.</span>
-                ) : null}
-              </div>
-            </Link>
-          ) : (
-            <p className="tagline">아직 돌아볼 지난 기록이 없어요.</p>
-          )}
-        </section>
-
-        <section className="month-recap lg lg-card" data-testid="memories-month-recap">
-          <div className="day-calendar-nav">
-            <button type="button" className="day-calendar-nav-btn lg-control" onClick={() => shiftRecap(-1)} aria-label="이전 달">
-              ‹
-            </button>
-            <h2 className="day-calendar-title">{recapLabel} 묶음</h2>
-            <button
-              type="button"
-              className="day-calendar-nav-btn lg-control"
-              onClick={() => shiftRecap(1)}
-              aria-label="다음 달"
-              disabled={!canNextRecap}
-            >
-              ›
-            </button>
+        <section className="lookback-range lg lg-card" data-testid="lookback-range">
+          <div className="lookback-range-bar" data-testid="lookback-settings-row">
+            <div className="lookback-range-span" data-testid="lookback-range-span">
+              <label className="lookback-date-chip">
+                <span data-testid="lookback-start-label">{compactDay(start)}</span>
+                <input
+                  type="date"
+                  className="lookback-date-input"
+                  data-testid="lookback-start"
+                  aria-label="시작일"
+                  value={start}
+                  max={end < today ? end : today}
+                  onChange={(e) => onStartChange(e.target.value)}
+                />
+              </label>
+              <span className="lookback-range-tilde" aria-hidden>
+                ~
+              </span>
+              <label className="lookback-date-chip">
+                <span data-testid="lookback-end-label">{compactDay(end)}</span>
+                <input
+                  type="date"
+                  className="lookback-date-input"
+                  data-testid="lookback-end"
+                  aria-label="종료일"
+                  value={end}
+                  min={start}
+                  max={today}
+                  onChange={(e) => onEndChange(e.target.value)}
+                />
+              </label>
+            </div>
+            <LookbackRangeDropdown value={preset} onSelect={(id) => void applyPreset(id)} />
+            <LookbackBgmDropdown
+              trackId={trackId}
+              testId="lookback-bgm-picker"
+              optionTestIdPrefix="lookback-bgm-track-"
+              previewTestIdPrefix="lookback-bgm-preview-"
+              menuPlacement="down"
+              className="lookback-range-bgm"
+              compact
+              onSelect={(id) => writeLookbackBgmTrackId(id)}
+            />
           </div>
-          {recap.length === 0 ? (
-            <p className="tagline">이 달에 올린 사진이 없어요.</p>
-          ) : (
-            <>
-              <div className="month-collage" data-testid="memories-collage">
-                {recap.slice(0, 9).map((slide) => (
-                  <Link key={slide.id} href={`/comments/${slide.id}`} className="month-collage-tile">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={withMediaWidth(slide.imageUri, 256)} alt="" loading="lazy" decoding="async" />
-                  </Link>
-                ))}
-              </div>
-              <button
-                type="button"
-                className="auth-btn"
-                data-testid="memories-recap-play"
-                onClick={() => setRecapOpen((v) => !v)}
-              >
-                {recapOpen ? '슬라이드 닫기' : '한 달 슬라이드 보기'}
-              </button>
-              {recapOpen ? (
-                <LookbackPlayer key={`recap:${recap.map((s) => s.id).join(',')}`} slides={recap} />
-              ) : null}
-            </>
-          )}
+          {rangeHint ? (
+            <p className="lookback-range-hint" data-testid="lookback-range-hint">
+              {rangeHint}
+            </p>
+          ) : null}
         </section>
-
-        <div className="lookback-periods" role="tablist" aria-label="기간" data-testid="lookback-periods">
-          {PERIODS.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              role="tab"
-              aria-selected={period === p.id}
-              className={`lookback-period lg-chip${period === p.id ? ' active' : ''}`}
-              onClick={() => setPeriod(p.id)}
-            >
-              {p.label}
-            </button>
-          ))}
-        </div>
 
         {busy ? (
           <CycleLoader size="compact" />
+        ) : slides.length === 0 ? (
+          <div className="lookback-empty" data-testid="lookback-empty">
+            <p className="tagline">이 기간에 올린 사진이 없어요.</p>
+          </div>
         ) : (
           <LookbackPlayer
-            key={`${period}:${slides.map((s) => s.id).join(',')}`}
+            key={`${start}:${end}:${slides.map((s) => s.id).join(',')}`}
             slides={slides}
           />
         )}
       </div>
-
     </>
   );
 }

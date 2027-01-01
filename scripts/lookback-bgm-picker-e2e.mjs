@@ -315,14 +315,16 @@ try {
   );
   await page.getByTestId('lookback-bgm-picker-trigger').click();
 
-  console.log('7) recap slideshow uses the same picker and stored track');
-  const recapPlay = page.getByTestId('memories-recap-play');
-  await recapPlay.waitFor();
-  await recapPlay.click();
-  const recapPicker = page.getByTestId('lookback-bgm-picker').first();
-  await recapPicker.waitFor();
-  await assertDropdownLists(page, 'lookback-bgm-picker', 'lookback-bgm-track-', 'lookback-bgm-preview-', 'chill-lofi', 'recap');
-  await recapPicker.getByTestId('lookback-bgm-picker-trigger').click();
+  console.log('7) date-range slideshow keeps the stored track');
+  assert((await page.getByTestId('memories-recap-play').count()) === 0, 'month recap picker gone');
+  assert((await page.getByTestId('lookback-periods').count()) === 0, 'period tabs gone');
+  await page.getByTestId('lookback-range').waitFor();
+  await assertDropdownLists(page, 'lookback-bgm-picker', 'lookback-bgm-track-', 'lookback-bgm-preview-', 'chill-lofi', 'range');
+  const start = page.getByTestId('lookback-start');
+  const currentStart = await start.inputValue();
+  await start.fill(currentStart);
+  await page.getByTestId('lookback-bgm-picker').waitFor();
+  assert((await page.getByTestId('lookback-stage').getAttribute('data-bgm-track')) === 'chill-lofi', 'range rebuild keeps lofi');
 
   console.log('8) create screen lists five tracks and defaults to 기본');
   const jpegPath = path.join(OUT, 'sample.jpg');
@@ -489,7 +491,6 @@ try {
   await uploader.close();
 
   console.log('13) lookback dark and light picker screenshots');
-  await recapPlay.click();
   await page.getByTestId('lookback-bgm-picker').waitFor();
   for (const theme of ['dark', 'light']) {
     await page.evaluate((next) => {

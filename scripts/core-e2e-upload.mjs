@@ -39,7 +39,15 @@ async function shot(page, name) {
   return file;
 }
 
-const browser = await chromium.launch({ headless: true });
+const chromePath =
+  process.env.CHROME_PATH ||
+  ['/usr/bin/google-chrome-stable', '/usr/bin/google-chrome', '/usr/local/bin/google-chrome'].find((candidate) =>
+    fs.existsSync(candidate),
+  );
+const browser = await chromium.launch({
+  headless: true,
+  executablePath: chromePath || undefined,
+});
 const context = await browser.newContext({
   viewport: { width: 390, height: 844 },
   deviceScaleFactor: 2,
@@ -84,24 +92,20 @@ try {
   await page.locator('[data-testid="upload-pick-stage"] input[type="file"]').first().setInputFiles(jpegPath);
 
   await page.getByTestId('upload-crop-stage').waitFor({ timeout: 10000 });
-  await page.getByRole('button', { name: '원본' }).click();
+  await page.getByTestId('upload-crop-filter-original').click();
   await page.waitForTimeout(300);
   await shot(page, 'audit-v2/v2-02-crop-original.png');
-  await page.getByRole('button', { name: '정사각' }).click();
+  await page.getByTestId('upload-crop-filter-vivid').click();
   await page.waitForTimeout(200);
   await shot(page, 'after-02-crop.png');
   results.push(['crop-stage', 'ok']);
 
   await page.getByTestId('upload-next').click();
   await page.getByTestId('upload-edit-stage').waitFor({ timeout: 10000 });
-  await page.getByRole('listitem').filter({ hasText: '선명' }).click();
   await page.getByTestId('upload-filter-strength').waitFor({ timeout: 5000 });
-  await page.getByRole('tab', { name: '조정' }).click();
   await page.getByTestId('upload-adjust-contrast').waitFor();
   await page.waitForTimeout(250);
   await shot(page, 'audit-v2/v2-03-edit-adjust.png');
-  await page.getByRole('tab', { name: '필터' }).click();
-  await page.waitForTimeout(200);
   await shot(page, 'after-03-edit.png');
   results.push(['edit-stage', 'ok']);
 

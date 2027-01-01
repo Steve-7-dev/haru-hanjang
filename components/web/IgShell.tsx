@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 
+import { BrandHomeButton } from '@/components/web/BrandHomeButton';
 import { BrandWordmark } from '@/components/web/BrandWordmark';
 
 export function IgAuthShell({
@@ -14,15 +15,7 @@ export function IgAuthShell({
     <div className="auth-root">
       <div style={{ width: '100%', maxWidth: 350 }}>
         <div className="auth-card lg lg-card">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            className="brand-mark"
-            src="/brand-mark.png"
-            alt="하루한장"
-            width={88}
-            height={88}
-            decoding="async"
-          />
+          <BrandHomeButton imgClassName="brand-mark" size={88} />
           <BrandWordmark className="wordmark" />
           {children}
         </div>

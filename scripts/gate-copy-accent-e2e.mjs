@@ -99,7 +99,15 @@ const ACCENT_TOKENS = [
   '--pastel-b',
 ];
 
-const browser = await chromium.launch({ headless: true });
+const chromePath =
+  process.env.CHROME_PATH ||
+  ['/usr/bin/google-chrome-stable', '/usr/bin/google-chrome', '/usr/local/bin/google-chrome'].find((candidate) =>
+    fs.existsSync(candidate),
+  );
+const browser = await chromium.launch({
+  headless: true,
+  executablePath: chromePath || undefined,
+});
 try {
   const friend = await newUser(browser, '친구', 31);
   await api(friend.page, '/api/e2e/seed-lookback', { days: 20 });
@@ -159,9 +167,11 @@ try {
   console.log('5) confirmed: gate is gone and friend post is visible');
   await api(viewer.page, '/api/posts/today/confirm', {});
   await page.goto(`${BASE}/feed`, { waitUntil: 'networkidle' });
-  await page.getByTestId('feed-end-card').waitFor();
+  await page.locator('.post-card').first().waitFor();
   assert((await gate.count()) === 0, 'gate must disappear after confirming');
   assert((await page.locator('.post-card').count()) === 2, 'own and friend posts visible');
+  assert((await page.getByTestId('feed-end-card').count()) === 0, 'end-of-feed Memories card gone');
+  assert((await page.getByText('달력 보기').count()) === 0, 'calendar CTA gone from feed');
 
   console.log('GATE COPY + ACCENT E2E OK');
 } finally {
