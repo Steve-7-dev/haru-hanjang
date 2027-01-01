@@ -27,6 +27,20 @@ async function shot(page, name) {
   fs.copyFileSync(file, path.join(STORE, name));
 }
 
+async function settleSlideshow(page) {
+  const toggle = page.getByTestId('lookback-play-toggle');
+  if ((await toggle.getAttribute('aria-label')) === '일시정지') {
+    await toggle.click();
+  }
+  await page.waitForFunction(() => document.querySelectorAll('.lookback-caption-out').length === 0, null, {
+    timeout: 2500,
+  });
+  const copies = await page.locator('.lookback-caption-copy').count();
+  assert(copies === 1, `settled caption copies ${copies}`);
+  const lines = await page.locator('[data-testid="lookback-caption-line"]').count();
+  assert(lines <= 1, `settled caption lines ${lines}`);
+}
+
 async function setTheme(page, theme) {
   await page.evaluate((next) => {
     localStorage.setItem('haru-theme', next);
@@ -226,8 +240,10 @@ try {
   await page.keyboard.press('Escape');
   await setTheme(page, 'dark');
 
+  await settleSlideshow(page);
   for (const theme of ['dark', 'light']) {
     await setTheme(page, theme);
+    await settleSlideshow(page);
     await page.waitForTimeout(200);
     await shot(page, `${theme}-lookback-default-range.png`);
     await shot(page, `${theme}-lookback-cleaned.png`);
@@ -249,9 +265,13 @@ try {
   await setTheme(page, 'dark');
   await page.getByTestId('lookback-next').click();
   await page.waitForTimeout(750);
+  await settleSlideshow(page);
   const nextDate = (await page.getByTestId('lookback-caption-date').innerText()).trim();
   const nextLine = (await page.getByTestId('lookback-caption-line').innerText()).trim();
   assert(nextDate !== firstDate || nextLine !== firstLine, `caption flowed ${firstDate}/${firstLine} -> ${nextDate}/${nextLine}`);
+  const captionText = (await page.getByTestId('lookback-caption').innerText()).replace(/\s+/g, ' ').trim();
+  assert(captionText === `${nextDate} ${nextLine}`.trim(), `settled caption kept leftover text: ${captionText}`);
+  assert((await page.locator('.lookback-caption-out').count()) === 0, 'outgoing caption remained after settle');
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const motion = await page.evaluate(() => {

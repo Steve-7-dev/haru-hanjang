@@ -50,6 +50,7 @@ export function LookbackPlayer({ slides }: Props) {
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [fadeKey, setFadeKey] = useState(0);
+  const [captionLeaving, setCaptionLeaving] = useState(false);
   const [musicOn, setMusicOn] = useState(false);
   const [muted, setMuted] = useState(false);
   const [musicHint, setMusicHint] = useState('');
@@ -138,6 +139,14 @@ export function LookbackPlayer({ slides }: Props) {
       setMusicOn(false);
     });
   }, [playerSource]);
+
+  useEffect(() => {
+    if (fadeKey === 0) return;
+    setCaptionLeaving(true);
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const t = window.setTimeout(() => setCaptionLeaving(false), reduce ? 0 : 700);
+    return () => window.clearTimeout(t);
+  }, [fadeKey]);
 
   useEffect(() => {
     if (!playing || safeSlides.length <= 1) return;
@@ -302,8 +311,12 @@ export function LookbackPlayer({ slides }: Props) {
         />
         <div className="lookback-vignette" />
         <div className="lookback-caption" data-testid="lookback-caption" data-day-key={current.dayKey}>
-          {outgoingCopy && fadeKey > 0 ? (
-            <div key={`out-copy-${fadeKey}`} className="lookback-caption-copy lookback-caption-out">
+          {outgoingCopy && captionLeaving ? (
+            <div
+              key={`out-copy-${fadeKey}`}
+              className="lookback-caption-copy lookback-caption-out"
+              onAnimationEnd={() => setCaptionLeaving(false)}
+            >
               <p className="lookback-caption-date">{outgoingCopy.date}</p>
               {outgoingCopy.line ? <p className="lookback-caption-line">{outgoingCopy.line}</p> : null}
             </div>
