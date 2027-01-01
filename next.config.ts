@@ -34,6 +34,10 @@ const securityHeaders = [
   },
 ];
 
+const staticCache = [
+  { key: 'Cache-Control', value: 'public, max-age=604800, stale-while-revalidate=86400' },
+];
+
 const nextConfig: NextConfig = {
   serverExternalPackages: ['@electric-sql/pglite', 'pg', 'sharp'],
   transpilePackages: [],
@@ -43,6 +47,14 @@ const nextConfig: NextConfig = {
         source: '/:path*',
         headers: securityHeaders,
       },
+      { source: '/fonts/:path*', headers: staticCache },
+      { source: '/brand-mark.png', headers: staticCache },
+      { source: '/brand-mark-bg.png', headers: staticCache },
+      { source: '/brand-mark-glasses.png', headers: staticCache },
+      { source: '/favicon.png', headers: staticCache },
+      { source: '/icon-192.png', headers: staticCache },
+      { source: '/icon-512.png', headers: staticCache },
+      { source: '/apple-touch-icon.png', headers: staticCache },
     ];
   },
 };

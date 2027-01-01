@@ -1,7 +1,8 @@
 import { isBlockedEither } from '@/lib/server/accountSettings';
 import { sql } from '@/lib/server/db';
-import { parseThumbWidth, resizeThumbBytes } from '@/lib/server/imageResize';
+import { parseThumbWidth } from '@/lib/server/imageResize';
 import { bytesResponse, mediaEtag, notModified } from '@/lib/server/mediaResponse';
+import { loadOrCreateThumb, readStoredThumb } from '@/lib/server/mediaThumbs';
 import { getSessionUser } from '@/lib/server/session';
 
 export const runtime = 'nodejs';
@@ -41,6 +42,9 @@ export async function GET(request: Request, ctx: Ctx) {
   const cached = notModified(request, etag);
   if (cached) return cached;
 
+  const stored = await readStoredThumb(row.media_id, width, byteLen);
+  if (stored) return bytesResponse(stored.bytes, stored.contentType, etag);
+
   const blobRows = await sql<{ bytes: Buffer | Uint8Array }>(
     `SELECT bytes FROM media WHERE id = $1 LIMIT 1`,
     [row.media_id],
@@ -50,7 +54,7 @@ export async function GET(request: Request, ctx: Ctx) {
   const buf = Buffer.isBuffer(raw) ? raw : Buffer.from(raw);
 
   try {
-    const thumb = await resizeThumbBytes(`avatar:${row.media_id}:${width}:${byteLen}`, buf, width);
+    const thumb = await loadOrCreateThumb(row.media_id, buf, byteLen, width, 'avatar:');
     return bytesResponse(thumb.bytes, thumb.contentType, etag);
   } catch {
     return bytesResponse(buf, row.content_type, etag);

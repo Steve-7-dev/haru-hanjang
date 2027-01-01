@@ -1,0 +1,22 @@
+/* Regular Hangul loads via next/font (lib/fonts.ts). Heavier faces load on use. */
+@font-face {
+  font-family: fontSans;
+  src: url('/fonts/NanumSquareRoundB.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: fontSans;
+  src: url('/fonts/NanumSquareRoundB.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: fontSans;
+  src: url('/fonts/NanumSquareRoundEB.woff2') format('woff2');
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}

@@ -5,8 +5,10 @@ import { AuthProvider } from '@/components/web/AuthProvider';
 import { ThemeProvider } from '@/components/web/ThemeProvider';
 import { DEFAULT_THEME, THEME_STORAGE_KEY } from '@/lib/client/theme';
 import { appFontVariables, fontSans } from '@/lib/fonts';
+import { verificationRequired } from '@/lib/server/email/verification';
 import { getSessionUser, publicUser } from '@/lib/server/session';
 import '@/styles/globals.css';
+import '@/styles/hangul-faces.css';
 
 export const metadata: Metadata = {
   title: '하루한장',
@@ -66,7 +68,11 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       </head>
       <body>
         <ThemeProvider>
-          <AuthProvider initialUser={initialUser} initialReady>
+          <AuthProvider
+            initialUser={initialUser}
+            initialReady
+            initialVerificationRequired={verificationRequired()}
+          >
             <div className="app-shell">{children}</div>
           </AuthProvider>
         </ThemeProvider>

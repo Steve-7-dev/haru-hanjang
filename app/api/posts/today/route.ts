@@ -3,6 +3,7 @@ import { sql } from '@/lib/server/db';
 import { assertCanPost } from '@/lib/server/email/verification';
 import { ALLOWED_MEDIA_TYPES, detectMediaMime } from '@/lib/server/imageBytes';
 import { kstDayKey } from '@/lib/server/kst';
+import { warmMediaThumbs } from '@/lib/server/mediaThumbs';
 import {
   assertCanStoreImage,
   ERR_UPLOAD_TOO_LARGE,
@@ -173,6 +174,7 @@ export async function POST(request: Request) {
       return Response.json({ error: '확정된 사진은 수정할 수 없어요.' }, { status: 403 });
     }
     await sql(`DELETE FROM media WHERE id = $1 AND owner_id = $2`, [oldMedia, me.id]);
+    await warmMediaThumbs(mediaId, bytes, contentType);
     return Response.json(
       { post: mapTodayPost(still) },
       { headers: { 'cache-control': 'private, no-store' } },
@@ -192,6 +194,7 @@ export async function POST(request: Request) {
   );
 
   const created = await getTodayPost(me.id, dayKey);
+  await warmMediaThumbs(mediaId, bytes, contentType);
   return Response.json(
     { post: created ? mapTodayPost(created) : null },
     { status: 201, headers: { 'cache-control': 'private, no-store' } },
