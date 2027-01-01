@@ -2,7 +2,6 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
-import { LookbackBgmDropdown } from '@/components/web/LookbackBgmDropdown';
 import {
   readLookbackBgmTrackId,
   useLookbackBgmTrackId,
@@ -13,7 +12,7 @@ import {
   subscribeLookbackBgmPlayback,
 } from '@/lib/client/lookbackBgmPreview';
 import { withMediaWidth } from '@/lib/client/mediaUrl';
-import { formatLookbackSubtitle } from '@/lib/client/time';
+import { formatKstMonthDay } from '@/lib/client/time';
 import { lookbackBgmSrc, type LookbackBgmTrackId } from '@/lib/lookbackBgm';
 
 export type LookbackSlide = {
@@ -69,10 +68,8 @@ export function LookbackPlayer({ slides }: Props) {
   const outgoing =
     safeSlides.length > 1 ? safeSlides[(index - 1 + safeSlides.length) % safeSlides.length] : null;
 
-  const subtitle = useMemo(() => {
-    if (!current) return '';
-    return current.subtitle || formatLookbackSubtitle(current.dayKey, current.caption);
-  }, [current]);
+  const currentCopy = useMemo(() => slideCopy(current), [current]);
+  const outgoingCopy = useMemo(() => (outgoing ? slideCopy(outgoing) : null), [outgoing]);
 
   function audios() {
     return [audioARef.current, audioBRef.current] as const;
@@ -282,6 +279,7 @@ export function LookbackPlayer({ slides }: Props) {
       data-testid="lookback-stage"
       data-bgm-track={trackId}
       data-bgm-playing={musicOn ? 'true' : 'false'}
+      data-slide-count={String(safeSlides.length)}
     >
       <div className="lookback-frame">
         {outgoing && fadeKey > 0 ? (
@@ -303,22 +301,25 @@ export function LookbackPlayer({ slides }: Props) {
           alt=""
         />
         <div className="lookback-vignette" />
-        <div className="lookback-caption" data-testid="lookback-caption">
-          <p>{subtitle}</p>
+        <div className="lookback-caption" data-testid="lookback-caption" data-day-key={current.dayKey}>
+          {outgoingCopy && fadeKey > 0 ? (
+            <div key={`out-copy-${fadeKey}`} className="lookback-caption-copy lookback-caption-out">
+              <p className="lookback-caption-date">{outgoingCopy.date}</p>
+              {outgoingCopy.line ? <p className="lookback-caption-line">{outgoingCopy.line}</p> : null}
+            </div>
+          ) : null}
+          <div key={`copy-${current.id}-${fadeKey}`} className="lookback-caption-copy lookback-caption-in">
+            <p className="lookback-caption-date" data-testid="lookback-caption-date">
+              {currentCopy.date}
+            </p>
+            {currentCopy.line ? (
+              <p className="lookback-caption-line" data-testid="lookback-caption-line">
+                {currentCopy.line}
+              </p>
+            ) : null}
+          </div>
         </div>
       </div>
-
-      <LookbackBgmDropdown
-        trackId={trackId}
-        testId="lookback-bgm-picker"
-        optionTestIdPrefix="lookback-bgm-track-"
-        previewTestIdPrefix="lookback-bgm-preview-"
-        menuPlacement="up"
-        onSelect={(id) => {
-          appliedTrackRef.current = id;
-          void switchTrack(id, true);
-        }}
-      />
 
       <div className="lookback-bar lg" data-testid="lookback-controls">
         <button type="button" onClick={() => go(-1)} aria-label="이전" data-testid="lookback-prev">
@@ -369,6 +370,20 @@ export function LookbackPlayer({ slides }: Props) {
       </div>
     </div>
   );
+}
+
+function slideCopy(slide: LookbackSlide | null): { date: string; line: string } {
+  if (!slide) return { date: '', line: '' };
+  let line = slide.caption.trim();
+  const date = formatKstMonthDay(slide.dayKey);
+  if (line) {
+    const escaped = date.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const prefix = new RegExp(`^${escaped}\\s*[,，]?\\s*`);
+    for (let i = 0; i < 4 && prefix.test(line); i += 1) {
+      line = line.replace(prefix, '').trim();
+    }
+  }
+  return { date, line };
 }
 
 function SkipIcon({ dir }: { dir: 'prev' | 'next' }) {

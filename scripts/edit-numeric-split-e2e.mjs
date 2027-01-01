@@ -55,7 +55,15 @@ async function makeSample(page) {
   return jpegPath;
 }
 
-const browser = await chromium.launch({ headless: true });
+const chromePath =
+  process.env.CHROME_PATH ||
+  ['/usr/bin/google-chrome-stable', '/usr/bin/google-chrome', '/usr/local/bin/google-chrome'].find((candidate) =>
+    fs.existsSync(candidate),
+  );
+const browser = await chromium.launch({
+  headless: true,
+  executablePath: chromePath || undefined,
+});
 const context = await browser.newContext({
   viewport: { width: 390, height: 844 },
   deviceScaleFactor: 2,
@@ -90,12 +98,12 @@ try {
   const jpegPath = await makeSample(page);
   await page.locator('[data-testid="upload-pick-stage"] input[type="file"]').first().setInputFiles(jpegPath);
   await page.getByTestId('upload-crop-stage').waitFor({ timeout: 10000 });
+  await page.getByTestId('upload-crop-filter-vivid').click();
   await page.getByTestId('upload-next').click();
   await page.getByTestId('upload-edit-stage').waitFor({ timeout: 10000 });
   record('reach-edit', true);
 
   // Filter intensity numeric control
-  await page.getByRole('listitem').filter({ hasText: '선명' }).click();
   const strength = page.getByTestId('upload-filter-strength');
   await strength.waitFor({ timeout: 5000 });
   const strengthInput = strength.locator('.upload-numeric-input');
@@ -112,8 +120,7 @@ try {
   const afterPlus = await strengthInput.inputValue();
   record('filter-step-plus', afterPlus === '0.43', afterPlus);
 
-  // Adjust tab numeric controls
-  await page.getByRole('tab', { name: '조정' }).click();
+  // Adjust numeric controls
   const brightness = page.getByTestId('upload-adjust-brightness');
   await brightness.waitFor();
   const brightInput = brightness.locator('.upload-numeric-input');

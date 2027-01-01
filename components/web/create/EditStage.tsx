@@ -2,28 +2,21 @@
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 
+import { CropPreview } from '@/components/web/create/CropPreview';
 import { NumericSlider } from '@/components/web/create/NumericSlider';
 import {
-  FILTERS,
   aspectCss,
-  aspectRatioValue,
   clampSplitPercent,
-  coverLayout,
-  filterCss,
-  type AspectMode,
   type CropState,
   type EditState,
 } from '@/lib/client/imageEdit';
 
 type Props = {
   image: HTMLImageElement;
-  aspect: AspectMode;
   crop: CropState;
   edit: EditState;
   onEditChange: (edit: EditState) => void;
 };
-
-type Tab = 'filters' | 'adjust';
 
 const ADJUST_SLIDERS: {
   key: keyof Pick<
@@ -48,10 +41,9 @@ function isDirty(value: number, neutral: number): boolean {
   return Math.abs(value - neutral) > 0.02;
 }
 
-export function EditStage({ image, aspect, crop, edit, onEditChange }: Props) {
+export function EditStage({ image, crop, edit, onEditChange }: Props) {
   const frameRef = useRef<HTMLDivElement | null>(null);
   const [view, setView] = useState({ w: 1, h: 1 });
-  const [tab, setTab] = useState<Tab>('filters');
   const [compareOn, setCompareOn] = useState(false);
   const [split, setSplit] = useState(50);
   const draggingRef = useRef(false);
@@ -61,25 +53,13 @@ export function EditStage({ image, aspect, crop, edit, onEditChange }: Props) {
     if (!node) return;
     const measure = () => {
       const rect = node.getBoundingClientRect();
-      setView({
-        w: rect.width,
-        h: rect.width / aspectRatioValue(aspect, image.naturalWidth, image.naturalHeight),
-      });
+      setView({ w: Math.max(1, rect.width), h: Math.max(1, rect.height) });
     };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(node);
     return () => ro.disconnect();
-  }, [aspect, image]);
-
-  const layout = coverLayout(image.naturalWidth, image.naturalHeight, view.w, view.h, crop);
-  const rot = ((edit.rotate % 360) + 360) % 360;
-
-  const imgStyle = {
-    width: layout.drawW,
-    height: layout.drawH,
-    transform: `translate(${layout.x}px, ${layout.y}px) rotate(${rot}deg)`,
-  } as const;
+  }, [image]);
 
   const updateSplitFromClientX = useCallback((clientX: number) => {
     const node = frameRef.current;
@@ -145,33 +125,20 @@ export function EditStage({ image, aspect, crop, edit, onEditChange }: Props) {
       <div
         ref={frameRef}
         className={`upload-crop-frame upload-edit-frame${compareOn ? ' comparing' : ''}`}
-        style={{ aspectRatio: aspectCss(aspect, image.naturalWidth, image.naturalHeight) }}
+        style={{ aspectRatio: aspectCss() }}
         data-testid="upload-edit-preview"
         data-compare={compareOn ? 'on' : 'off'}
         data-split={Math.round(split)}
       >
         {compareOn ? (
           <>
-            <img
-              src={image.src}
-              alt=""
-              draggable={false}
-              className="upload-crop-img"
-              style={{ ...imgStyle, filter: 'none' }}
-              data-testid="upload-compare-original"
-            />
+            <CropPreview image={image} crop={crop} view={view} filter="none" />
             <div
               className="upload-compare-edited"
               style={{ clipPath: `inset(0 0 0 ${split}%)` }}
               data-testid="upload-compare-edited"
             >
-              <img
-                src={image.src}
-                alt=""
-                draggable={false}
-                className="upload-crop-img"
-                style={{ ...imgStyle, filter: filterCss(edit) }}
-              />
+              <CropPreview image={image} crop={crop} view={view} edit={edit} showBackground={false} />
             </div>
             <div
               className="upload-compare-divider"
@@ -194,17 +161,7 @@ export function EditStage({ image, aspect, crop, edit, onEditChange }: Props) {
             </span>
           </>
         ) : (
-          <img
-            src={image.src}
-            alt=""
-            draggable={false}
-            className="upload-crop-img"
-            style={{
-              ...imgStyle,
-              filter: filterCss(edit),
-              transition: 'filter 160ms ease',
-            }}
-          />
+          <CropPreview image={image} crop={crop} view={view} edit={edit} />
         )}
       </div>
 
@@ -220,102 +177,32 @@ export function EditStage({ image, aspect, crop, edit, onEditChange }: Props) {
         </button>
       </div>
 
-      <div className="upload-edit-tabs lg" role="tablist" aria-label="편집">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'filters'}
-          className={`upload-edit-tab lg-chip${tab === 'filters' ? ' active' : ''}`}
-          onClick={() => setTab('filters')}
-        >
-          필터
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'adjust'}
-          className={`upload-edit-tab lg-chip${tab === 'adjust' ? ' active' : ''}`}
-          onClick={() => setTab('adjust')}
-        >
-          조정
-        </button>
-      </div>
-
       <div className="upload-tools lg">
-        {tab === 'filters' ? (
-          <>
-            <div className="upload-filter-row" role="list" aria-label="필터">
-              {FILTERS.map((f) => {
-                const active = edit.filterId === f.id;
-                return (
-                  <button
-                    key={f.id}
-                    type="button"
-                    role="listitem"
-                    className={`upload-filter${active ? ' active' : ''}`}
-                    onClick={() =>
-                      onEditChange({
-                        ...edit,
-                        filterId: f.id,
-                        filterStrength: f.id === 'original' ? 1 : edit.filterStrength || 1,
-                      })
-                    }
-                  >
-                    <span
-                      className="upload-filter-swatch"
-                      style={{
-                        backgroundImage: `url(${image.src})`,
-                        filter: filterCss({ ...edit, filterId: f.id, filterStrength: 1 }),
-                      }}
-                    />
-                    <span>
-                      {f.label}
-                      {active && f.id !== 'original' ? ' ·' : ''}
-                    </span>
-                    {active && f.id !== 'original' ? <span className="upload-dot" aria-hidden /> : null}
-                  </button>
-                );
-              })}
-            </div>
-            {edit.filterId !== 'original' ? (
-              <NumericSlider
-                label="필터 강도"
-                value={edit.filterStrength}
-                min={0}
-                max={1}
-                step={0.01}
-                dirty={isDirty(edit.filterStrength, 1)}
-                testId="upload-filter-strength"
-                onChange={(filterStrength) => onEditChange({ ...edit, filterStrength })}
-              />
-            ) : null}
-          </>
-        ) : (
-          <>
-            <div className="upload-adjust-actions">
-              <button
-                type="button"
-                className="upload-chip lg-chip"
-                onClick={() => onEditChange({ ...edit, rotate: (edit.rotate + 90) % 360 })}
-              >
-                회전 {edit.rotate}°
-              </button>
-            </div>
-            {ADJUST_SLIDERS.map((s) => (
-              <NumericSlider
-                key={s.key}
-                label={s.label}
-                value={edit[s.key] as number}
-                min={s.min}
-                max={s.max}
-                step={s.step}
-                dirty={isDirty(edit[s.key] as number, s.neutral)}
-                testId={`upload-adjust-${s.key}`}
-                onChange={(next) => onEditChange({ ...edit, [s.key]: next })}
-              />
-            ))}
-          </>
-        )}
+        {edit.filterId !== 'original' ? (
+          <NumericSlider
+            label="필터 강도"
+            value={edit.filterStrength}
+            min={0}
+            max={1}
+            step={0.01}
+            dirty={isDirty(edit.filterStrength, 1)}
+            testId="upload-filter-strength"
+            onChange={(filterStrength) => onEditChange({ ...edit, filterStrength })}
+          />
+        ) : null}
+        {ADJUST_SLIDERS.map((s) => (
+          <NumericSlider
+            key={s.key}
+            label={s.label}
+            value={edit[s.key] as number}
+            min={s.min}
+            max={s.max}
+            step={s.step}
+            dirty={isDirty(edit[s.key] as number, s.neutral)}
+            testId={`upload-adjust-${s.key}`}
+            onChange={(next) => onEditChange({ ...edit, [s.key]: next })}
+          />
+        ))}
       </div>
     </div>
   );

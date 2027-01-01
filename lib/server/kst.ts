@@ -153,3 +153,17 @@ export function kstMonthStartDayKey(date: Date = new Date()): string {
   const { year, month } = kstYmdParts(date);
   return `${year}-${pad2(month)}-01`;
 }
+
+/** Same calendar day one month earlier, clamped to that month's last day. */
+export function kstMonthAgoDayKey(today: string = kstDayKey()): string {
+  const [y, m, d] = today.split('-').map(Number);
+  let year = y || 2026;
+  let month = (m || 1) - 1;
+  if (month < 1) {
+    month = 12;
+    year -= 1;
+  }
+  const last = new Date(Date.UTC(year, month, 0, 12)).getUTCDate();
+  const day = Math.min(d || 1, last);
+  return `${year}-${pad2(month)}-${pad2(day)}`;
+}

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 
 import { useAuth } from '@/components/web/AuthProvider';
+import { BrandHomeButton } from '@/components/web/BrandHomeButton';
 import { ConfirmReveal } from '@/components/web/ConfirmReveal';
 import { CropStage } from '@/components/web/create/CropStage';
 import { EditStage } from '@/components/web/create/EditStage';
@@ -19,6 +20,7 @@ import {
   type TodayStatus,
 } from '@/lib/client/api';
 import {
+  DEFAULT_CROP,
   DEFAULT_EDIT,
   exportEditedImage,
   loadImageFromFile,
@@ -79,7 +81,6 @@ function validateMediaFile(next: File | null): string | null {
   return null;
 }
 
-const DEFAULT_CROP: CropState = { scale: 1, offsetX: 0, offsetY: 0 };
 
 function TrashIcon() {
   return (
@@ -261,7 +262,7 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
       setSourceFile(file);
       setImage(loaded.image);
       setAspect(payload.aspect || '1:1');
-      setCrop(payload.crop || DEFAULT_CROP);
+      setCrop({ ...DEFAULT_CROP, ...(payload.crop || {}) });
       setEdit({ ...DEFAULT_EDIT, ...(payload.edit || {}) });
       setCaption(payload.caption || '');
       setPrivacyOverride(payload.isPrivate);
@@ -776,7 +777,7 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
           <>
             {step === 'pick' ? (
               <div className="upload-pick upload-stage-enter" data-testid="upload-pick-stage">
-                <img className="upload-brand" src="/brand-mark.png" alt="하루한장" width={88} height={88} />
+                <BrandHomeButton imgClassName="upload-brand" size={88} />
                 <h2 className="upload-pick-title">오늘의 한 장</h2>
                 <p className="tagline">갤러리 또는 카메라로 시작해 보세요</p>
                 {draftBanner ? (
@@ -838,18 +839,15 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
             {step === 'crop' && image ? (
               <CropStage
                 image={image}
-                aspect={aspect}
                 crop={crop}
-                onAspectChange={(a) => {
-                  setAspect(a);
-                  setCrop(DEFAULT_CROP);
-                }}
+                edit={edit}
                 onCropChange={setCrop}
+                onEditChange={setEdit}
               />
             ) : null}
 
             {step === 'edit' && image ? (
-              <EditStage image={image} aspect={aspect} crop={crop} edit={edit} onEditChange={setEdit} />
+              <EditStage image={image} crop={crop} edit={edit} onEditChange={setEdit} />
             ) : null}
 
             {(step === 'caption' || step === 'sharing') && editedPreview ? (

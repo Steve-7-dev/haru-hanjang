@@ -258,18 +258,6 @@ export default function FeedPage() {
               />
             ) : null}
 
-            {!locked && posts.length > 0 ? (
-              <section className="today-end lg lg-card" data-testid="feed-end-card">
-                <BrandWordmark as="p" className="memories-wordmark">
-                  Memories
-                </BrandWordmark>
-                <h2>오늘은 여기까지</h2>
-                <p>내일 또 한 장으로 만나요. 지난 하루는 프로필 달력에 남아 있어요.</p>
-                <Link href="/profile" className="auth-btn outline">
-                  달력 보기
-                </Link>
-              </section>
-            ) : null}
           </>
         )}
       </div>

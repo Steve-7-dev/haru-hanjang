@@ -15,6 +15,29 @@ export function clientKstYearMonth(date: Date = new Date()): { year: number; mon
   return { year, month };
 }
 
+export function isDayKey(value: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value);
+}
+
+/** Same calendar day one month earlier, clamped to that month's last day. */
+export function clientMonthAgoDayKey(today: string = clientKstDayKey()): string {
+  const [y, m, d] = today.split('-').map(Number);
+  let year = y || 2026;
+  let month = (m || 1) - 1;
+  if (month < 1) {
+    month = 12;
+    year -= 1;
+  }
+  const last = daysInMonth(year, month);
+  const day = Math.min(d || 1, last);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${year}-${pad(month)}-${pad(day)}`;
+}
+
+export function defaultLookbackRange(today: string = clientKstDayKey()): { start: string; end: string } {
+  return { start: clientMonthAgoDayKey(today), end: today };
+}
+
 export function shiftDayKey(dayKey: string, deltaDays: number): string {
   const [y, m, d] = dayKey.split('-').map(Number);
   const utc = new Date(Date.UTC(y, (m || 1) - 1, (d || 1) + deltaDays, 12, 0, 0));
