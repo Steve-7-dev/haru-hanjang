@@ -139,7 +139,7 @@ try {
   await page.getByTestId('upload-edit-stage').waitFor({ timeout: 10000 });
   await page.getByTestId('upload-next').click();
   await page.getByTestId('upload-caption-stage').waitFor({ timeout: 15000 });
-  await page.getByLabel('캡션').fill('glass handle check');
+  await page.getByLabel('오늘의 한 줄', { exact: true }).fill('glass handle check');
   await page.getByTestId('upload-next').click();
   await page.getByTestId('upload-share-confirm-dialog').waitFor({ timeout: 5000 });
   await page.getByTestId('upload-share-confirm').click();

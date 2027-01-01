@@ -707,7 +707,7 @@ export function SettingsScreen() {
                     <img src={withMediaWidth(post.imageUri, 128)} alt="" loading="lazy" decoding="async" />
                     <div>
                       <strong>{displayHandle(post.author) || '하루한장'}</strong>
-                      <p>{post.caption || post.dayLabel || '캡션 없음'}</p>
+                      <p>{post.caption.trim() || post.dayLabel}</p>
                     </div>
                     <button type="button" onClick={() => void unsave(post.id)}>
                       해제

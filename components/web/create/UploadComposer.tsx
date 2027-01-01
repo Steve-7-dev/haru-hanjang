@@ -3,12 +3,12 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 
 import { useAuth } from '@/components/web/AuthProvider';
-import { CaptionSuggestions } from '@/components/web/CaptionSuggestions';
 import { ConfirmReveal } from '@/components/web/ConfirmReveal';
 import { CropStage } from '@/components/web/create/CropStage';
 import { EditStage } from '@/components/web/create/EditStage';
 import { LookbackBgmDropdown } from '@/components/web/LookbackBgmDropdown';
 import { PostMedia } from '@/components/web/PostMedia';
+import { ProfileAvatar } from '@/components/web/ProfileAvatar';
 import {
   apiGet,
   apiPatchJson,
@@ -722,12 +722,12 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
               <div className={`upload-caption-box${captionDirty ? ' is-dirty' : ''}`}>
                 <textarea
                   className="auth-input upload-caption"
-                  placeholder="캡션 작성…"
+                  placeholder="오늘의 한 줄 작성…"
                   value={caption}
                   onChange={(e) => setCaption(e.target.value.slice(0, MAX_CAPTION))}
                   disabled={busy}
                   maxLength={MAX_CAPTION}
-                  aria-label="캡션"
+                  aria-label="오늘의 한 줄"
                 />
                 {captionDirty ? (
                   <button
@@ -856,11 +856,15 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
               <div className="upload-caption-stage upload-stage-enter" data-testid="upload-caption-stage">
                 <div className="upload-caption-head">
                   <div className="upload-caption-user">
-                    <span className="upload-avatar" aria-hidden>
-                      {(user?.username || '?').slice(0, 1).toUpperCase()}
+                    <span className="upload-avatar" aria-hidden data-testid="upload-caption-avatar">
+                      <ProfileAvatar
+                        name={user?.nickname || user?.displayName || user?.username || '?'}
+                        uri={user?.avatarUri}
+                        size={36}
+                      />
                     </span>
                     <div>
-                      <p className="upload-caption-username">{user?.username}</p>
+                      <p className="upload-caption-username">{user?.nickname || user?.displayName || user?.username}</p>
                       <p className="upload-meta-note">오늘의 한 장</p>
                     </div>
                   </div>
@@ -875,22 +879,16 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
                 </div>
                 <textarea
                   className="auth-input upload-caption"
-                  placeholder="캡션 작성…"
+                  placeholder="오늘의 한 줄 작성…"
                   value={caption}
                   onChange={(e) => setCaption(e.target.value.slice(0, MAX_CAPTION))}
                   disabled={busy || step === 'sharing'}
                   maxLength={MAX_CAPTION}
-                  aria-label="캡션"
+                  aria-label="오늘의 한 줄"
                 />
                 <p className="upload-char-count" data-testid="upload-char-count">
                   {caption.length}/{MAX_CAPTION}
                 </p>
-                <CaptionSuggestions
-                  file={editedFile}
-                  caption={caption}
-                  onApply={setCaption}
-                  maxLength={MAX_CAPTION}
-                />
 
                 <div
                   className="upload-meta-card lg-card upload-bgm-card"
@@ -1027,7 +1025,7 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
               오늘의 한 장을 저장할까요?
             </p>
             <p id="upload-share-confirm-desc" className="upload-dialog-copy">
-              아직 나만 볼 수 있어요. 확정하면 피드에 공개되고, 그 전까지는 캡션과 사진을 바꿀 수 있어요.
+              아직 나만 볼 수 있어요. 확정하면 피드에 공개되고, 그 전까지는 오늘의 한 줄과 사진을 바꿀 수 있어요.
             </p>
             <button
               className="auth-btn"

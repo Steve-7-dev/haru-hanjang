@@ -206,7 +206,7 @@ try {
     'trigger shows 피아노',
   );
 
-  console.log('3b) row note preview plays, switches, stops, and leaves the dropdown open');
+  console.log('3b) row note selects the track, plays, switches, stops, and leaves the dropdown open');
   await openDropdown(page, 'lookback-bgm-picker');
   await page.getByTestId('lookback-bgm-preview-calm-piano').click();
   await page.getByTestId('lookback-bgm-picker-menu').waitFor();
@@ -224,8 +224,8 @@ try {
     (await page.locator('[data-testid="lookback-bgm-preview-calm-piano"]').locator('xpath=ancestor::*[@role="option"][1]').getAttribute('data-previewing')) === 'true',
     'piano row previewing',
   );
-  assert((await page.getByTestId('lookback-stage').getAttribute('data-bgm-track')) === 'calm-piano', 'preview does not change selection');
-  assert((await page.evaluate(() => localStorage.getItem('haru-lookback-bgm'))) === 'calm-piano', 'preview does not rewrite selection');
+  assert((await page.getByTestId('lookback-stage').getAttribute('data-bgm-track')) === 'calm-piano', 'note on the selected track keeps piano');
+  assert((await page.evaluate(() => localStorage.getItem('haru-lookback-bgm'))) === 'calm-piano', 'note on the selected track keeps stored piano');
 
   await page.getByTestId('lookback-bgm-preview-chill-lofi').click();
   await page.getByTestId('lookback-bgm-picker-menu').waitFor();
@@ -238,11 +238,13 @@ try {
     (await page.locator('[data-testid="lookback-bgm-preview-chill-lofi"]').locator('xpath=ancestor::*[@role="option"][1]').getAttribute('data-previewing')) === 'true',
     'lofi row previewing',
   );
-  assert((await page.getByTestId('lookback-stage').getAttribute('data-bgm-track')) === 'calm-piano', 'preview switch keeps piano selected');
+  assert((await page.getByTestId('lookback-stage').getAttribute('data-bgm-track')) === 'chill-lofi', 'lofi note selects lofi');
+  assert((await page.evaluate(() => localStorage.getItem('haru-lookback-bgm'))) === 'chill-lofi', 'lofi note stores lofi');
 
   await page.getByTestId('lookback-bgm-preview-chill-lofi').click();
   await waitForPreview(page, (state) => !state || state.paused, 'lookback preview stop');
   await page.getByTestId('lookback-bgm-picker-menu').waitFor();
+  assert((await page.getByTestId('lookback-stage').getAttribute('data-bgm-track')) === 'chill-lofi', 'second note tap keeps lofi selected');
 
   await page.getByTestId('lookback-bgm-preview-music-box').click();
   await waitForPreview(
@@ -250,10 +252,13 @@ try {
     (state) => state && !state.paused && ((state.src || '').includes('music-box') || (state.currentSrc || '').includes('music-box')),
     'lookback music box preview',
   );
+  assert((await page.getByTestId('lookback-stage').getAttribute('data-bgm-track')) === 'music-box', 'music box note selects 오르골');
   await page.getByTestId('lookback-bgm-picker-trigger').click();
   await page.getByTestId('lookback-bgm-picker-menu').waitFor({ state: 'detached' });
   await waitForPreview(page, (state) => !state || state.paused, 'lookback close stops preview');
-  assert((await page.getByTestId('lookback-stage').getAttribute('data-bgm-track')) === 'calm-piano', 'close keeps piano selected');
+  assert((await page.getByTestId('lookback-stage').getAttribute('data-bgm-track')) === 'music-box', 'close keeps 오르골 selected');
+  await chooseTrack(page, 'lookback-bgm-picker', 'lookback-bgm-track-', 'calm-piano');
+  await waitForAttr(page, 'lookback-stage', 'data-bgm-track', 'calm-piano');
 
   console.log('4) play, then switch while playing crossfades to the new track');
   await page.getByTestId('lookback-bgm-toggle').click();
@@ -286,6 +291,8 @@ try {
   await page.getByTestId('lookback-bgm-picker-menu').waitFor({ state: 'detached' });
   await waitForAttr(page, 'lookback-stage', 'data-bgm-playing', 'true');
   await waitForPreview(page, (state) => !state || state.paused, 'slideshow start stops preview');
+  await chooseTrack(page, 'lookback-bgm-picker', 'lookback-bgm-track-', 'chill-lofi');
+  await waitForAttr(page, 'lookback-stage', 'data-bgm-track', 'chill-lofi');
 
   console.log('5) mute still works while playing');
   await page.getByTestId('lookback-bgm-toggle').click();
@@ -364,7 +371,7 @@ try {
     `create default volume ${JSON.stringify(uploadStates)}`,
   );
 
-  console.log('8b) create row note preview plays, switches, and stops without closing');
+  console.log('8b) create row note selects, plays, switches, and stops without closing');
   await openDropdown(uploader, 'upload-bgm-picker');
   await uploader.getByTestId('upload-bgm-preview-calm-piano').click();
   await uploader.getByTestId('upload-bgm-picker-menu').waitFor();
@@ -374,7 +381,8 @@ try {
     'create piano preview',
   );
   assert(Math.abs(createPreview.volume - 0.18) < 0.001, `create preview volume ${JSON.stringify(createPreview)}`);
-  assert((await uploader.getByTestId('upload-bgm').getAttribute('data-bgm-track')) === 'soft-day', 'create preview does not select');
+  assert((await uploader.getByTestId('upload-bgm').getAttribute('data-bgm-track')) === 'calm-piano', 'create piano note selects piano');
+  assert((await uploader.evaluate(() => localStorage.getItem('haru-lookback-bgm'))) === 'calm-piano', 'create piano note stores piano');
   uploadStates = await audioState(uploader, '[data-testid="upload-bgm"] audio');
   assert(uploadStates.every((item) => item.paused), `create card audio overlapped preview ${JSON.stringify(uploadStates)}`);
 
@@ -385,8 +393,10 @@ try {
     (state) => state && !state.paused && ((state.src || '').includes('music-box') || (state.currentSrc || '').includes('music-box')),
     'create music box preview switch',
   );
+  assert((await uploader.getByTestId('upload-bgm').getAttribute('data-bgm-track')) === 'music-box', 'create music box note selects 오르골');
   await uploader.getByTestId('upload-bgm-preview-music-box').click();
   await waitForPreview(uploader, (state) => !state || state.paused, 'create preview stop');
+  assert((await uploader.getByTestId('upload-bgm').getAttribute('data-bgm-track')) === 'music-box', 'create second note tap keeps 오르골 selected');
   await uploader.getByTestId('upload-bgm-picker-trigger').click();
   await uploader.getByTestId('upload-bgm-picker-menu').waitFor({ state: 'detached' });
 
@@ -425,7 +435,8 @@ try {
     (state) => state && !state.paused && ((state.src || '').includes('chill-lofi') || (state.currentSrc || '').includes('chill-lofi')),
     'create row preview switches from card preview',
   );
-  assert((await uploader.getByTestId('upload-bgm').getAttribute('data-bgm-track')) === 'calm-piano', 'create row preview keeps piano selected');
+  assert((await uploader.getByTestId('upload-bgm').getAttribute('data-bgm-track')) === 'chill-lofi', 'create lofi note selects lofi');
+  assert((await uploader.evaluate(() => localStorage.getItem('haru-lookback-bgm'))) === 'chill-lofi', 'create lofi note stores lofi');
 
   await chooseTrack(uploader, 'upload-bgm-picker', 'upload-bgm-track-', 'chill-lofi');
   await waitForAttr(uploader, 'upload-bgm', 'data-bgm-track', 'chill-lofi');

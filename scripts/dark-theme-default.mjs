@@ -16,7 +16,6 @@ assert.match(css, /\.upload-numeric-step/);
 assert.match(css, /\.upload-dialog-card/);
 assert.match(css, /\.upload-dialog-title/);
 assert.match(css, /\.upload-dialog-copy/);
-assert.match(css, /\.caption-chip\.active/);
 assert.doesNotMatch(css, /\.upload-dialog-title\s*\{[^}]*color:\s*#1a1a1a/i);
 assert.doesNotMatch(css, /\.upload-dialog-copy\s*\{[^}]*color:\s*#5c5560/i);
 

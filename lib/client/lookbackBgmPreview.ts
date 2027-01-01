@@ -1,9 +1,14 @@
 import { useSyncExternalStore } from 'react';
 
-import { lookbackBgmSrc, type LookbackBgmTrackId } from '@/lib/lookbackBgm';
+import {
+  LOOKBACK_BGM_TRACKS,
+  lookbackBgmSrc,
+  type LookbackBgmTrackId,
+} from '@/lib/lookbackBgm';
 
 export const LOOKBACK_BGM_PREVIEW_VOLUME = 0.18;
 export const LOOKBACK_BGM_PLAYBACK_EVENT = 'haru-lookback-bgm-playback';
+export const LOOKBACK_BGM_PREVIEW_AUDIO_TEST_ID = 'lookback-bgm-preview-audio';
 
 export type LookbackBgmPlaybackClaim = {
   kind: 'main' | 'preview';
@@ -15,21 +20,50 @@ let previewSource: string | null = null;
 let previewAudio: HTMLAudioElement | null = null;
 let playGen = 0;
 const listeners = new Set<() => void>();
+const previewCache = new Map<LookbackBgmTrackId, HTMLAudioElement>();
 
 function emit() {
   for (const listener of listeners) listener();
 }
 
-function ensureAudio(): HTMLAudioElement {
-  if (previewAudio) return previewAudio;
+function createPreviewAudio(id: LookbackBgmTrackId): HTMLAudioElement {
   const audio = new Audio();
   audio.loop = true;
-  audio.preload = 'none';
+  audio.preload = 'auto';
   audio.volume = LOOKBACK_BGM_PREVIEW_VOLUME;
-  audio.setAttribute('data-testid', 'lookback-bgm-preview-audio');
+  audio.setAttribute('playsinline', 'true');
+  audio.src = lookbackBgmSrc(id);
+  audio.load();
   document.body.appendChild(audio);
-  previewAudio = audio;
   return audio;
+}
+
+function cachedAudio(id: LookbackBgmTrackId): HTMLAudioElement {
+  const existing = previewCache.get(id);
+  if (existing) return existing;
+  const audio = createPreviewAudio(id);
+  previewCache.set(id, audio);
+  return audio;
+}
+
+function markPreviewAudio(audio: HTMLAudioElement | null) {
+  for (const cached of previewCache.values()) {
+    cached.removeAttribute('data-testid');
+  }
+  if (audio) audio.setAttribute('data-testid', LOOKBACK_BGM_PREVIEW_AUDIO_TEST_ID);
+}
+
+function pauseCachedPreviews() {
+  for (const audio of previewCache.values()) {
+    audio.pause();
+  }
+}
+
+export function preloadLookbackBgmPreviewTracks() {
+  if (typeof window === 'undefined') return;
+  for (const track of LOOKBACK_BGM_TRACKS) {
+    cachedAudio(track.id);
+  }
 }
 
 export function claimLookbackBgmPlayback(claim: LookbackBgmPlaybackClaim) {
@@ -58,11 +92,16 @@ export function readLookbackBgmPreviewSource(): string | null {
 export function stopLookbackBgmPreview(source?: string) {
   if (source && previewSource && previewSource !== source) return;
   playGen += 1;
+  pauseCachedPreviews();
   if (previewAudio) {
     previewAudio.pause();
-    previewAudio.removeAttribute('src');
-    previewAudio.load();
+    try {
+      previewAudio.currentTime = 0;
+    } catch {
+      // ignore seek errors while the element is still loading
+    }
   }
+  previewAudio = null;
   if (previewTrackId == null && previewSource == null) return;
   previewTrackId = null;
   previewSource = null;
@@ -72,14 +111,20 @@ export function stopLookbackBgmPreview(source?: string) {
 export async function startLookbackBgmPreview(id: LookbackBgmTrackId, source: string) {
   if (typeof window === 'undefined') return;
   claimLookbackBgmPlayback({ kind: 'preview', source });
-  const audio = ensureAudio();
+  preloadLookbackBgmPreviewTracks();
+  const audio = cachedAudio(id);
   const gen = ++playGen;
   previewTrackId = id;
   previewSource = source;
+  previewAudio = audio;
+  markPreviewAudio(audio);
   emit();
-  audio.pause();
-  audio.src = lookbackBgmSrc(id);
-  audio.currentTime = 0;
+  pauseCachedPreviews();
+  try {
+    audio.currentTime = 0;
+  } catch {
+    // ignore seek errors while the element is still loading
+  }
   audio.loop = true;
   audio.volume = LOOKBACK_BGM_PREVIEW_VOLUME;
   audio.muted = false;

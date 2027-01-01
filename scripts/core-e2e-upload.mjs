@@ -107,7 +107,7 @@ try {
 
   await page.getByTestId('upload-next').click();
   await page.getByTestId('upload-caption-stage').waitFor({ timeout: 15000 });
-  await page.getByLabel('캡션').fill('E2E 오늘의 한 장');
+  await page.getByLabel('오늘의 한 줄', { exact: true }).fill('E2E 오늘의 한 장');
   await page.getByTestId('upload-char-count').waitFor();
   await page.getByTestId('upload-bgm').waitFor();
   await page.getByTestId('upload-visibility').waitFor();

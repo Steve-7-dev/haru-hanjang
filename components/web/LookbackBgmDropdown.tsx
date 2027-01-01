@@ -3,10 +3,12 @@
 import { useEffect, useId, useRef, useState } from 'react';
 
 import {
+  preloadLookbackBgmPreviewTracks,
   stopLookbackBgmPreview,
   toggleLookbackBgmPreview,
   useLookbackBgmPreviewTrackId,
 } from '@/lib/client/lookbackBgmPreview';
+import { announceGlassDropdown, subscribeGlassDropdown } from '@/lib/client/glassDropdown';
 import {
   LOOKBACK_BGM_TRACKS,
   lookbackBgmTrack,
@@ -38,11 +40,34 @@ export function LookbackBgmDropdown({
   const previewSource = useId();
   const current = lookbackBgmTrack(trackId);
   const previewTrackId = useLookbackBgmPreviewTrackId();
+  const previewPointerRef = useRef(false);
+
+  function previewAndSelect(id: LookbackBgmTrackId) {
+    const stopping = previewTrackId === id;
+    if (!stopping && id !== trackId) onSelect(id);
+    void toggleLookbackBgmPreview(id, previewSource);
+  }
+
+  useEffect(() => {
+    preloadLookbackBgmPreviewTracks();
+  }, []);
 
   function closeMenu() {
     setOpen(false);
     stopLookbackBgmPreview();
   }
+
+  function openMenu() {
+    announceGlassDropdown(testId);
+    setOpen(true);
+  }
+
+  useEffect(() => {
+    return subscribeGlassDropdown(testId, () => {
+      setOpen(false);
+      stopLookbackBgmPreview();
+    });
+  }, [testId]);
 
   useEffect(() => {
     if (!open) return;
@@ -75,8 +100,9 @@ export function LookbackBgmDropdown({
   return (
     <div
       ref={rootRef}
-      className={`lookback-bgm-dropdown menu-${menuPlacement}${className ? ` ${className}` : ''}`}
+      className={`lookback-bgm-dropdown menu-${menuPlacement}${open ? ' is-open' : ''}${className ? ` ${className}` : ''}`}
       data-testid={testId}
+      data-open={open ? 'true' : 'false'}
       data-preview-track={previewTrackId ?? ''}
     >
       <button
@@ -89,7 +115,7 @@ export function LookbackBgmDropdown({
         data-testid={`${testId}-trigger`}
         onClick={() => {
           if (open) closeMenu();
-          else setOpen(true);
+          else openMenu();
         }}
       >
         <span>{current.label}</span>
@@ -132,10 +158,21 @@ export function LookbackBgmDropdown({
                   aria-label={`${track.label} 미리듣기`}
                   aria-pressed={previewing}
                   data-testid={`${previewTestIdPrefix}${track.id}`}
+                  onPointerDown={(event) => {
+                    if (event.button !== 0) return;
+                    event.preventDefault();
+                    event.stopPropagation();
+                    previewPointerRef.current = true;
+                    previewAndSelect(track.id);
+                  }}
                   onClick={(event) => {
                     event.preventDefault();
                     event.stopPropagation();
-                    void toggleLookbackBgmPreview(track.id, previewSource);
+                    if (previewPointerRef.current) {
+                      previewPointerRef.current = false;
+                      return;
+                    }
+                    previewAndSelect(track.id);
                   }}
                 >
                   <span aria-hidden>🎵</span>
@@ -151,7 +188,7 @@ export function LookbackBgmDropdown({
 
 function ChevronIcon({ open }: { open: boolean }) {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden className={open ? 'open' : ''}>
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden className={open ? 'open' : ''}>
       <path
         d="M7 10.5 12 15.5 17 10.5"
         fill="none"

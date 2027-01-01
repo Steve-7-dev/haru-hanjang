@@ -1625,6 +1625,10 @@ html[data-theme='light'] .profile-menu-panel button:hover {
   z-index: 12;
 }
 
+.lookback-bgm-dropdown.is-open {
+  z-index: 46;
+}
+
 .lookback-bgm-dropdown-trigger {
   display: inline-flex;
   align-items: center;
@@ -1643,8 +1647,11 @@ html[data-theme='light'] .profile-menu-panel button:hover {
 }
 
 .lookback-bgm-dropdown-trigger svg {
+  display: block;
+  flex-shrink: 0;
   width: 18px;
   height: 18px;
+  overflow: visible;
   color: var(--muted);
   transition: transform 160ms ease;
 }
@@ -1656,7 +1663,7 @@ html[data-theme='light'] .profile-menu-panel button:hover {
 .lookback-bgm-dropdown-menu {
   position: absolute;
   left: 50%;
-  z-index: 8;
+  z-index: 47;
   min-width: 220px;
   padding: 6px;
   border: 1px solid var(--lg-border);
@@ -1695,19 +1702,6 @@ html[data-theme='light'] .lookback-bgm-dropdown-menu {
 .lookback-bgm-dropdown-row.active {
   background: var(--primary-soft);
   box-shadow: inset 0 0 0 1.5px var(--primary);
-}
-
-.lookback-bgm-dropdown-row.previewing {
-  background:
-    linear-gradient(90deg, var(--primary-soft), transparent 72%),
-    var(--primary-soft);
-  box-shadow: inset 3px 0 0 var(--primary);
-}
-
-.lookback-bgm-dropdown-row.active.previewing {
-  box-shadow:
-    inset 3px 0 0 var(--primary),
-    inset 0 0 0 1.5px var(--primary);
 }
 
 .lookback-bgm-dropdown-select {
@@ -1751,6 +1745,8 @@ html[data-theme='light'] .lookback-bgm-dropdown-menu {
   font-size: 18px;
   line-height: 1;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 html[data-theme='light'] .lookback-bgm-dropdown-note {
@@ -1760,6 +1756,21 @@ html[data-theme='light'] .lookback-bgm-dropdown-note {
 .lookback-bgm-dropdown-note.on {
   background: var(--primary-soft);
   box-shadow: inset 0 0 0 1.5px var(--primary);
+}
+
+.lookback-bgm-dropdown-note.on span {
+  display: inline-block;
+  animation: lookbackBgmNotePulse 0.72s ease-in-out infinite;
+}
+
+@keyframes lookbackBgmNotePulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.16);
+  }
 }
 
 .lookback-bgm-dropdown-select:active,
@@ -1822,81 +1833,6 @@ html[data-theme='light'] .lookback-bgm-dropdown-note {
 
 .lookback-fade-out {
   animation: lookbackFadeOut 0.9s ease-in forwards;
-}
-
-.caption-suggest {
-  margin-top: 10px;
-}
-
-.caption-suggest-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.caption-suggest-label {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.caption-refresh {
-  border: none;
-  background: transparent;
-  color: var(--primary);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  padding: 4px 0;
-}
-
-.caption-chips {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-.caption-chip {
-  width: 100%;
-  text-align: left;
-  border: 1px solid var(--lg-border);
-  background:
-    var(--lg-sheen),
-    var(--lg-bg-card);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
-  backdrop-filter: blur(16px) saturate(160%);
-  color: var(--ink);
-  border-radius: 14px;
-  padding: 12px 14px;
-  min-height: var(--touch-min);
-  font-size: 13px;
-  line-height: 1.45;
-  cursor: pointer;
-  box-shadow: var(--lg-shadow-soft);
-  transition: transform 160ms ease, border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
-}
-
-.caption-chip:active {
-  transform: scale(0.985);
-}
-
-.caption-chip.active {
-  border-color: var(--lg-pill-border);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.04)),
-    var(--chip-active-bg);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.4),
-    var(--lg-shadow-soft);
-}
-
-.caption-suggest-note {
-  margin: 8px 0 0;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.45;
 }
 
 /* —— Dark studio upload composer (mobile PWA) —— */
@@ -2280,6 +2216,10 @@ html[data-theme='light'] .lookback-bgm-dropdown-note {
   overflow: visible;
 }
 
+.upload-bgm-card:has(.lookback-bgm-dropdown.is-open) {
+  z-index: 46;
+}
+
 .upload-bgm-head {
   display: flex;
   align-items: center;
@@ -2553,16 +2493,30 @@ html[data-theme='light'] .upload-delete-text {
 }
 
 .upload-step-dots span {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
   border-radius: 999px;
-  background: var(--track);
-  transition: background 180ms ease, transform 180ms ease;
+  background: #d0d0d6;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.38);
+  transition:
+    width 180ms ease,
+    background 180ms ease,
+    transform 180ms ease,
+    box-shadow 180ms ease;
 }
 
-.upload-step-dots span.on {
+html[data-theme='light'] .upload-step-dots span {
+  background: #4e4e58;
+  box-shadow: inset 0 0 0 1px rgba(17, 17, 17, 0.28);
+}
+
+.upload-step-dots span.on,
+html[data-theme='light'] .upload-step-dots span.on {
+  width: 18px;
+  height: 8px;
   background: var(--primary);
-  transform: scale(1.2);
+  box-shadow: none;
+  transform: none;
 }
 
 .upload-stage-enter {
@@ -2852,10 +2806,13 @@ html[data-theme='light'] .upload-delete-text {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-weight: 700;
-  font-size: 14px;
-  color: #fff;
-  background: linear-gradient(135deg, var(--btn-primary-from), var(--btn-primary-to));
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.upload-avatar .profile-avatar-img,
+.upload-avatar .profile-avatar-fallback {
+  border-width: 0;
 }
 
 .upload-caption-username {
@@ -3256,7 +3213,6 @@ html[data-theme='light'] .lookback-caption {
 /* A pale tint is too weak on white, so light mode fills every selected state. */
 html[data-theme='light'] .nav a.active .nav-pill,
 html[data-theme='light'] .upload-chip.active,
-html[data-theme='light'] .caption-chip.active,
 html[data-theme='light'] .lookback-period.active,
 html[data-theme='light'] .upload-edit-tab.active,
 html[data-theme='light'] .theme-toggle button.active,
@@ -3283,7 +3239,6 @@ html[data-theme='light'] .settings-hours button.on {
   .upload-dialog-card,
   .upload-tools,
   .upload-chip,
-  .caption-chip,
   .lookback-period,
   .lookback-ctl:not(.primary),
   .upload-meta-card,
@@ -3344,7 +3299,6 @@ html[data-theme='light'] .settings-hours button.on {
 
   .nav a.active .nav-pill,
   .upload-chip.active,
-  .caption-chip.active,
   .lookback-period.active,
   .upload-edit-tab.active,
   .theme-toggle button.active {
@@ -3363,8 +3317,10 @@ html[data-theme='light'] .settings-hours button.on {
   .video-mute-toggle:active,
   .upload-chip,
   .upload-chip:active,
-  .caption-chip,
-  .caption-chip:active,
+  .lookback-bgm-dropdown-note,
+  .lookback-bgm-dropdown-note:active,
+  .lookback-bgm-dropdown-note.on span,
+  .upload-step-dots span,
   .profile-action-btn,
   .profile-action-btn:active,
   .memories-card,
@@ -3385,6 +3341,7 @@ html[data-theme='light'] .settings-hours button.on {
   .auth-btn:active {
     transition: none;
     transform: none;
+    animation: none;
   }
 }
 
