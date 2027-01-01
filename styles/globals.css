@@ -1407,17 +1407,17 @@ html[data-theme='light'] .profile-menu-panel button:hover {
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 4px;
   min-width: 0;
   overflow: visible;
 }
 
 .lookback-range-span {
-  display: inline-flex;
-  flex: 0 0 auto;
+  display: flex;
+  flex: 1 1 auto;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
   min-width: 0;
 }
 
@@ -1431,11 +1431,12 @@ html[data-theme='light'] .profile-menu-panel button:hover {
 .lookback-date-chip {
   position: relative;
   display: inline-flex;
+  flex: 1 1 0;
   align-items: center;
   justify-content: center;
   min-width: 0;
   min-height: 36px;
-  padding: 0 5px;
+  padding: 0 6px;
   border: 1px solid var(--lg-border);
   border-radius: 12px;
   color: var(--ink);

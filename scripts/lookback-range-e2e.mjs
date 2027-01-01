@@ -192,6 +192,12 @@ try {
   assert(layout.bgmFits, `BGM label clipped ${JSON.stringify(layout.bgm)}`);
   assert(layout.preset.width < 92, `preset stays compact ${layout.preset.width}`);
   assert(layout.bgm.width < 108, `BGM stays compact ${layout.bgm.width}`);
+  const gapAfterDates = layout.preset.left - layout.end.right;
+  const gapAfterPreset = layout.bgm.left - layout.preset.right;
+  assert(gapAfterDates >= 3 && gapAfterDates <= 7, `date-to-preset gap ${gapAfterDates}`);
+  assert(gapAfterPreset >= 3 && gapAfterPreset <= 7, `preset-to-BGM gap ${gapAfterPreset}`);
+  assert(layout.start.width >= 62, `start date widened ${layout.start.width}`);
+  assert(layout.end.width >= 62, `end date widened ${layout.end.width}`);
 
   await page.getByTestId('lookback-preset-trigger').click();
   await page.getByTestId('lookback-preset-menu').waitFor();
