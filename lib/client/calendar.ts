@@ -1,12 +1,19 @@
 const KST = 'Asia/Seoul';
 
 export function clientKstDayKey(date: Date = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', {
+  const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: KST,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
-  }).format(date);
+  }).formatToParts(date);
+  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? '';
+  return `${get('year')}-${get('month')}-${get('day')}`;
+}
+
+/** True only when the KST day key is after today. Today itself is allowed. */
+export function isAfterKstToday(dayKey: string, today: string = clientKstDayKey()): boolean {
+  return isDayKey(dayKey) && isDayKey(today) && dayKey > today;
 }
 
 export function clientKstYearMonth(date: Date = new Date()): { year: number; month: number } {

@@ -111,6 +111,7 @@ export async function GET(request: Request) {
       return Response.json({ error: '시작일이 종료일보다 늦을 수 없어요.' }, { status: 400 });
     }
     if (toParam > today || fromParam > today) {
+      // KST day keys compare as YYYY-MM-DD. Today is inclusive.
       return Response.json({ error: '종료일은 오늘 이후로 둘 수 없어요.' }, { status: 400 });
     }
     const rows = await loadOwnImages(me.id, fromParam, toParam);

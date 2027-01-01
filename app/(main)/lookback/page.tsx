@@ -16,6 +16,7 @@ import {
   clientKstDayKey,
   clientMonthAgoDayKey,
   defaultLookbackRange,
+  isAfterKstToday,
   isDayKey,
   shiftDayKey,
 } from '@/lib/client/calendar';
@@ -26,9 +27,11 @@ import {
 import { readCache, writeCache } from '@/lib/client/queryCache';
 
 function rangeError(start: string, end: string, today: string): string | null {
-  if (!isDayKey(start) || !isDayKey(end)) return '시작일과 종료일을 확인해 주세요.';
+  if (!isDayKey(start) || !isDayKey(end) || !isDayKey(today)) return '시작일과 종료일을 확인해 주세요.';
   if (start > end) return '시작일이 종료일보다 늦을 수 없어요.';
-  if (end > today || start > today) return '종료일은 오늘 이후로 둘 수 없어요.';
+  if (isAfterKstToday(end, today) || isAfterKstToday(start, today)) {
+    return '종료일은 오늘 이후로 둘 수 없어요.';
+  }
   return null;
 }
 
@@ -134,6 +137,7 @@ export default function LookbackPage() {
       setRangeHint(invalid);
       return;
     }
+    setRangeHint('');
     setPreset('custom');
     setStart(next);
   }
@@ -144,6 +148,7 @@ export default function LookbackPage() {
       setRangeHint(invalid);
       return;
     }
+    setRangeHint('');
     setPreset('custom');
     setEnd(next);
   }

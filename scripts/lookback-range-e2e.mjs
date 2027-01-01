@@ -289,6 +289,15 @@ try {
   await page.getByTestId('lookback-stage').waitFor({ timeout: 10000 });
   const wideCount = Number(await page.getByTestId('lookback-stage').getAttribute('data-slide-count'));
   assert(wideCount === 6, `widened range slides ${wideCount}`);
+  assert((await page.getByTestId('lookback-end').inputValue()) === today, 'end today stays allowed');
+  assert((await page.getByTestId('lookback-range-hint').count()) === 0, 'today end shows no future hint');
+
+  for (const theme of ['dark', 'light']) {
+    await setTheme(page, theme);
+    await page.waitForTimeout(200);
+    await shot(page, `${theme}-lookback-changed-range.png`);
+  }
+  await setTheme(page, 'dark');
 
   const future = shiftDay(today, 2);
   await page.getByTestId('lookback-end').evaluate((el, next) => {
@@ -304,12 +313,14 @@ try {
   assert(endAfterFuture === today, `future end blocked ${future} -> ${endAfterFuture}`);
   assert(futureHint === 1, 'future end shows a hint');
 
-  for (const theme of ['dark', 'light']) {
-    await setTheme(page, theme);
-    await page.waitForTimeout(200);
-    await shot(page, `${theme}-lookback-changed-range.png`);
-  }
-  await setTheme(page, 'dark');
+  await page.getByTestId('lookback-start').fill(today);
+  await page.waitForTimeout(250);
+  await page.getByTestId('lookback-start').fill(older);
+  await page.getByTestId('lookback-end').fill(today);
+  await page.waitForTimeout(400);
+  await page.getByTestId('lookback-stage').waitFor({ timeout: 10000 });
+  assert((await page.getByTestId('lookback-end').inputValue()) === today, 'today end accepted after future reject');
+  assert((await page.getByTestId('lookback-range-hint').count()) === 0, 'choosing today clears the future hint');
 
   console.log('3) empty range');
   const emptyDay = shiftDay(older, -3);
