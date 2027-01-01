@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 
 import { useAuth } from '@/components/web/AuthProvider';
-import { CaptionSuggestions } from '@/components/web/CaptionSuggestions';
 import { ConfirmReveal } from '@/components/web/ConfirmReveal';
 import { CropStage } from '@/components/web/create/CropStage';
 import { EditStage } from '@/components/web/create/EditStage';
@@ -890,12 +889,6 @@ export function UploadComposer({ status, onStatusChange, onFlowActiveChange }: P
                 <p className="upload-char-count" data-testid="upload-char-count">
                   {caption.length}/{MAX_CAPTION}
                 </p>
-                <CaptionSuggestions
-                  file={editedFile}
-                  caption={caption}
-                  onApply={setCaption}
-                  maxLength={MAX_CAPTION}
-                />
 
                 <div
                   className="upload-meta-card lg-card upload-bgm-card"

@@ -1,6 +1,6 @@
 /**
- * Create + Memories polish: step-dot contrast, 오늘의 한 줄 dropdown,
- * BGM preview latency, and selection vs preview styling.
+ * Create + Memories polish: step-dot contrast, 오늘의 한 줄 field,
+ * BGM preview latency, and note-click selection.
  * Usage: E2E_SEED=1 npm run start
  *        BASE_URL=http://127.0.0.1:3000 node scripts/create-lookback-polish-e2e.mjs
  */
@@ -250,69 +250,23 @@ try {
     await shot(page, `${theme}-edit-step-dots.png`);
   }
 
-  console.log('2) 오늘의 한 줄 dropdown appends and refreshes');
+  console.log('2) 오늘의 한 줄 stays, recommendations are gone');
   await setTheme(page, 'dark');
   await page.getByTestId('upload-next').click();
   await page.getByTestId('upload-caption-stage').waitFor({ timeout: 15000 });
+  await page.waitForTimeout(320);
   assert((await page.getByLabel('오늘의 한 줄', { exact: true }).count()) === 1, 'line field label');
   assert((await page.getByLabel('캡션', { exact: true }).count()) === 0, 'old caption label gone');
   assert((await page.getByPlaceholder('오늘의 한 줄 작성…').count()) === 1, 'line placeholder');
   assert((await page.locator('.caption-chip').count()) === 0, 'expanded chips gone');
-  await page.getByTestId('caption-suggestions').waitFor();
-  assert((await page.getByText('오늘의 한 줄 추천').count()) >= 1, 'recommend label');
-  assert((await page.getByRole('button', { name: '다시 추천' }).count()) === 1, 'refresh stays');
-  const trigger = page.getByTestId('caption-suggestions-trigger');
-  await trigger.waitFor();
-  const closedBox = await trigger.boundingBox();
-  assert(closedBox && closedBox.height <= 52, `closed dropdown one line, height ${closedBox?.height}`);
-  await page.getByTestId('caption-suggestions-menu').waitFor({ state: 'detached' }).catch(() => null);
-  assert((await page.getByTestId('caption-suggestions-menu').count()) === 0, 'menu starts closed');
-
-  await trigger.click();
-  await page.getByTestId('caption-suggestions-menu').waitFor();
-  await page.waitForTimeout(220);
-  const chevron = await trigger.locator('svg').evaluate((svg) => {
-    const box = svg.getBoundingClientRect();
-    const path = svg.querySelector('path');
-    const style = getComputedStyle(svg);
-    return {
-      w: box.width,
-      h: box.height,
-      d: path?.getAttribute('d') || '',
-      stroke: path ? getComputedStyle(path).stroke : '',
-      display: style.display,
-      transform: style.transform,
-    };
-  });
-  assert(Math.abs(chevron.w - 18) <= 1 && Math.abs(chevron.h - 18) <= 1, `caption chevron size ${chevron.w}x${chevron.h}`);
-  assert(chevron.d === 'M7 10.5 12 15.5 17 10.5', `caption chevron path ${chevron.d}`);
-  assert(chevron.display === 'block', `caption chevron display ${chevron.display}`);
-  assert(chevron.transform === 'matrix(-1, 0, 0, -1, 0, 0)', `caption chevron transform ${chevron.transform}`);
-  const first = (await page.getByTestId('caption-suggestion-0').innerText()).trim();
-  assert(first.length > 0, 'first suggestion');
-  await shot(page, 'dark-new-post-line-dropdown.png');
+  assert((await page.getByTestId('caption-suggestions').count()) === 0, 'recommendation dropdown gone');
+  assert((await page.getByText('오늘의 한 줄 추천').count()) === 0, 'recommend label gone');
+  assert((await page.getByRole('button', { name: '다시 추천' }).count()) === 0, 'refresh gone');
+  assert((await page.getByText('날짜·요일·계절·사진 정보로 골랐어요').count()) === 0, 'helper copy gone');
+  await shot(page, 'dark-create-no-recommendations.png');
   await setTheme(page, 'light');
-  await shot(page, 'light-new-post-line-dropdown.png');
+  await shot(page, 'light-create-no-recommendations.png');
   await setTheme(page, 'dark');
-
-  await page.getByTestId('caption-suggestion-0').click();
-  await page.getByTestId('caption-suggestions-menu').waitFor({ state: 'detached' });
-  let line = await page.getByLabel('오늘의 한 줄', { exact: true }).inputValue();
-  assert(line === first, `append first ${line}`);
-  await trigger.click();
-  await page.getByTestId('caption-suggestion-1').waitFor();
-  const second = (await page.getByTestId('caption-suggestion-1').innerText()).trim();
-  await page.getByTestId('caption-suggestion-1').click();
-  line = await page.getByLabel('오늘의 한 줄', { exact: true }).inputValue();
-  assert(line === `${first} ${second}`, `append second ${line}`);
-
-  await page.getByRole('button', { name: '다시 추천' }).click();
-  await page.waitForTimeout(400);
-  await trigger.click();
-  await page.getByTestId('caption-suggestion-0').waitFor();
-  const refreshed = (await page.getByTestId('caption-suggestion-0').innerText()).trim();
-  assert(refreshed.length > 0, 'refresh still lists suggestions');
-  await page.keyboard.press('Escape');
 
   console.log('3) create BGM note selects the track and starts preview');
   await page.getByTestId('upload-bgm-picker').waitFor();
@@ -330,8 +284,6 @@ try {
   assert((await page.getByTestId('upload-bgm').getAttribute('data-bgm-track')) === 'calm-piano', 'create second note tap keeps piano selected');
   await page.getByTestId('upload-bgm-track-calm-piano').click();
   await page.getByTestId('upload-bgm-picker-menu').waitFor({ state: 'detached' });
-  await page.getByTestId('caption-suggestions-trigger').click();
-  await page.getByTestId('caption-suggestions-menu').waitFor();
   await page.getByTestId('upload-bgm-picker-trigger').scrollIntoViewIfNeeded();
   const bgmReachable = await page.evaluate(() => {
     const trigger = document.querySelector('[data-testid="upload-bgm-picker-trigger"]');
@@ -340,17 +292,8 @@ try {
     const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
     return Boolean(hit && (trigger === hit || trigger.contains(hit)));
   });
-  assert(bgmReachable, 'BGM trigger stays reachable while line dropdown is open');
-  await page.getByTestId('upload-bgm-picker-trigger').click();
-  await page.getByTestId('upload-bgm-picker-menu').waitFor();
-  assert((await page.getByTestId('caption-suggestions-menu').count()) === 0, 'opening BGM closes line dropdown');
-  await page.getByTestId('upload-bgm-picker-trigger').click();
-  await page.getByTestId('upload-bgm-picker-menu').waitFor({ state: 'detached' });
-  await page.getByTestId('caption-suggestions-trigger').click();
-  await page.getByTestId('caption-suggestions-menu').waitFor();
-  await page.getByTestId('upload-bgm-picker-trigger').click();
-  await page.getByTestId('upload-bgm-picker-menu').waitFor();
-  assert((await page.getByTestId('caption-suggestions-menu').count()) === 0, 'reopening BGM closes line dropdown');
+  assert(bgmReachable, 'BGM trigger stays reachable');
+  await openBgm(page, 'upload-bgm-picker');
   await page.getByTestId('upload-bgm-preview-music-box').click();
   await waitForPreview(
     page,

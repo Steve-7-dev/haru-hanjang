@@ -151,7 +151,7 @@ export default function LookbackPage() {
               />
               <div>
                 <strong>{formatKstDayHeader(onThisDay.post.dayKey)}</strong>
-                <p>{onThisDay.post.caption || '그날의 한 장'}</p>
+                {onThisDay.post.caption.trim() ? <p>{onThisDay.post.caption}</p> : null}
                 {onThisDay.match === 'nearest' ? (
                   <span className="onthisday-note">그날 기록이 없어 가장 가까운 과거를 가져왔어요.</span>
                 ) : null}

@@ -339,11 +339,13 @@ function FeedCard({
           </button>
         ) : null}
       </div>
-      <div className="post-meta">
-        <div className="caption">
-          <strong data-testid="feed-caption-handle">{displayHandle(p.author)}</strong> {p.caption}
+      {p.caption.trim() ? (
+        <div className="post-meta">
+          <div className="caption">
+            <strong data-testid="feed-caption-handle">{displayHandle(p.author)}</strong> {p.caption}
+          </div>
         </div>
-      </div>
+      ) : null}
     </article>
   );
 }

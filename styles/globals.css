@@ -1835,148 +1835,6 @@ html[data-theme='light'] .lookback-bgm-dropdown-note {
   animation: lookbackFadeOut 0.9s ease-in forwards;
 }
 
-.caption-suggest {
-  margin-top: 10px;
-}
-
-.caption-suggest-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.caption-suggest-label {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.caption-refresh {
-  border: none;
-  background: transparent;
-  color: var(--primary);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  padding: 4px 0;
-}
-
-.caption-suggest-dropdown {
-  position: relative;
-  width: 100%;
-  margin-top: 8px;
-  z-index: 11;
-}
-
-.caption-suggest-dropdown.is-open {
-  z-index: 46;
-}
-
-.caption-suggest-dropdown.has-menu-space {
-  /* Keep the open menu from covering the BGM trigger below it. */
-  margin-bottom: 160px;
-}
-
-.caption-suggest-trigger {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  width: 100%;
-  min-height: 44px;
-  padding: 0 14px 0 16px;
-  border: 1px solid var(--lg-border);
-  border-radius: 999px;
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: var(--tracking-button);
-  cursor: pointer;
-  text-align: left;
-}
-
-.caption-suggest-trigger span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.caption-suggest-trigger svg {
-  display: block;
-  flex-shrink: 0;
-  width: 18px;
-  height: 18px;
-  overflow: visible;
-  color: var(--muted);
-  transition: transform 160ms ease;
-}
-
-.caption-suggest-trigger svg.open {
-  transform: rotate(180deg);
-}
-
-.caption-suggest-trigger:disabled {
-  opacity: 0.7;
-  cursor: default;
-}
-
-.caption-suggest-menu {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: calc(100% + 6px);
-  z-index: 47;
-  padding: 6px;
-  border: 1px solid var(--lg-border);
-  border-radius: 18px;
-  background:
-    var(--lg-sheen),
-    #1a1a20;
-  -webkit-backdrop-filter: blur(24px) saturate(170%);
-  backdrop-filter: blur(24px) saturate(170%);
-  box-shadow: var(--lg-shadow);
-}
-
-html[data-theme='light'] .caption-suggest-menu {
-  background:
-    var(--lg-sheen),
-    #ffffff;
-}
-
-.caption-suggest-option {
-  display: block;
-  width: 100%;
-  min-height: 44px;
-  padding: 10px 12px;
-  border: none;
-  border-radius: 12px;
-  background: transparent;
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.45;
-  text-align: left;
-  cursor: pointer;
-}
-
-.caption-suggest-option.active {
-  background: var(--primary-soft);
-  box-shadow: inset 0 0 0 1.5px var(--primary);
-}
-
-.caption-suggest-option:active {
-  transform: scale(0.985);
-}
-
-.caption-suggest-note {
-  margin: 8px 0 0;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.45;
-}
-
 /* —— Dark studio upload composer (mobile PWA) —— */
 .upload-root {
   min-height: calc(100dvh - var(--shell-pad-bottom));
@@ -3355,7 +3213,6 @@ html[data-theme='light'] .lookback-caption {
 /* A pale tint is too weak on white, so light mode fills every selected state. */
 html[data-theme='light'] .nav a.active .nav-pill,
 html[data-theme='light'] .upload-chip.active,
-html[data-theme='light'] .caption-suggest-option.active,
 html[data-theme='light'] .lookback-period.active,
 html[data-theme='light'] .upload-edit-tab.active,
 html[data-theme='light'] .theme-toggle button.active,
@@ -3382,7 +3239,6 @@ html[data-theme='light'] .settings-hours button.on {
   .upload-dialog-card,
   .upload-tools,
   .upload-chip,
-  .caption-suggest-option,
   .lookback-period,
   .lookback-ctl:not(.primary),
   .upload-meta-card,
@@ -3411,7 +3267,6 @@ html[data-theme='light'] .settings-hours button.on {
   .upload-dialog-card,
   .profile-menu-panel,
   .lookback-bgm-dropdown-menu,
-  .caption-suggest-menu,
   .auth-card {
     background: var(--lg-fallback-dense);
   }
@@ -3444,7 +3299,6 @@ html[data-theme='light'] .settings-hours button.on {
 
   .nav a.active .nav-pill,
   .upload-chip.active,
-  .caption-suggest-option.active,
   .lookback-period.active,
   .upload-edit-tab.active,
   .theme-toggle button.active {
@@ -3463,8 +3317,6 @@ html[data-theme='light'] .settings-hours button.on {
   .video-mute-toggle:active,
   .upload-chip,
   .upload-chip:active,
-  .caption-suggest-option,
-  .caption-suggest-option:active,
   .lookback-bgm-dropdown-note,
   .lookback-bgm-dropdown-note:active,
   .lookback-bgm-dropdown-note.on span,
