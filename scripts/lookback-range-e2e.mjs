@@ -133,10 +133,11 @@ try {
   const defaultCount = Number(await page.getByTestId('lookback-stage').getAttribute('data-slide-count'));
   assert(defaultCount === 5, `default last-month slides ${defaultCount}`);
 
-  const compactStart = `${startDefault.slice(5, 7)}.${startDefault.slice(8, 10)}`;
-  const compactEnd = `${today.slice(5, 7)}.${today.slice(8, 10)}`;
-  assert((await page.getByTestId('lookback-start-label').innerText()) === compactStart, 'compact start label');
-  assert((await page.getByTestId('lookback-end-label').innerText()) === compactEnd, 'compact end label');
+  const compactStart = `${startDefault.slice(2, 4)}.${startDefault.slice(5, 7)}.${startDefault.slice(8, 10)}`;
+  const compactEnd = `${today.slice(2, 4)}.${today.slice(5, 7)}.${today.slice(8, 10)}`;
+  assert((await page.getByTestId('lookback-start-label').innerText()) === compactStart, `compact start label ${compactStart}`);
+  assert((await page.getByTestId('lookback-end-label').innerText()) === compactEnd, `compact end label ${compactEnd}`);
+  assert(/^\d{2}\.\d{2}\.\d{2}$/.test(compactStart) && /^\d{2}\.\d{2}\.\d{2}$/.test(compactEnd), 'dates include year');
   assert((await page.getByTestId('lookback-range-span').innerText()).includes('~'), 'date span uses tilde');
   const bgmTrigger = (await page.getByTestId('lookback-bgm-picker-trigger').innerText()).trim();
   assert(bgmTrigger.includes('기본'), `BGM short name ${bgmTrigger}`);
@@ -151,7 +152,21 @@ try {
     if (![start, end, preset, bgm, row].every((el) => el instanceof HTMLElement)) return null;
     const box = (el) => {
       const r = el.getBoundingClientRect();
-      return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, height: r.height };
+      return {
+        top: r.top,
+        bottom: r.bottom,
+        left: r.left,
+        right: r.right,
+        height: r.height,
+        width: r.width,
+        scrollWidth: el.scrollWidth,
+        clientWidth: el.clientWidth,
+      };
+    };
+    const labelFits = (trigger) => {
+      const span = trigger.querySelector('span');
+      if (!(span instanceof HTMLElement)) return false;
+      return span.scrollWidth <= span.clientWidth + 1;
     };
     return {
       start: box(start),
@@ -159,6 +174,8 @@ try {
       preset: box(preset),
       bgm: box(bgm),
       row: box(row),
+      presetFits: labelFits(preset),
+      bgmFits: labelFits(bgm),
       scrollWidth: document.documentElement.scrollWidth,
       clientWidth: document.documentElement.clientWidth,
     };
@@ -171,6 +188,10 @@ try {
   assert(layout.bgm.left > layout.preset.right - 1, 'BGM to the right of preset');
   assert(layout.scrollWidth <= layout.clientWidth + 1, `no horizontal scroll ${layout.scrollWidth}>${layout.clientWidth}`);
   assert(layout.bgm.right <= layout.clientWidth + 1, 'BGM stays in viewport');
+  assert(layout.presetFits, `preset label clipped ${JSON.stringify(layout.preset)}`);
+  assert(layout.bgmFits, `BGM label clipped ${JSON.stringify(layout.bgm)}`);
+  assert(layout.preset.width < 92, `preset stays compact ${layout.preset.width}`);
+  assert(layout.bgm.width < 108, `BGM stays compact ${layout.bgm.width}`);
 
   await page.getByTestId('lookback-preset-trigger').click();
   await page.getByTestId('lookback-preset-menu').waitFor();

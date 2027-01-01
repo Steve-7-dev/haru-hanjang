@@ -36,9 +36,9 @@ function rangeError(start: string, end: string, today: string): string | null {
 }
 
 function compactDay(dayKey: string): string {
-  const [, month, day] = dayKey.split('-');
-  if (!month || !day) return dayKey;
-  return `${month}.${day}`;
+  const [year, month, day] = dayKey.split('-');
+  if (!year || !month || !day) return dayKey;
+  return `${year.slice(-2)}.${month}.${day}`;
 }
 
 export default function LookbackPage() {

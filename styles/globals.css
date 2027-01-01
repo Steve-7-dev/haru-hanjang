@@ -1407,7 +1407,8 @@ html[data-theme='light'] .profile-menu-panel button:hover {
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
-  gap: 6px;
+  justify-content: space-between;
+  gap: 4px;
   min-width: 0;
   overflow: visible;
 }
@@ -1432,15 +1433,16 @@ html[data-theme='light'] .profile-menu-panel button:hover {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 42px;
+  min-width: 0;
   min-height: 36px;
-  padding: 0 6px;
+  padding: 0 5px;
   border: 1px solid var(--lg-border);
   border-radius: 12px;
   color: var(--ink);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: var(--tracking-number);
+  white-space: nowrap;
   background:
     var(--lg-sheen),
     var(--lg-bg-card);
@@ -1464,26 +1466,26 @@ html[data-theme='light'] .profile-menu-panel button:hover {
 }
 
 .lookback-range-bar .lookback-bgm-dropdown {
-  flex: 1 1 0;
-  width: auto;
+  flex: 0 0 auto;
+  width: max-content;
   max-width: none;
   margin: 0;
   z-index: 18;
 }
 
 .lookback-range-bar .lookback-bgm-dropdown-trigger {
-  width: 100%;
+  width: max-content;
   min-width: 0;
   min-height: 36px;
-  gap: 4px;
-  padding: 0 8px;
+  gap: 3px;
+  padding: 0 6px;
   border-radius: 12px;
   font-size: 12px;
 }
 
 .lookback-range-bar .lookback-bgm-dropdown-trigger span {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow: visible;
+  text-overflow: clip;
   white-space: nowrap;
 }
 
